@@ -79,20 +79,35 @@ def on_crown(mesh, a, b, phi, y, n_exp=2.2, out=1.0):
     return mesh.transform(R=ck.frame_at(np.array([s, 0.0, c])), t=(x, y, z))
 
 
+def ridge(rf, y, a, b, n, tube, mat, seg=56):
+    """Ronde ribbel/stiksel/naad als lathe met dezelfde doorsnede als de hoed (rf = straalfactor, zoals de lathe):
+    volgt de wand/rand precies, dus nergens los of half begraven. Midden op het oppervlak = half ingebed."""
+    loop = [(rf + tube / a * math.cos(t), y + tube * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 10,
+                                                                                         endpoint=False)]
+    return mk.lathe(loop, seg, a, b, n, closed=True, mat=mat)
+
+
+def chain_y(chain, rf):
+    """Hoogte van een rand-oppervlak (lijst (straalfactor, y)) op straalfactor rf."""
+    rs, ys = zip(*sorted(chain))
+    return float(np.interp(rf, rs, ys))
+
+
 # ============================================================ zakenreiziger
 def business_bun(P):
     """Glad kastanjebruin haar met scheiding en een knot achter op het hoofd (wereldcoördinaten)."""
     rows = ((0.780, 0.046, 0.000, (116, 138, 160, 180)),
             (0.850, 0.052, 0.002, (96, 116, 138, 160, 180)),
             (0.915, 0.054, 0.002, (74, 96, 118, 140, 162, 180)),
-            (0.965, 0.052, 0.002, (44, 70, 96, 122, 148, 174)),
-            (1.000, 0.050, 0.000, (0, 30, 60, 90, 120, 150, 180)))
+            (0.965, 0.052, 0.002, (74, 98, 122, 146, 170)),
+            (1.000, 0.050, 0.000, (60, 90, 120, 150, 180)))
     sph = ring_spheres(rows)
     sph += [(np.array([0.0, 0.990, -0.010]), 0.090)]
-    # schuine pony: van links hoog (scheiding, +X) naar rechts laag over het voorhoofd, boven de ogen
-    for x, y, z, r in ((0.165, 0.990, 0.105, 0.040), (0.105, 1.000, 0.135, 0.046), (0.035, 0.990, 0.160, 0.048),
-                       (-0.040, 0.968, 0.172, 0.046), (-0.110, 0.945, 0.162, 0.044), (-0.170, 0.918, 0.135, 0.040),
-                       (-0.215, 0.885, 0.095, 0.036)):
+    # schuine pony: van links hoog (scheiding, +X) naar rechts laag, boven de ogen (oogwit tot y 0,95) en pas
+    # naast de ogen (|x| > 0,21) omlaag over de slaap
+    for x, y, z, r in ((0.170, 1.000, 0.095, 0.040), (0.110, 1.012, 0.120, 0.044), (0.040, 1.012, 0.135, 0.046),
+                       (-0.035, 1.005, 0.140, 0.045), (-0.110, 0.995, 0.130, 0.043), (-0.175, 0.978, 0.108, 0.040),
+                       (-0.228, 0.945, 0.070, 0.036), (-0.250, 0.905, 0.040, 0.032)):
         sph.append((np.array([x, y, z]), r))
     hair = ck.blob(sph, P + "Bun_Hair", spacing=0.024, k=0.030, margin=0.12)
     axis = np.array([0.0, 0.55, -0.835])
@@ -108,8 +123,8 @@ def business_bun(P):
 def business_short_hair(P):
     """Kort haar aan zijkant en achter, net onder de rand van de bolhoed."""
     rows = ((0.775, 0.030, -0.004, (100, 120, 140, 160, 180)),
-            (0.828, 0.034, -0.004, (86, 104, 122, 140, 158, 176)),
-            (0.868, 0.032, -0.004, (80, 98, 116, 134, 152, 170)))
+            (0.815, 0.032, -0.004, (86, 104, 122, 140, 158, 176)),
+            (0.845, 0.028, -0.006, (82, 100, 118, 136, 154, 172)))   # blijft onder de (achterover) hoedrand
     sph = ring_spheres(rows)
     for side in (1, -1):                                   # bakkebaarden
         S, N = ck.surface(np.array([side * 78 * DEG]), np.array([0.785]))
@@ -146,18 +161,16 @@ def bucket_hat(P):
                       (0.50, 0.236), (0.0, 0.240)], 44, a, b, 2.2, mat=P + "Bucket_Hat")
     band = mk.lathe([(0.0, 0.010), (1.016, 0.010), (1.022, 0.018), (1.012, 0.062), (1.000, 0.070), (0.0, 0.070)],
                     44, a, b, 2.2, mat=P + "Bucket_Band")
-    brim = mk.lathe([(0.97, 0.030), (1.12, 0.002), (1.30, -0.052), (1.40, -0.084), (1.43, -0.080), (1.425, -0.064),
-                     (1.33, -0.036), (1.15, 0.010), (0.97, 0.048)], 56, a, b, 2.2, closed=True, mat=P + "Bucket_Hat")
-    # stiksels: lage ribbels op de rand (steken > 5 mm uit, geen dubbel vlak)
-    stitches = []
-    for r_, y_ in ((1.20, -0.020), (1.31, -0.050)):
-        stitches.append(mk.torus(1.0, 0.0065, 56, 6, mat=P + "Bucket_Stitch", a=a * r_, b=b * r_)
-                        .transform(t=(0, y_ + 0.0105, 0)))
+    bottom = [(0.97, 0.030), (1.12, 0.002), (1.30, -0.052), (1.40, -0.084), (1.43, -0.080)]
+    top = [(1.425, -0.064), (1.33, -0.036), (1.15, 0.010), (0.97, 0.048)]
+    brim = mk.lathe(bottom + top, 56, a, b, 2.2, closed=True, mat=P + "Bucket_Hat")
+    # stiksels: ribbels die het bovenvlak van de rand volgen
+    stitches = [ridge(r_, chain_y(top, r_) - 0.002, a, b, 2.2, 0.0065, P + "Bucket_Stitch") for r_ in (1.20, 1.33)]
     eyelets = []
     for phi in (70 * DEG, -70 * DEG):
         ring = mk.torus(0.010, 0.0045, 12, 6, mat=P + "Bucket_Stitch").transform(R=mk.rot_x(math.pi / 2))
         eyelets.append(on_crown(ring, a * 0.955, b * 0.955, phi, 0.135, out=1.0))
-    return mk.merge(crown, band, brim, *stitches, *eyelets)
+    return ck.lift_back(mk.merge(crown, band, brim, *stitches, *eyelets), a, b, 0.13, r0=1.03, r1=1.43)
 
 
 def straw_sun_hat(P):
@@ -168,22 +181,18 @@ def straw_sun_hat(P):
                      44, a, b, 2.3, mat=P + "Straw_Straw")
     band = mk.lathe([(0.0, 0.012), (1.015, 0.012), (1.025, 0.020), (1.025, 0.062), (1.015, 0.070), (0.0, 0.070)],
                     44, a, b, 2.3, mat=P + "Straw_Ribbon")
-    brim = mk.lathe([(0.97, 0.020), (1.30, 0.004), (1.56, -0.020), (1.66, -0.030), (1.69, -0.020), (1.66, -0.008),
-                     (1.30, 0.020), (0.97, 0.040)], 60, a, b, 2.3, closed=True, mat=P + "Straw_StrawDark")
-    weave = [mk.lathe([(1.002, y - 0.005), (1.012, y), (1.002, y + 0.005)], 44, a, b, 2.3, closed=True,
-                      mat=P + "Straw_StrawDark") for y in (0.092, 0.122)]
-    weave += [mk.torus(1.0, 0.006, 60, 6, mat=P + "Straw_Straw", a=a * r_, b=b * r_).transform(t=(0, y_, 0))
-              for r_, y_ in ((1.42, 0.010), (1.58, -0.012))]
-    # lintstrik met twee staartjes aan de linkerzijkant (+X)
-    knot = on_crown(mk.ellipsoid(0.026, 0.022, 0.014, 12, 6, mat=P + "Straw_Ribbon"), a * 1.03, b * 1.03,
-                    96 * DEG, 0.040)
-    tails = []
-    for dz, ang in ((0.030, 0.25), (-0.030, -0.20)):
-        p0 = np.array([a * 1.04, 0.032, dz * 0.3])
-        tails.append(ck.tube([p0, p0 + np.array([0.022, -0.050, dz]), p0 + np.array([0.030, -0.090, dz * 1.6])],
-                             0.0105, P + "Straw_Ribbon", n=12, seg=8))
-    fl = on_crown(flower5(0.020, P + "Straw_Flower", P + "Straw_FlowerHeart"), a * 1.035, b * 1.035, 62 * DEG, 0.044)
-    return mk.merge(crown, band, brim, *weave, knot, *tails, fl)
+    bottom = [(0.97, 0.020), (1.30, 0.004), (1.56, -0.020), (1.66, -0.030), (1.69, -0.020)]
+    top = [(1.66, -0.008), (1.30, 0.020), (0.97, 0.040)]
+    brim = mk.lathe(bottom + top, 60, a, b, 2.3, closed=True, mat=P + "Straw_StrawDark")
+    # gevlochten ringen: op het rechte deel van de bol en op het bovenvlak van de rand
+    weave = [ridge(1.0, y, a, b, 2.3, 0.005, P + "Straw_StrawDark", seg=44) for y in (0.084, 0.100)]
+    weave += [ridge(r_, chain_y(top, r_) - 0.002, a, b, 2.3, 0.006, P + "Straw_Straw", seg=60) for r_ in (1.42, 1.58)]
+    # strik en bloemetje plat tegen het lint (linkerzijkant, +X)
+    knot = on_crown(mk.ellipsoid(0.028, 0.022, 0.014, 12, 6, mat=P + "Straw_Ribbon"), a * 1.032, b * 1.032,
+                    96 * DEG, 0.041, n_exp=2.3)
+    fl = on_crown(flower5(0.020, P + "Straw_Flower", P + "Straw_FlowerHeart"), a * 1.030, b * 1.030, 64 * DEG, 0.042,
+                  n_exp=2.3)
+    return ck.lift_back(mk.merge(crown, band, brim, *weave, knot, fl), a, b, 0.12, r0=1.03, r1=1.69)
 
 
 # =================================================================== oudere
@@ -192,7 +201,7 @@ def opa_hair(P):
     sph = []
     for y, r, lift, angles in ((0.770, 0.050, 0.010, (88, 112, 136, 158, 180)),
                                (0.835, 0.056, 0.016, (80, 102, 124, 146, 168)),
-                               (0.880, 0.046, 0.010, (84, 108, 132, 156, 180))):
+                               (0.850, 0.040, 0.004, (84, 108, 132, 156, 180))):   # onder de petrand
         sph += ring_spheres(((y, r, lift, angles),))
     return ck.tufts(sph, P + "Opa_Hair", seg=12, rings=7, seed=7)
 
@@ -225,7 +234,7 @@ def flat_cap(P):
     V[:, 2] += 0.34 * np.clip(V[:, 1] - 0.038, 0, None) + 0.02 * np.clip(V[:, 2] / b, 0, 1) * (V[:, 1] > 0.05)
     V[:, 1] -= 0.035 * np.clip(V[:, 2] / b, 0, 1.2) ** 2 * (V[:, 1] > 0.06)
     crown.V = V
-    seam = mk.torus(1.0, 0.0065, 44, 6, mat=P + "Opa_CapDark", a=a * 1.005, b=b * 1.005).transform(t=(0, 0.040, 0))
+    seam = ridge(1.0, 0.040, a, b, 2.3, 0.0065, P + "Opa_CapDark", seg=44)
     button = mk.ellipsoid(0.022, 0.012, 0.022, 12, 6, mat=P + "Opa_CapDark").transform(t=(0, 0.118, 0.055))
     brim = ck.remap(bc.build_brim(a, b), {"M_Conductor_UniformDark": P + "Opa_CapDark"})
     Vb = brim.V.copy()
@@ -242,11 +251,12 @@ def pigtail_hair(P):
     rows = ((0.790, 0.044, 0.000, (108, 130, 152, 174)),
             (0.860, 0.052, 0.002, (90, 112, 134, 156, 178)),
             (0.925, 0.054, 0.002, (66, 90, 114, 138, 162)),
-            (0.975, 0.052, 0.002, (30, 60, 90, 120, 150, 180)),
-            (1.005, 0.050, 0.000, (0, 45, 90, 135, 180)))
+            (0.975, 0.052, 0.002, (74, 98, 122, 146, 170)),
+            (1.005, 0.050, 0.000, (60, 90, 135, 180)))
     sph = ring_spheres(rows) + [(np.array([0.0, 0.985, -0.005]), 0.095)]
-    for x, y, z, r in ((-0.140, 0.948, 0.138, 0.044), (-0.075, 0.962, 0.162, 0.048), (0.0, 0.966, 0.170, 0.050),
-                       (0.075, 0.962, 0.162, 0.048), (0.140, 0.948, 0.138, 0.044)):
+    # pony boven de ogen (oogwit tot y 0,95 in volwassen maat)
+    for x, y, z, r in ((-0.180, 0.986, 0.100, 0.040), (-0.110, 1.006, 0.125, 0.044), (-0.040, 1.014, 0.135, 0.046),
+                       (0.040, 1.014, 0.135, 0.046), (0.110, 1.006, 0.125, 0.044), (0.180, 0.986, 0.100, 0.040)):
         sph.append((np.array([x, y, z]), r))
     parts = [ck.blob(sph, P + "Pigtails_Hair", spacing=0.024, k=0.028, margin=0.12)]
     for side in (1, -1):
@@ -268,14 +278,14 @@ def pigtail_hair(P):
 
 
 def beanie_fringe(P, child):
-    """De pony-rand van het kind (zonder het plukje door de petopening): past onder de muts."""
+    """Krullen van het kind onder de muts, aan zijkant en achter; vóór de ogen niets (oogwit tot y 0,95)."""
     sph = []
     for th in range(-150, 181, 15):
+        if abs(th) < 75:
+            continue
         S, N = ck.surface(np.array([th * DEG]), np.array([0.905 if abs(th) > 60 else 0.925]))
         sph.append((S[0] + N[0] * 0.012, 0.040))
-    for th, y, r in ((0, 0.905, 0.038), (16, 0.900, 0.036), (-16, 0.902, 0.036), (34, 0.893, 0.034),
-                     (-34, 0.895, 0.034), (52, 0.885, 0.032), (-52, 0.888, 0.032), (72, 0.860, 0.034),
-                     (-72, 0.860, 0.034), (90, 0.830, 0.032), (-90, 0.830, 0.032)):
+    for th, y, r in ((84, 0.860, 0.034), (-84, 0.860, 0.034), (96, 0.830, 0.032), (-96, 0.830, 0.032)):
         S, N = ck.surface(np.array([th * DEG]), np.array([y]))
         sph.append((S[0] + N[0] * 0.022, r))
     return ck.blob(sph, P + "Beanie_Hair", spacing=0.018, k=0.010, margin=0.12)
@@ -296,14 +306,16 @@ def beanie(P):
         phi = 2 * math.pi * k / 28
         rib = mk.ellipsoid(0.010, 0.036, 0.008, 8, 6, mat=P + "Beanie_KnitDark")
         ribs.append(on_crown(rib, a * 1.072, b * 1.072, phi, 0.040, out=1.0))
-    rows = [mk.torus(1.0, 0.007, 44, 6, mat=P + "Beanie_KnitDark", a=a * f, b=b * f).transform(t=(0, y, 0))
-            for f, y in ((0.985, 0.130), (0.90, 0.195))]
+    dome_y, dome_r = zip(*[(y, r) for r, y in prof[1:]])     # straalfactor van de bol op hoogte y
+    rows = [ridge(float(np.interp(y, dome_y, dome_r)), y, a, b, 2.2, 0.007, P + "Beanie_KnitDark", seg=44)
+            for y in (0.130, 0.195)]
     rng = np.random.default_rng(5)
     pom = []
     for _ in range(9):
         d = rng.normal(0, 1, 3)
         d /= np.linalg.norm(d)
-        pom.append((np.array([0.0, 0.310, 0.0]) + d * np.array([0.050, 0.044, 0.050]), rng.uniform(0.046, 0.056)))
+        pom.append((np.array([0.0, 0.305, 0.0]) + d * np.array([0.034, 0.030, 0.034]), rng.uniform(0.044, 0.052)))
+    pom.append((np.array([0.0, 0.300, 0.0]), 0.050))
     pompom = ck.tufts(pom, P + "Beanie_Pompom", seg=12, rings=7, seed=3)
     return mk.merge(dome, cuff, *ribs, *rows, pompom)
 
@@ -358,7 +370,7 @@ def looks_for(type_name, P):
             ("Opa", ["Hair", "Beret"],
              [("Look_Opa_Hair", opa_hair(P), None, None, "body"),
               ("Look_Opa_Mustache", opa_mustache(P), None, None, "mustache"),
-              ("Look_Opa_Cap", flat_cap(P), (0.0, HEAD_Y + 0.020, 0.0), mk.rot_x(-7 * DEG), "body")],
+              ("Look_Opa_Cap", flat_cap(P), (0.0, HEAD_Y + 0.020, 0.0), mk.rot_x(-3 * DEG), "body")],
              {"Opa_Hair": ("hair_grey", 0.20, dict(rim=0.14)), "Opa_Cap": ("wagon_brown", 0.0, dict(paint=1.2)),
               "Opa_CapDark": ("wagon_brown", -0.35, {})},
              {"Coat": ("chalk_green", 0.10), "CoatDark": ("chalk_green", -0.20), "Trousers": ("master_navy", 0.10),

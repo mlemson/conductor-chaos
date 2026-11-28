@@ -72,12 +72,13 @@ def build_shirt_and_scarf():
     parts.append(knot)
     for ctrl in ([(24 * DEG, 0.505), (28 * DEG, 0.465), (31 * DEG, 0.430)],
                  [(18 * DEG, 0.505), (13 * DEG, 0.470), (9 * DEG, 0.445)]):
-        parts.append(ck.strap(ctrl, 0.046, 0.012, P + "Scarf", lift=0.030, expo=6.0))
+        parts.append(ck.strap(ctrl, 0.046, 0.012, P + "Scarf", lift=0.017, expo=6.0))
     for th, y in ((40 * DEG, 0.548), (-30 * DEG, 0.552), (-80 * DEG, 0.546), (120 * DEG, 0.550), (180 * DEG, 0.548),
                   (75 * DEG, 0.536), (-140 * DEG, 0.540)):
         Sd, Nd = ck.surface(np.array([th]), np.array([y]))
+        roll = 0.014 + 0.020 * math.sqrt(max(0.0, 1 - ((y - 0.538) / 0.024) ** 2))   # buitenkant van de rol
         parts.append(mk.ellipsoid(0.009, 0.009, 0.004, 10, 5, mat=P + "ScarfDot").transform(
-            R=ck.frame_at(Nd[0]), t=Sd[0] + Nd[0] * 0.0355))
+            R=ck.frame_at(Nd[0]), t=Sd[0] + Nd[0] * (roll + 0.0005)))
     return mk.merge(*parts)
 
 
@@ -87,15 +88,15 @@ def build_vest():
     for s in (1, -1):
         panel = [(s * 0.070, bc.Y_COLLAR + 0.004), (s * 0.120, 0.505), (s * (OPEN_X + 0.040), HEM_Y),
                  (s * (OPEN_X - 0.002), HEM_Y + 0.004), (s * 0.090, 0.470)]
-        parts.append(ck.front_plate(panel if s < 0 else panel[::-1], 0.010, P + "Vest", lift=0.008, chamfer=0.003))
+        parts.append(ck.front_plate(panel if s < 0 else panel[::-1], 0.016, P + "Vest", lift=0.001, chamfer=0.004))
         flap = ck.plate([(-0.040, -0.010), (0.040, -0.010), (0.038, 0.010), (-0.038, 0.010)], 0.009,
                         P + "VestDark", chamfer=0.003)
-        parts.append(ck.wrap(flap, s * 52 * DEG, 0.360, 0.002))
+        parts.append(ck.wrap(flap, s * 52 * DEG, 0.360, 0.0))
     for y in (0.430, 0.385, 0.340):
         x = -(OPEN_X + 0.022)
         z, n = bc.body_surface(x, y)
         parts.append(mk.ellipsoid(0.012, 0.012, 0.007, 12, 6, mat=P + "Button").transform(
-            R=bc.face_frame(n), t=(x, y, z + 0.022)))
+            R=bc.face_frame(n), t=(x, y, z + 0.017)))
     th0 = math.asin((OPEN_X + 0.040) / bc.BODY_R)
     hem = [(0.0, HEM_Y + 0.026), (0.010, HEM_Y + 0.010), (0.012, HEM_Y - 0.004), (0.005, HEM_Y - 0.010),
            (0.0, HEM_Y)]
@@ -114,16 +115,17 @@ def build_hair():
     """Donkere krullen onder de hoedrand (zijkant en achter) en een klein sikje onder de mond."""
     sph = []
     for y, r, lift, angles in ((0.770, 0.044, 0.012, (84, 106, 128, 150, 172)),
-                               (0.835, 0.050, 0.018, (78, 98, 118, 138, 158, 178)),
-                               (0.880, 0.042, 0.010, (88, 110, 132, 154, 176))):
+                               (0.825, 0.046, 0.016, (78, 98, 118, 138, 158, 178)),
+                               (0.860, 0.036, 0.008, (88, 110, 132, 154, 176))):
         th = sorted({a * DEG for a in angles} | {-a * DEG for a in angles})
         S, N = ck.surface(np.array(th), np.full(len(th), y))
         for s_, n in zip(S, N):
             sph.append((s_ + n * lift, r))
     curls = ck.tufts(sph, P + "Hair", seg=12, rings=7, seed=21)
     z, n = bc.body_surface(0.0, bc.MOUTH_Y - 0.062)
-    goatee = ck.tufts([(np.array([0.0, bc.MOUTH_Y - 0.060, z]) + n * 0.010, 0.022),
-                       (np.array([0.0, bc.MOUTH_Y - 0.082, z - 0.004]) + n * 0.010, 0.016)], P + "Hair",
+    z, n = bc.body_surface(0.0, bc.MOUTH_Y - 0.050)
+    goatee = ck.tufts([(np.array([0.0, bc.MOUTH_Y - 0.050, z]) + n * 0.008, 0.018),
+                       (np.array([0.0, bc.MOUTH_Y - 0.064, z - 0.002]) + n * 0.008, 0.013)], P + "Hair",
                       seg=10, rings=6, seed=4)
     return mk.merge(curls, goatee)
 
@@ -199,8 +201,8 @@ def build_case(grip_y, side=1):
     # greep op de binnenrand bij de taille
     vg = 0.262
     ug = min(pu for pu, pv in poly if abs(pv - vg) < 0.02) + W
-    handle = ck.tube([(ug + 0.010, vg - 0.060, 0), (ug - 0.026, vg - 0.045, 0), (ug - 0.034, vg, 0),
-                      (ug - 0.026, vg + 0.045, 0), (ug + 0.010, vg + 0.060, 0)], 0.014, P + "CaseDark", n=20)
+    handle = ck.tube([(ug + 0.010, vg - 0.062, 0), (ug - 0.044, vg - 0.050, 0), (ug - 0.060, vg, 0),
+                      (ug - 0.044, vg + 0.050, 0), (ug + 0.010, vg + 0.062, 0)], 0.014, P + "CaseDark", n=20)
     parts.append(handle)
     # sticker met een muzieknoot op de voorkant (+Z), half in het deksel gezakt
     zf = T / 2 - 0.004
@@ -220,7 +222,7 @@ def build_case(grip_y, side=1):
     st.FS = None
     parts += [sticker, *note, st.transform(t=(W + 0.010, 0.440, T / 2 - 0.007))]
     case = mk.merge(*parts)
-    case = case.transform(t=(-ug + 0.034, -vg, 0))                # greep in de oorsprong
+    case = case.transform(t=(-ug + 0.060, -vg, 0))                # greep in de oorsprong
     V = case.V.copy()
     V[:, 0] *= side
     case.V = V
@@ -239,8 +241,8 @@ def build_scene():
     ck.add_detail(sc, "Vest", build_vest())
     ck.add_detail(sc, "Hair", build_hair(), gradient=0.0)
     ck.add_face(sc, P, lids=False, default_mouth="Neutral")
-    sc.add(mk.Part("Hat", build_hat(), (0.0, 0.905 - bc.HIP_Y, 0.0), "Body",
-                   mk.rot_x(-9 * DEG) @ mk.rot_z(7 * DEG), ao_group="body", gradient=0.0))
+    sc.add(mk.Part("Hat", build_hat(), (0.0, 0.935 - bc.HIP_Y, 0.0), "Body",
+                   mk.rot_x(-7 * DEG) @ mk.rot_z(4 * DEG), ao_group="body", gradient=0.0))
     ck.add_arms(sc, build_arm, {"L": ck.arm_pose(20, 0, 0, side=1), "R": ck.arm_pose(30, 34, side=-1)})
     hl = sc.world_matrix(sc.get("Hand_L"))[:3, 3]
     grip = np.array([hl[0] + 0.010, hl[1], hl[2]])

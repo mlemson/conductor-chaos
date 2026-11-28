@@ -157,16 +157,17 @@ def build_hat():
     for side in (1, -1):
         ang = side * 17 * DEG
         r = 0.975
-        pos = np.array([a * r * math.sin(ang), 0.112, b * r * math.cos(ang) + 0.012])
+        pos = np.array([a * r * math.sin(ang), 0.112, b * r * math.cos(ang) + 0.000])   # rust op de bol
         R = mk.rot_y(ang) @ mk.rot_x(-12 * DEG)
         lens = mk.ellipsoid(0.070, 0.050, 0.016, 20, 8, mat=P + "Lens", n=2.8).transform(R=R, t=pos)
         loop = [(0.072 * mk.spow(math.cos(t), 2 / 2.8), 0.052 * mk.spow(math.sin(t), 2 / 2.8), 0.004)
                 for t in np.linspace(0, 2 * math.pi, 33)]
         rim = ck.tube(loop, 0.0085, P + "Frame", smooth=False, seg=8).transform(R=R, t=pos)
         glasses += [lens, rim]
-    bridge = ck.tube([(-0.020, 0.126, b * 0.99 + 0.020), (0.0, 0.132, b * 0.99 + 0.024), (0.020, 0.126, b * 0.99 + 0.020)],
+    bridge = ck.tube([(-0.020, 0.126, b * 0.99 + 0.008), (0.0, 0.132, b * 0.99 + 0.012), (0.020, 0.126, b * 0.99 + 0.008)],
                      0.008, P + "Frame", n=8)
-    return mk.merge(crown, band, brim, *glasses, bridge)
+    # rand achter omhoog, zodat hij vrij blijft van het opgerolde matje op de rugzak
+    return ck.lift_back(mk.merge(crown, band, brim, *glasses, bridge), a, b, 0.12, r0=1.03, r1=1.6)
 
 
 # ----------------------------------------------------------------------- rugzak

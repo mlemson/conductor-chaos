@@ -1,6 +1,6 @@
 {
   "model": "Musician",
-  "height_m": 1.1,
+  "height_m": 1.12,
   "stats": {
     "parts": 29,
     "tris": 49008,

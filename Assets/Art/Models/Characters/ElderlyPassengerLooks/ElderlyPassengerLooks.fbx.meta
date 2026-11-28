@@ -7,8 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Opa_Coat
-    second: {fileID: 2100000, guid: 7b713b177827ec8d2fc458b1c303a3fe, type: 2}
+      name: M_ElderlyPassengerLooks_Opa_BagPrint
+    second: {fileID: 2100000, guid: 43bdc404cee790f51ba834d2f9c84782, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Opa_Scarf
+    second: {fileID: 2100000, guid: 12215eeebf95b7cd4b98256c85909646, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -22,23 +27,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Opa_Scarf
-    second: {fileID: 2100000, guid: 12215eeebf95b7cd4b98256c85909646, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Opa_Glasses
-    second: {fileID: 2100000, guid: 06c933a353d79e6678c44b2efc470256, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Opa_BagPrint
-    second: {fileID: 2100000, guid: 43bdc404cee790f51ba834d2f9c84782, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Opa_Hair
-    second: {fileID: 2100000, guid: ceb0af1e66fdbbe4f7d29282d5454054, type: 2}
+      name: M_ElderlyPassengerLooks_Opa_Coat
+    second: {fileID: 2100000, guid: 7b713b177827ec8d2fc458b1c303a3fe, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -52,6 +42,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Opa_Glasses
+    second: {fileID: 2100000, guid: 06c933a353d79e6678c44b2efc470256, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_ElderlyPassengerLooks_Opa_Button
     second: {fileID: 2100000, guid: 5a6ff8358cb5b849c532644a5d9abbe8, type: 2}
   - first:
@@ -62,43 +57,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_CoatDark
-    second: {fileID: 2100000, guid: ef2e030dc12caaa591ae5b644f55441a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_BeretDark
-    second: {fileID: 2100000, guid: 688f36b0bca79d67172fc30ea97559be, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_Hair
-    second: {fileID: 2100000, guid: b57aea46f98d593c5f53c0d750ece2cf, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_BagPrint
-    second: {fileID: 2100000, guid: aaa09e2195e6120bf65f176c1d2642e6, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_Beret
-    second: {fileID: 2100000, guid: 4b6d9f57ba513e67a7e54506bce4ee01, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_Button
-    second: {fileID: 2100000, guid: a9ef28217d3c87fb18d440161da12a09, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_Scarf
-    second: {fileID: 2100000, guid: c113af0938e877721e9abc7b0d979651, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_ElderlyPassengerLooks_Navy_Trousers
-    second: {fileID: 2100000, guid: 066d80aca31f8c97bcf72c7f1979355b, type: 2}
+      name: M_ElderlyPassengerLooks_Opa_Hair
+    second: {fileID: 2100000, guid: ceb0af1e66fdbbe4f7d29282d5454054, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -107,8 +67,48 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_Button
+    second: {fileID: 2100000, guid: a9ef28217d3c87fb18d440161da12a09, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_Trousers
+    second: {fileID: 2100000, guid: 066d80aca31f8c97bcf72c7f1979355b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_ElderlyPassengerLooks_Navy_Glasses
     second: {fileID: 2100000, guid: e049e30276dcf0888fd9d514c638656a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_BagPrint
+    second: {fileID: 2100000, guid: aaa09e2195e6120bf65f176c1d2642e6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_CoatDark
+    second: {fileID: 2100000, guid: ef2e030dc12caaa591ae5b644f55441a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_Beret
+    second: {fileID: 2100000, guid: 4b6d9f57ba513e67a7e54506bce4ee01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_Hair
+    second: {fileID: 2100000, guid: b57aea46f98d593c5f53c0d750ece2cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_Scarf
+    second: {fileID: 2100000, guid: c113af0938e877721e9abc7b0d979651, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ElderlyPassengerLooks_Navy_BeretDark
+    second: {fileID: 2100000, guid: 688f36b0bca79d67172fc30ea97559be, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

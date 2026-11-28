@@ -638,6 +638,18 @@ def peaked_cap(crown_mat, band_mat, visor_mat, emblem=None, emblem_mat=None, emb
     return mk.merge(*parts)
 
 
+def lift_back(mesh, a, b, amount, r0=1.06, r1=1.6, spread=0.7):
+    """Hoedrand achter omhoog (vrij van rugzak/kraag). Lokaal hoed-frame (Y omhoog, +Z voor, a/b = halve assen):
+    groeit naar buiten (r0..r1 x straal) en naar de rug toe; spread < 1 = ook schuin achter."""
+    V = mesh.V.copy()
+    rr = np.hypot(V[:, 0] / a, V[:, 2] / b)
+    w = np.clip((rr - r0) / (r1 - r0), 0, 1) ** 1.5 * np.clip(-V[:, 2] / (b * np.maximum(rr, 1e-6)), 0, 1) ** spread
+    V[:, 1] += amount * w
+    mesh.V = V
+    mesh.N = None
+    return mesh
+
+
 def scale_scene(sc, s):
     """Hele personage uniform schalen (kind): alle meshes en knoopposities, rotaties blijven gelijk."""
     for p in sc.parts:
