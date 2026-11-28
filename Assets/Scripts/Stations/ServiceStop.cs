@@ -18,7 +18,8 @@ namespace ConductorChaos.Stations
         private bool opened;
 
         public const int HoistCrate = 2;          // ServiceManifest.FreightNames[2] = Hijskist
-        public const float HoistSlot = 2.7f;      // eerste vrachtvak: daar ligt de hijskist, onder de kraanhaak
+        public const float HoistCrateMass = 150f;   // alleen met de kraan op te tillen
+        public const float HoistSlot = 2.7f;     // eerste vrachtvak: daar ligt de hijskist, onder de kraanhaak
 
         /// <summary>Vrachtvak op het perron (ook gebruikt door de bake om de kraan te plaatsen).</summary>
         public static Vector3 FreightSlot(Transform waiting, float offset) =>
@@ -87,7 +88,9 @@ namespace ConductorChaos.Stations
             var prefab = freightPrefabs[type].GetComponent<NetworkObject>();
             var item = Spawn(prefab, FreightSlot(waiting, offset), waiting.rotation);
             var body = item.GetComponent<Rigidbody>();
-            body.mass = Mathf.Min(body.mass, 6f);
+            // Gewone vracht is met de hand te dragen; de hijskist niet (meer dan twee handgrepen van ~550 N houden),
+            // die gaat met de kraan die op deze halte klaarstaat.
+            body.mass = type == HoistCrate ? HoistCrateMass : Mathf.Min(body.mass, 6f);
             var cargo = gameObject.AddComponent<ServiceCargo>();
             cargo.SetBonusCargo(body, destination, train);
             return cargo;
