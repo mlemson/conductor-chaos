@@ -22,7 +22,9 @@ namespace ConductorChaos.Stations
 
         private void Start()
         {
-            if (passenger && passenger.transform.childCount > 0)
+            if (!passenger) return;
+            if (passenger.TryGetComponent<PlaygroundPassenger>(out var npc)) npc.EnableEscortSupport();
+            if (passenger.transform.childCount > 0)
                 CharacterFace.OnModel(passenger.transform.GetChild(0));
         }
 

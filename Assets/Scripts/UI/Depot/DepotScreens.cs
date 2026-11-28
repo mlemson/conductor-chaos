@@ -24,7 +24,7 @@ namespace ConductorChaos.UI.Depot
         private RectTransform stage;
         private int level = 1, selectedLevel = 1;
         private TrainKind viewedTrain;
-        private string wagonFilter;
+        private bool showAllLevels, trainShop, wagonShop;
         private bool afterRun;
         private System.Action modal;
         private string toast;
@@ -32,9 +32,6 @@ namespace ConductorChaos.UI.Depot
         private float toastUntil, nextPoll;
         private string pollSignature;
         private bool dirty;
-
-        private static readonly string[] Filters =
-            { null, DepotCatalog.CategoryPassengers, DepotCatalog.CategoryGoods, DepotCatalog.CategoryAnimals, DepotCatalog.CategoryLiquid };
 
         public static DepotScreens Create(Transform parent, PlaygroundHost host)
         {
@@ -79,6 +76,8 @@ namespace ConductorChaos.UI.Depot
         public void ShowLevels()
         {
             afterRun = false;
+            showAllLevels = false;
+            selectedLevel = NextLevel();
             DepotSync.Close();
             SetMode(Mode.Levels);
         }
@@ -87,8 +86,15 @@ namespace ConductorChaos.UI.Depot
         public void ShowDepot(int levelIndex, bool fromRun)
         {
             level = Mathf.Clamp(levelIndex, 1, DepotCatalog.Levels.Length - 1);
+            var info = DepotCatalog.Levels[level];
+            if (!info.CanChooseLoadout)
+            {
+                StartScene(info.Scene);
+                return;
+            }
             afterRun = fromRun;
             viewedTrain = DepotLoadout.Selection.Train;
+            trainShop = wagonShop = false;
             DepotSync.Open(level);
             SetMode(Mode.Train);
         }
@@ -96,8 +102,10 @@ namespace ConductorChaos.UI.Depot
         /// <summary>Crew: kijk mee met het depot van de host.</summary>
         public void ShowCrewDepot()
         {
-            if (Current is Mode.Train or Mode.Wagons or Mode.Depart) return;
-            SetMode(StepMode(DepotSync.Step));
+            var step = StepMode(DepotSync.Step);
+            if (Current == step && level == DepotSync.LevelIndex) return;
+            level = DepotSync.LevelIndex;
+            SetMode(step);
         }
 
         public void Hide()
@@ -109,6 +117,13 @@ namespace ConductorChaos.UI.Depot
 
         private void SetMode(Mode mode)
         {
+            if (Current == Mode.Train && mode != Mode.Train && trainShop)
+            {
+                trainShop = false;
+                viewedTrain = DepotLoadout.Selection.Train;
+            }
+            if (mode != Mode.Wagons) wagonShop = false;
+            modal = null;
             Current = mode;
             canvas.gameObject.SetActive(mode != Mode.Hidden);
             if (mode is Mode.Train or Mode.Wagons or Mode.Depart && !IsCrew) DepotSync.SetStep(ModeStep(mode));
@@ -122,6 +137,8 @@ namespace ConductorChaos.UI.Depot
         public bool Back()
         {
             if (modal != null) { modal = null; Render(); return true; }
+            if (Current == Mode.Train && trainShop) { ShowTrainShop(false); return true; }
+            if (Current == Mode.Wagons && wagonShop) { wagonShop = false; Render(); return true; }
             switch (Current)
             {
                 case Mode.Depart: SetMode(Mode.Wagons); return true;
@@ -138,7 +155,6 @@ namespace ConductorChaos.UI.Depot
         private void Update()
         {
             if (Current == Mode.Hidden) return;
-            if (IsCrew && DepotSync.IsOpen && StepMode(DepotSync.Step) != Current) { Current = StepMode(DepotSync.Step); dirty = true; }
             if (toast != null && Time.unscaledTime > toastUntil) { toast = null; dirty = true; }
             if (Time.unscaledTime >= nextPoll)
             {
@@ -191,20 +207,17 @@ namespace ConductorChaos.UI.Depot
                 for (int i = 0; i < 3; i++)
                 {
                     int index = i;
-                    bool on = i == active, done = i < active;
-                    float w = DepotUi.Measure(names[i], 20, true) + 74;
+                    bool on = i == active;
+                    float w = DepotUi.Measure(names[i], 20, true) + 42;
                     var tab = DepotUi.Panel(bar, "Stap " + names[i], x, 36, w, 50, on ? ChaosUI.Paper : DepotUi.Tab);
-                    var circle = DepotUi.Panel(tab, "Nummer", 16, 13, 24, 24, done ? ChaosUI.Green : on ? ChaosUI.Ink : ChaosUI.Hex("#5A4F54"));
-                    if (done) DepotUi.Icon(circle, "ready", 1, 1, 22);
-                    else DepotUi.Txt(circle, (i + 1).ToString(), 0, 0, 24, 24, 14, on ? ChaosUI.Paper : ChaosUI.Paper, true, TextAnchor.MiddleCenter);
-                    DepotUi.Txt(tab, names[i], 48, 0, w - 50, 50, 20, on ? ChaosUI.Ink : ChaosUI.Muted, true);
+                    DepotUi.Txt(tab, names[i], 0, 0, w, 50, 20, on ? ChaosUI.Ink : ChaosUI.Muted, true, TextAnchor.MiddleCenter);
                     if (on) DepotUi.Panel(tab, "Actieve rand", 0, 46, w, 4, ChaosUI.TrainRed);
                     if (!on && !IsCrew) DepotUi.Hit(tab, () => SetMode(index == 0 ? Mode.Train : index == 1 ? Mode.Wagons : Mode.Depart));
                     x += w + 6;
                 }
             }
             float right = 1586;
-            right = TicketsChip(bar, right, 25);
+            if (steps && !IsCrew) right = TicketsChip(bar, right, 25);
             if (steps)
             {
                 var info = DepotCatalog.Levels[level];
@@ -255,23 +268,45 @@ namespace ConductorChaos.UI.Depot
         {
             TopBar("Kies je dienst", "Terug", () => { DepotSync.Close(); Hide(); OnBack?.Invoke(); }, false);
             var levels = DepotCatalog.Levels;
-            int next = 1;
-            while (next < levels.Length - 1 && DepotProgress.LevelEverWon(next)) next++;
+            int next = NextLevel();
             selectedLevel = Mathf.Clamp(selectedLevel, 0, levels.Length - 1);
             LevelFeature(levels[selectedLevel], selectedLevel, next, 24, 138, 620, 662);
 
             const float gridX = 664, gridY = 138, gridW = 912, gridH = 662, gap = 12;
             int rows = (levels.Length + 1) / 2;
-            float tileW = (gridW - gap) / 2f, tileH = Mathf.Min(156f, (gridH - gap * (rows - 1)) / rows);
+            float tileW = (gridW - gap) / 2f, tileH = showAllLevels ? Mathf.Min(156f, (gridH - gap * (rows - 1)) / rows) : 208f;
+            int tile = 0;
             for (int i = 0; i < levels.Length; i++)
-                LevelTile(levels[i], i, next, gridX + (i % 2) * (tileW + gap), gridY + (i / 2) * (tileH + gap), tileW, tileH);
+            {
+                if (!showAllLevels && i != 0 && i != next && i != next - 1) continue;
+                float x = showAllLevels ? gridX + (tile % 2) * (tileW + gap) : gridX;
+                float y = gridY + (showAllLevels ? tile / 2 : tile) * (tileH + gap);
+                LevelTile(levels[i], i, next, x, y, showAllLevels ? tileW : gridW, tileH);
+                tile++;
+            }
 
             var bottom = BottomBar();
-            bool canStart = Application.CanStreamedLevelBeLoaded(DepotCatalog.Levels[selectedLevel].Scene);
-            if (selectedLevel == 0)
-                DepotUi.Btn(bottom, "Start oefenrit", 1314, 22, 272, 58, ChaosUI.Gold, () => StartScene(DepotCatalog.Levels[0].Scene), 24, canStart, "play");
+            DepotUi.Btn(bottom, showAllLevels ? "Aanbevolen routes" : "Alle routes", 34, 18, 250, 58, ChaosUI.Paper,
+                () =>
+                {
+                    showAllLevels = !showAllLevels;
+                    if (!showAllLevels && selectedLevel != 0 && selectedLevel != next - 1) selectedLevel = next;
+                    Render();
+                }, 20);
+            var info = levels[selectedLevel];
+            bool canStart = Application.CanStreamedLevelBeLoaded(info.Scene);
+            if (info.CanChooseLoadout)
+                DepotUi.Btn(bottom, "Naar het depot", 1314, 18, 272, 58, ChaosUI.Gold, () => ShowDepot(info.Index, false), 24, canStart);
             else
-                DepotUi.Btn(bottom, "Naar het depot", 1314, 22, 272, 58, ChaosUI.Gold, () => ShowDepot(selectedLevel, false), 24, canStart);
+                DepotUi.Btn(bottom, info.Index == 0 ? "Start oefenrit" : "Start dienst", 1314, 18, 272, 58, ChaosUI.Gold,
+                    () => StartScene(info.Scene), 24, canStart, "play");
+        }
+
+        private static int NextLevel()
+        {
+            int next = 1;
+            while (next < DepotCatalog.Levels.Length - 1 && DepotProgress.LevelEverWon(next)) next++;
+            return next;
         }
 
         private void LevelFeature(LevelInfo info, int index, int next, float x, float y, float w, float h)
@@ -293,17 +328,14 @@ namespace ConductorChaos.UI.Depot
                 DepotUi.Txt(card, info.Distance, w - 134, 412, 110, 28, 15, ChaosUI.Muted, false, TextAnchor.MiddleRight);
             }
             DepotUi.Txt(card, info.Summary, 24, 452, inner, 64, 17, ChaosUI.Paper, false, TextAnchor.UpperLeft);
-            float cx = 24;
-            foreach (string highlight in info.Highlights ?? System.Array.Empty<string>())
-            {
-                float width = DepotUi.Measure(highlight, 15, false) + 52f;
-                if (cx + width > w - 24) break;
-                cx += DepotUi.Chip(card, highlight, cx, 530, DepotUi.Background, ChaosUI.Paper, "warning", 15, 36) + 10;
-            }
             int best = DepotProgress.BestSecondsLeft(index);
-            DepotUi.Icon(card, "speed-gauge", 22, h - 54, 30);
-            DepotUi.Txt(card, index == 0 ? "Oefenen zonder tijdslimiet" : best >= 0 ? $"Record · {DepotUi.Time(best)} over" : "Nog geen record",
-                60, h - 54, inner - 40, 30, 16, best >= 0 ? ChaosUI.Paper : ChaosUI.Muted);
+            if (index == 1)
+                DepotUi.Chip(card, "Depot vanaf level 2", 24, 516, DepotUi.Background, ChaosUI.Muted, "key", 15, 38);
+            if (best >= 0 && index > 0)
+            {
+                DepotUi.Icon(card, "speed-gauge", 22, h - 54, 30);
+                DepotUi.Txt(card, $"Record · {DepotUi.Time(best)} over", 60, h - 54, inner - 40, 30, 16, ChaosUI.Muted);
+            }
         }
 
         private void LevelTile(LevelInfo info, int index, int next, float x, float y, float w, float h)
@@ -319,8 +351,6 @@ namespace ConductorChaos.UI.Depot
             FitTitle(tile, info.Name, tx, 12, tw, 32, 23, 17);
             string from = ServiceStationName(index, false), to = ServiceStationName(index, true);
             FitLine(tile, string.IsNullOrEmpty(to) ? from : $"{from} → {to}", tx, 44, tw, 22, 15, ChaosUI.Muted);
-            DepotUi.Segments(tile, tx, 78, Mathf.Min(150f, tw - 90f), 10, info.Difficulty, DepotCatalog.Levels.Length);
-            if (index >= 2) DepotUi.Txt(tile, info.Distance, w - 104, 70, 90, 24, 13, ChaosUI.Muted, false, TextAnchor.MiddleRight);
             LevelStatus(tile, index, next, available, tx, h - 40, 12, 26, false);
             int best = DepotProgress.BestSecondsLeft(index);
             if (index > 0 && best >= 0)
@@ -379,7 +409,6 @@ namespace ConductorChaos.UI.Depot
 
         private void StartScene(string scene)
         {
-            DepotProgress.SaveLastLoadout(DepotLoadout.Selection);
             OnStart?.Invoke(scene);
         }
 
@@ -390,75 +419,54 @@ namespace ConductorChaos.UI.Depot
             bool crew = IsCrew;
             var loadout = crew ? DepotLoadout.Received : DepotLoadout.Selection;
             if (crew) viewedTrain = loadout.Train;
-            TopBar("Depot", crew ? null : afterRun ? "Terug" : "Levels", crew ? null : (UnityEngine.Events.UnityAction)(() => Back()), true);
+            TopBar("Depot", crew ? null : afterRun || trainShop ? "Terug" : "Routes", crew ? null : (UnityEngine.Events.UnityAction)(() => Back()), true);
             var info = DepotCatalog.Train(viewedTrain);
             bool owned = crew || DepotProgress.Owns(viewedTrain);
-            float top = crew ? 142 : 94;
+            var choices = System.Array.FindAll(DepotCatalog.Trains, train => crew || DepotProgress.Owns(train.Kind) != trainShop);
+            bool showCards = crew || trainShop || choices.Length > 1;
+            float top = crew ? 142 : showCards ? 94 : 126;
             if (crew) CrewBanner();
 
             // Podium met de render van de trein
-            float stageHeight = crew ? 404 : 452;
+            float stageHeight = crew ? 404 : showCards ? 452 : 596;
             var podium = DepotUi.Panel(stage, "Podium", 24, top, 1062, stageHeight, DepotUi.Inset, DepotUi.Edge);
             var heroArea = DepotUi.Box(podium, "Foto", 2, 2, 1058, stageHeight - 4);
             heroArea.gameObject.AddComponent<RectMask2D>();
             Cover(heroArea, Resources.Load<Sprite>("Depot/hero_" + info.Sprite), 1058, stageHeight - 4, !owned);
-            DepotUi.Chip(podium, crew ? "Trein van de host" : "Kies je trein", 20, 18, ChaosUI.Paper, ChaosUI.Ink, null, 26, 46);
-            float plateW = Mathf.Max(DepotUi.Measure(info.Name, 34, true), DepotUi.Measure(info.Era, 15, false)) + 96;
-            var plate = DepotUi.Panel(podium, "Naambord", 20, stageHeight - 96, plateW, 76, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Icon(plate, "train", 12, 14, 48);
-            DepotUi.Txt(plate, info.Name, 72, 4, plateW - 76, 44, 34, ChaosUI.Paper, true);
-            DepotUi.Txt(plate, info.Era, 72, 44, plateW - 76, 24, 15, ChaosUI.Muted);
-            if (!owned) DepotUi.Chip(podium, "Nog op slot", 1040, 18, DepotUi.PanelFace, ChaosUI.Paper, "key", 18, 46, true);
+            float plateW = DepotUi.Measure(info.Name, 34, true) + 92;
+            var plate = DepotUi.Panel(podium, "Naambord", 20, stageHeight - 82, plateW, 62, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Icon(plate, "train", 12, 9, 44);
+            DepotUi.Txt(plate, info.Name, 68, 0, plateW - 76, 62, 34, ChaosUI.Paper, true);
 
             // Gegevens
             var panel = DepotUi.Panel(stage, "Gegevens", 1104, top, 472, stageHeight, DepotUi.PanelFace, DepotUi.Edge);
-            var description = DepotUi.Txt(panel, info.Description, 22, 16, 428, 52, 16, ChaosUI.Muted);
-            description.alignment = TextAnchor.UpperLeft;
-            var stats = DepotUi.Panel(panel, "Waarden", 22, 76, 428, 122, DepotUi.Background);
-            DepotUi.Txt(stats, "Topsnelheid", 16, 12, 130, 26, 16, ChaosUI.Paper);
-            DepotUi.Segments(stats, 150, 18, 260, 14, info.Speed);
-            DepotUi.Txt(stats, "Optrekken", 16, 48, 130, 26, 16, ChaosUI.Paper);
-            DepotUi.Segments(stats, 150, 54, 260, 14, info.Acceleration);
-            DepotUi.Txt(stats, "Max. wagons", 16, 84, 130, 26, 16, ChaosUI.Paper);
-            for (int i = 0; i < info.MaxWagons; i++)
-            {
-                DepotUi.Panel(stats, "Wagonplek", 150 + i * 36, 90, 30, 16, DepotUi.GoldDark);
-                DepotUi.Panel(stats, "Wagonplek", 150 + i * 36, 90, 30, 13, ChaosUI.Gold);
-            }
-            DepotUi.Txt(stats, info.MaxWagons.ToString(), 370, 80, 40, 34, 22, ChaosUI.Gold, true, TextAnchor.MiddleRight);
-            DepotUi.Icon(panel, info.SpecialIcon, 22, 212, 40);
-            DepotUi.Txt(panel, info.SpecialTitle, 72, 206, 380, 24, 15, ChaosUI.Paper, true);
-            DepotUi.Txt(panel, info.SpecialText, 72, 228, 380, 26, 14, ChaosUI.Muted);
-            DepotUi.Icon(panel, "wrench", 22, 270, 26);
-            DepotUi.Txt(panel, "Kan onderweg kapot", 54, 268, 300, 30, 15, ChaosUI.Paper, true);
-            float cx = 22, cy = 304;
-            foreach (string part in info.Breakdowns)
-            {
-                float w = DepotUi.Measure(part, 14, false) + 22;
-                if (cx + w > 450) { cx = 22; cy += 36; }
-                DepotUi.Chip(panel, part, cx, cy, ChaosUI.Slate, ChaosUI.Paper, null, 14, 30);
-                cx += w + 6;
-            }
+            DepotUi.Txt(panel, "Treingegevens", 24, 22, 424, 50, 28, ChaosUI.Paper, true);
+            var stats = DepotUi.Panel(panel, "Waarden", 24, 86, 424, 152, DepotUi.Background);
+            DepotUi.Txt(stats, "Topsnelheid", 18, 14, 134, 32, 18, ChaosUI.Paper);
+            DepotUi.Segments(stats, 164, 25, 238, 14, info.Speed);
+            DepotUi.Txt(stats, "Optrekken", 18, 58, 134, 32, 18, ChaosUI.Paper);
+            DepotUi.Segments(stats, 164, 69, 238, 14, info.Acceleration);
+            DepotUi.Txt(stats, "Max. wagons", 18, 102, 170, 32, 18, ChaosUI.Paper);
+            DepotUi.Txt(stats, info.MaxWagons.ToString(), 362, 102, 40, 32, 22, ChaosUI.Paper, true, TextAnchor.MiddleRight);
+            DepotUi.Icon(panel, info.SpecialIcon, 24, 260, 38);
+            DepotUi.Txt(panel, info.SpecialTitle, 72, 258, 376, 42, 18, ChaosUI.Paper, true);
             if (!owned)
             {
-                var box = DepotUi.Panel(panel, "Kopen", 22, stageHeight - 96, 428, 74, DepotUi.Background);
-                DepotUi.Txt(box, $"Prijs · {DepotCatalog.FormatTickets(info.Cost)} kaartjes", 14, 12, 220, 50, 16, ChaosUI.Paper, true);
-                if (DepotProgress.CanAfford(info.Cost))
-                    DepotUi.Btn(box, "Kopen", 238, 12, 176, 50, ChaosUI.Gold, () => ConfirmTrain(info.Kind), 20, true, "ticket");
-                else
-                    DepotUi.Btn(box, $"nog {DepotCatalog.FormatTickets(info.Cost - DepotProgress.Tickets)} tekort", 238, 12, 176, 50, ChaosUI.Gold, null, 15, false);
+                DepotUi.Chip(panel, $"{DepotCatalog.FormatTickets(info.Cost)} kaartjes", 24, stageHeight - 62,
+                    DepotUi.Background, ChaosUI.Paper, "ticket", 18, 40);
             }
 
             // Kaarten
             float cardTop = top + stageHeight + 16;
             float cardHeight = 816 - 16 - cardTop;
-            for (int i = 0; i < DepotCatalog.Trains.Length; i++)
+            int cardIndex = 0;
+            foreach (var train in choices)
             {
-                var train = DepotCatalog.Trains[i];
                 bool mine = crew || DepotProgress.Owns(train.Kind);
+                if (!showCards) break;
                 bool viewing = train.Kind == viewedTrain;
                 bool chosen = train.Kind == loadout.Train;
-                float x = 24 + i * 392;
+                float x = 24 + cardIndex++ * 392;
                 var card = DepotUi.Panel(stage, "Trein " + train.Name, x, cardTop, 376, cardHeight, DepotUi.PanelFace,
                     viewing ? ChaosUI.Gold : DepotUi.Edge, viewing ? 3 : 2);
                 float imageHeight = cardHeight - 100;
@@ -466,7 +474,6 @@ namespace ConductorChaos.UI.Depot
                 DepotUi.Vehicle(card, train.Sprite, 20, 18, 336, imageHeight - 28, !mine);
                 DepotUi.Track(card, 3, imageHeight - 10, 370);
                 DepotUi.Txt(card, train.Name, 14, imageHeight + 8, 240, 32, 23, ChaosUI.Paper, true);
-                DepotUi.Txt(card, train.Short, 14, imageHeight + 40, 240, 20, 13, ChaosUI.Muted);
                 if (crew)
                 {
                     bool suggested = DepotSync.Suggestions.TryGetValue(NetworkManager.Singleton.LocalClientId, out var mineSuggestion) &&
@@ -476,11 +483,9 @@ namespace ConductorChaos.UI.Depot
                         suggested ? ChaosUI.Green : ChaosUI.Paper,
                         () => DepotSync.Suggest(suggested ? DepotSync.SuggestNone : DepotSync.SuggestTrain, (byte)kind), 16);
                 }
-                else if (mine)
-                    DepotUi.Chip(card, "In depot", 362, imageHeight + 12, ChaosUI.Green, DepotUi.GreenText, "ready", 13, 30, true);
-                else if (DepotProgress.CanAfford(train.Cost))
+                else if (!mine && DepotProgress.CanAfford(train.Cost))
                     DepotUi.Chip(card, DepotCatalog.FormatTickets(train.Cost), 362, imageHeight + 12, ChaosUI.Paper, ChaosUI.Ink, "ticket", 13, 30, true);
-                else
+                else if (!mine)
                     DepotUi.Chip(card, DepotCatalog.FormatTickets(train.Cost), 362, imageHeight + 12, ChaosUI.Slate, ChaosUI.Paper, "ticket", 13, 30, true);
                 if (chosen) DepotUi.Chip(card, "Gekozen", 10, 10, ChaosUI.Gold, ChaosUI.Ink, null, 14, 26);
                 if (!crew && DepotSync.TryGetSuggestion(DepotSync.SuggestTrain, (byte)train.Kind, out ulong by))
@@ -498,13 +503,24 @@ namespace ConductorChaos.UI.Depot
                 CrewReady(bottom);
                 return;
             }
-            DepotUi.Icon(bottom, "player-group", 34, 24, 40);
-            DepotUi.Txt(bottom, host && host.Phase != PlaygroundHost.SessionPhase.Offline && host.PlayerCount > 1
-                ? "Jij bent host: jouw keuze geldt voor de hele crew" : "Solo-dienst: je kiest alleen voor jezelf", 84, 10, 760, 84, 16, ChaosUI.Muted);
-            if (owned)
-                DepotUi.Btn(bottom, "Wagons koppelen", 1286, 22, 300, 58, ChaosUI.Gold, () => SetMode(Mode.Wagons), 24);
+            if (trainShop || HasTrainsForSale())
+                DepotUi.Btn(bottom, trainShop ? "Mijn treinen" : "Treinen kopen", 34, 18, 250, 58, ChaosUI.Paper, () => ShowTrainShop(!trainShop), 20);
+            if (!trainShop)
+                DepotUi.Btn(bottom, "Wagons koppelen", 1286, 18, 300, 58, ChaosUI.Gold, () => SetMode(Mode.Wagons), 24);
+            else if (DepotProgress.CanAfford(info.Cost))
+                DepotUi.Btn(bottom, "Kopen", 1286, 18, 300, 58, ChaosUI.Gold, () => ConfirmTrain(info.Kind), 24, true, "ticket");
             else
-                DepotUi.Btn(bottom, "Eerst kopen", 1286, 22, 300, 58, ChaosUI.Gold, null, 22, false);
+                DepotUi.Btn(bottom, $"Nog {DepotCatalog.FormatTickets(info.Cost - DepotProgress.Tickets)} kaartjes nodig", 1286, 18, 300, 58,
+                    ChaosUI.Gold, null, 18, false);
+        }
+
+        private static bool HasTrainsForSale() => System.Array.Exists(DepotCatalog.Trains, train => !DepotProgress.Owns(train.Kind));
+
+        private void ShowTrainShop(bool open)
+        {
+            trainShop = open;
+            viewedTrain = open ? System.Array.Find(DepotCatalog.Trains, train => !DepotProgress.Owns(train.Kind)).Kind : DepotLoadout.Selection.Train;
+            Render();
         }
 
         private void ViewTrain(TrainKind kind)
@@ -535,15 +551,13 @@ namespace ConductorChaos.UI.Depot
         {
             var banner = DepotUi.Panel(stage, "Crewbanner", 24, 88, 1552, 46, ChaosUI.Navy, ChaosUI.Hex("#4B4A7E"));
             DepotUi.Icon(banner, "player", 8, 5, 34);
-            DepotUi.Txt(banner, "De host stelt de trein samen. Je ziet het live; wil je iets anders, doe dan een voorstel.", 52, 0, 1100, 44, 16, ChaosUI.Paper);
+            DepotUi.Txt(banner, "De host stelt de trein samen", 52, 0, 1100, 44, 16, ChaosUI.Paper);
         }
 
         private void CrewReady(Transform bottom)
         {
-            DepotUi.Icon(bottom, "player-group", 34, 24, 40);
-            DepotUi.Txt(bottom, "Kaartjes en unlocks zijn per speler; de trein komt uit het depot van de host.", 84, 10, 900, 84, 16, ChaosUI.Muted);
             bool ready = DepotSync.LocalReady;
-            DepotUi.Btn(bottom, ready ? "Klaar · wacht op host" : "Ik ben klaar", 1246, 22, 340, 58, ready ? ChaosUI.Green : ChaosUI.Gold,
+            DepotUi.Btn(bottom, ready ? "Klaar · wacht op host" : "Ik ben klaar", 1246, 18, 340, 58, ready ? ChaosUI.Green : ChaosUI.Gold,
                 () => DepotSync.SetReady(!DepotSync.LocalReady), 22, true, ready ? "ready" : null);
         }
 
@@ -554,7 +568,7 @@ namespace ConductorChaos.UI.Depot
             bool crew = IsCrew;
             var loadout = crew ? DepotLoadout.Received : DepotLoadout.Selection;
             var train = DepotCatalog.Train(loadout.Train);
-            TopBar("Depot", crew ? null : "Terug", crew ? null : (UnityEngine.Events.UnityAction)(() => SetMode(Mode.Train)), true);
+            TopBar("Depot", crew ? null : "Terug", crew ? null : (UnityEngine.Events.UnityAction)(() => Back()), true);
             float top = 92;
             if (crew) { CrewBanner(); top = 142; }
 
@@ -562,14 +576,11 @@ namespace ConductorChaos.UI.Depot
             float stripHeight = crew ? 218 : 236;
             var strip = DepotUi.Panel(stage, "Treinstel", 24, top, 1552, stripHeight, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Chip(strip, "Je treinstel", 16, 12, ChaosUI.Paper, ChaosUI.Ink, null, 22, 36);
-            DepotUi.Txt(strip, "Rijrichting →", 196, 12, 220, 36, 14, ChaosUI.Muted);
-            DepotUi.Txt(strip, $"{loadout.Wagons.Count} / {train.MaxWagons} gekoppeld", 1196, 12, 200, 36, 20, ChaosUI.Paper, true, TextAnchor.MiddleRight);
-            if (!crew) DepotUi.Btn(strip, "Alles los", 1420, 8, 116, 40, ChaosUI.Paper, ClearOptional, 16);
+            DepotUi.Txt(strip, $"{loadout.Wagons.Count} / {train.MaxWagons} wagons", 1226, 12, 304, 36, 20, ChaosUI.Paper, true, TextAnchor.MiddleRight);
 
             float slotsTop = 58, slotHeight = stripHeight - slotsTop - 14;
             float locoX = 1552 - 16 - 262;
             var loco = DepotUi.Panel(strip, "Loc", locoX, slotsTop, 262, slotHeight, DepotUi.Inset, DepotUi.Edge);
-            DepotUi.Chip(loco, "LOC", 8, 8, ChaosUI.TrainRed, DepotUi.RedText, null, 13, 24);
             DepotUi.Vehicle(loco, train.Sprite, 10, 26, 242, slotHeight - 64);
             DepotUi.Track(loco, 2, slotHeight - 38, 258);
             DepotUi.Txt(loco, train.Name, 10, slotHeight - 28, 240, 24, 14, ChaosUI.Paper, true);
@@ -586,49 +597,42 @@ namespace ConductorChaos.UI.Depot
                     var slot = DepotUi.Panel(strip, "Plek " + (i + 1), x, slotsTop, slotWidth, slotHeight, DepotUi.Inset, DepotUi.Edge);
                     Badge(slot, (i + 1).ToString(), 8, 8, ChaosUI.Paper, ChaosUI.Ink);
                     FitName(slot, wagon.Name, 40, 8, slotWidth - 48, 26);
-                    DepotUi.Vehicle(slot, wagon.Sprite, 10, 38, slotWidth - 20, slotHeight - 94);
-                    DepotUi.Track(slot, 2, slotHeight - 52, slotWidth - 4);
+                    DepotUi.Vehicle(slot, wagon.Sprite, 10, 38, slotWidth - 20, slotHeight - 102);
+                    DepotUi.Track(slot, 2, slotHeight - 62, slotWidth - 4);
                     if (!crew)
                     {
-                        float by = slotHeight - 42;
+                        float by = slotHeight - 48;
                         float bw = (slotWidth - 20 - 12) / 3f;
-                        DepotUi.Btn(slot, "‹", 10, by, bw, 32, ChaosUI.Paper, () => MoveWagon(index, 1), 20, index < loadout.Wagons.Count - 1);
-                        DepotUi.Btn(slot, "›", 16 + bw, by, bw, 32, ChaosUI.Paper, () => MoveWagon(index, -1), 20, index > 0);
-                        DepotUi.Btn(slot, "×", 22 + bw * 2, by, bw, 32, ChaosUI.TrainRed, () => RemoveWagon(index), 20);
+                        DepotUi.Btn(slot, "‹", 10, by, bw, 40, ChaosUI.Paper, () => MoveWagon(index, 1), 20, index < loadout.Wagons.Count - 1);
+                        DepotUi.Btn(slot, "›", 16 + bw, by, bw, 40, ChaosUI.Paper, () => MoveWagon(index, -1), 20, index > 0);
+                        DepotUi.Btn(slot, "×", 22 + bw * 2, by, bw, 40, ChaosUI.TrainRed, () => RemoveWagon(index), 20);
                     }
                 }
                 else
                 {
                     var slot = DepotUi.Panel(strip, "Lege plek " + (i + 1), x, slotsTop, slotWidth, slotHeight, DepotUi.PanelFace, DepotUi.Dim);
                     Badge(slot, (i + 1).ToString(), 8, 8, DepotUi.Dim, ChaosUI.Paper);
-                    DepotUi.Txt(slot, "Lege plek", 0, slotHeight / 2 - 13, slotWidth, 26, 18, ChaosUI.Muted, true, TextAnchor.MiddleCenter);
+                    DepotUi.Txt(slot, "Vrij", 0, slotHeight / 2 - 13, slotWidth, 26, 18, ChaosUI.Muted, true, TextAnchor.MiddleCenter);
                 }
             }
 
             // Wagonkeuze
             float catalogTop = top + stripHeight + 16;
-            float tx = 24;
-            for (int i = 0; i < Filters.Length; i++)
-            {
-                string filter = Filters[i];
-                string label = filter ?? "Alle";
-                bool on = filter == wagonFilter;
-                float w = DepotUi.Measure(label, 18, true) + 32;
-                var tab = DepotUi.Panel(stage, "Tab " + label, tx, catalogTop, w, 42, on ? ChaosUI.Paper : DepotUi.Tab);
-                DepotUi.Txt(tab, label, 0, 0, w, 42, 18, on ? ChaosUI.Ink : ChaosUI.Muted, true, TextAnchor.MiddleCenter);
-                DepotUi.Hit(tab, () => { wagonFilter = filter; Render(); });
-                tx += w + 6;
-            }
-            if (!crew)
-                DepotUi.Txt(stage, "Klik om te koppelen", tx + 10, catalogTop, 1050 - tx - 10, 42, 14, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            DepotUi.Panel(stage, "Tablijn", 24, catalogTop + 42, 1036, 4, ChaosUI.TrainRed);
-
             var shown = new List<WagonInfo>();
-            foreach (var wagon in DepotCatalog.Wagons) if (!wagon.Hidden && (wagonFilter == null || wagon.Category == wagonFilter)) shown.Add(wagon);
-            int columns = Mathf.Max(4, (shown.Count + 1) / 2);
+            bool hasOffers = false;
+            foreach (var wagon in DepotCatalog.Wagons)
+            {
+                if (wagon.Hidden || !DepotCatalog.Fits(wagon.Kind, loadout.Train)) continue;
+                bool owned = crew || DepotProgress.Owns(wagon.Kind);
+                hasOffers |= !owned;
+                if (owned != wagonShop || crew) shown.Add(wagon);
+            }
+            DepotUi.Txt(stage, crew ? "Wagons" : wagonShop ? "Wagons kopen" : "Mijn wagons", 24, catalogTop, 400, 42, 26, ChaosUI.Paper, true);
+            int columns = Mathf.Max(3, (shown.Count + 1) / 2);
             float stride = 1048f / columns;
             float gridTop = catalogTop + 56;
-            float cardHeight = Mathf.Min(196, (816 - 12 - gridTop - 12) / 2f);
+            int rows = Mathf.Max(1, Mathf.CeilToInt(shown.Count / (float)columns));
+            float cardHeight = Mathf.Min(224, (816 - 12 - gridTop - 12 * (rows - 1)) / rows);
             for (int i = 0; i < shown.Count; i++)
             {
                 var wagon = shown[i];
@@ -637,7 +641,7 @@ namespace ConductorChaos.UI.Depot
             }
 
             // Samenvatting
-            var summary = DepotUi.Panel(stage, "Deze dienst", 1076, catalogTop, 500, 816 - 12 - catalogTop, DepotUi.PanelFace, DepotUi.Edge);
+            var summary = DepotUi.Panel(stage, "Deze dienst", 1076, catalogTop, 500, 246, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Txt(summary, "Laadruimte", 20, 12, 300, 32, 23, ChaosUI.Paper, true);
             int seats = 0, crates = 0, animals = 0, tanks = 0, weight = 0;
             foreach (var kind in loadout.Wagons)
@@ -664,27 +668,26 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Segments(summary, 140, 201, 220, 13, effective, 5, train.Acceleration - effective);
             if (effective < train.Acceleration)
                 DepotUi.Txt(summary, $"{train.Acceleration} → {effective} (zwaar)", 364, 194, 116, 26, 13, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            DepotUi.Txt(summary, "Oma, koffers en kratten mogen in of op elke wagon mee.", 20, 232, 460, 40, 14, ChaosUI.Muted);
-
             var bottom = BottomBar();
             if (crew) { CrewReady(bottom); return; }
-            DepotUi.Btn(bottom, "Naar vertrek", 1286, 22, 300, 58, ChaosUI.Gold, () => SetMode(Mode.Depart), 24);
+            if (wagonShop || hasOffers)
+                DepotUi.Btn(bottom, wagonShop ? "Mijn wagons" : "Wagons kopen", 34, 18, 250, 58, ChaosUI.Paper,
+                    () => { wagonShop = !wagonShop; Render(); }, 20);
+            if (!wagonShop) DepotUi.Btn(bottom, "Naar vertrek", 1286, 18, 300, 58, ChaosUI.Gold, () => SetMode(Mode.Depart), 24);
         }
 
         private void WagonCard(WagonInfo wagon, DepotLoadout loadout, float x, float y, float w, float h, bool crew)
         {
             int count = 0;
             foreach (var kind in loadout.Wagons) if (kind == wagon.Kind) count++;
-            bool fits = DepotCatalog.Fits(wagon.Kind, loadout.Train);
             bool owned = crew || DepotProgress.Owns(wagon.Kind);
             bool afford = !owned && !wagon.HasSet && DepotProgress.CanAfford(wagon.Cost);
             var card = DepotUi.Panel(stage, "Wagon " + wagon.Name, x, y, w, h, DepotUi.PanelFace, count > 0 ? ChaosUI.Gold : DepotUi.Edge, count > 0 ? 3 : 2);
-            if (!fits) card.GetComponent<Image>().color = DepotUi.Edge;
             float imageHeight = h - 94;
             DepotUi.Panel(card, "Wagonvak", 3, 3, w - 6, imageHeight, DepotUi.Inset);
-            DepotUi.Vehicle(card, wagon.Sprite, 12, 14, w - 24, imageHeight - 22, !owned || !fits);
+            DepotUi.Vehicle(card, wagon.Sprite, 12, 14, w - 24, imageHeight - 22, !owned);
             DepotUi.Track(card, 3, imageHeight - 8, w - 6);
-            var title = DepotUi.Txt(card, wagon.Name, 12, imageHeight + 6, w - 24, 44, 18, fits ? ChaosUI.Paper : ChaosUI.Muted, true);
+            var title = DepotUi.Txt(card, wagon.Name, 12, imageHeight + 6, w - 24, 44, 18, ChaosUI.Paper, true);
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 14;
             title.resizeTextMaxSize = 18;
@@ -696,13 +699,13 @@ namespace ConductorChaos.UI.Depot
                                  mine.Type == DepotSync.SuggestWagon && mine.Value == (byte)wagon.Kind;
                 var kind = wagon.Kind;
                 DepotUi.Btn(card, suggested ? "Voorgesteld" : "Stel voor", 10, chipY - 2, w - 20, 34, suggested ? ChaosUI.Green : ChaosUI.Paper,
-                    () => DepotSync.Suggest(suggested ? DepotSync.SuggestNone : DepotSync.SuggestWagon, (byte)kind), 15, fits);
+                    () => DepotSync.Suggest(suggested ? DepotSync.SuggestNone : DepotSync.SuggestWagon, (byte)kind), 15);
                 return;
             }
             if (count > 0) DepotUi.Chip(card, $"{count}× gekoppeld", 10, chipY, ChaosUI.Gold, ChaosUI.Ink, null, 12, 28);
-            else if (!fits) DepotUi.Chip(card, DepotCatalog.Train(wagon.Set).Name, 10, chipY, ChaosUI.Slate, ChaosUI.Paper, "train", 12, 28);
-            else if (afford) DepotUi.Chip(card, DepotCatalog.FormatTickets(wagon.Cost), 10, chipY, ChaosUI.Paper, ChaosUI.Ink, "ticket", 12, 28);
+            else if (afford) DepotUi.Chip(card, $"Koop · {DepotCatalog.FormatTickets(wagon.Cost)}", 10, chipY, ChaosUI.Paper, ChaosUI.Ink, "ticket", 14, 28);
             else if (!owned) DepotUi.Chip(card, DepotCatalog.FormatTickets(wagon.Cost), 10, chipY, ChaosUI.Slate, ChaosUI.Paper, "key", 12, 28);
+            else DepotUi.Chip(card, "Koppel", 10, chipY, ChaosUI.Paper, ChaosUI.Ink, null, 14, 28);
             if (DepotSync.TryGetSuggestion(DepotSync.SuggestWagon, (byte)wagon.Kind, out _))
                 DepotUi.Chip(card, "Voorstel", w - 8, 8, ChaosUI.Paper, ChaosUI.Ink, "player", 12, 26, true);
             var target = wagon;
@@ -779,142 +782,66 @@ namespace ConductorChaos.UI.Depot
             Render();
         }
 
-        private void ClearOptional()
-        {
-            var next = DepotLoadout.Selection.Clone();
-            next.Wagons.Clear();
-            DepotLoadout.SetSelection(next);
-            Flash("Alle wagons losgekoppeld: alleen de loc staat nog klaar");
-            Render();
-        }
-
         // ------------------------------------------------------------------ stap 3: vertrek
 
         private void RenderDepart()
         {
             bool crew = IsCrew;
             var loadout = crew ? DepotLoadout.Received : DepotLoadout.Selection;
-            var train = DepotCatalog.Train(loadout.Train);
             var info = DepotCatalog.Levels[level];
+            int players = host ? Mathf.Max(1, host.PlayerCount) : 1;
+            bool showCrew = crew || players > 1 || (host && !string.IsNullOrEmpty(host.JoinCode));
             TopBar("Depot", crew ? null : "Wagons", crew ? null : (UnityEngine.Events.UnityAction)(() => SetMode(Mode.Wagons)), true);
 
-            var consist = DepotUi.Panel(stage, "Klaar voor vertrek", 24, 94, 1040, 330, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Chip(consist, "Klaar voor vertrek", 18, 14, ChaosUI.Paper, ChaosUI.Ink, null, 24, 40);
-            DepotUi.Txt(consist, $"{train.Name} · {loadout.Wagons.Count} van {train.MaxWagons} wagons", 264, 14, 520, 40, 15, ChaosUI.Muted);
-            if (!crew) DepotUi.Btn(consist, "Treinstel aanpassen", 820, 14, 202, 40, ChaosUI.Paper, () => SetMode(Mode.Wagons), 16);
-            var shelf = DepotUi.Panel(consist, "Perron", 18, 66, 1004, 196, DepotUi.Inset);
-            ConsistPicture(shelf, loadout, 1004, 196);
-            int seats = 0, crates = 0, breakdowns = train.Breakdowns.Length, weight = 0;
-            foreach (var kind in loadout.Wagons)
-            {
-                var w = DepotCatalog.Wagon(kind);
-                seats += w.Seats; crates += w.Crates; breakdowns += w.Breakdowns.Length; weight += w.Weight;
-            }
-            float cx = 18;
-            cx += DepotUi.Chip(consist, $"{seats} zitplaatsen", cx, 278, DepotUi.Background, ChaosUI.Paper, "ticket", 14, 36) + 10;
-            cx += DepotUi.Chip(consist, $"{crates} kratvakken", cx, 278, DepotUi.Background, ChaosUI.Paper, "train", 14, 36) + 10;
-            cx += DepotUi.Chip(consist, $"{breakdowns} onderhoudspunten", cx, 278, DepotUi.Background, ChaosUI.Paper, "wrench", 14, 36) + 10;
-            DepotUi.Chip(consist, $"Optrekken {Mathf.Max(1, train.Acceleration - weight / 3)} / 5", cx, 278, DepotUi.Background, ChaosUI.Paper, "speed-gauge", 14, 36);
+            float cardTop = showCrew ? 110 : 192;
+            float shelfHeight = showCrew ? 196 : 256;
+            var consist = DepotUi.Panel(stage, "Treinstel", 24, cardTop, 1040, shelfHeight + 134, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Txt(consist, crew ? "Treinstel" : "Jouw treinstel", 22, 14, 720, 46, 30, ChaosUI.Paper, true);
+            var shelf = DepotUi.Panel(consist, "Perron", 18, 68, 1004, shelfHeight, DepotUi.Inset);
+            ConsistPicture(shelf, loadout, 1004, shelfHeight);
+            var train = DepotCatalog.Train(loadout.Train);
+            DepotUi.Txt(consist, $"{loadout.Wagons.Count} / {train.MaxWagons} wagons", 22, shelfHeight + 78, 996, 36, 20, ChaosUI.Muted);
 
-            var route = DepotUi.Panel(stage, "Route", 24, 440, 380, 362, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Chip(route, "Route · " + info.Label, 18, 16, ChaosUI.Paper, ChaosUI.Ink, null, 18, 34);
-            DepotUi.Txt(route, info.Name, 20, 58, 340, 40, 30, ChaosUI.Paper, true);
-            DepotUi.Txt(route, $"{ServiceStationName(level, false)} → {ServiceStationName(level, true)}", 20, 98, 340, 24, 16, ChaosUI.Paper, true);
-            DepotUi.Icon(route, "route", 18, 134, 28);
-            DepotUi.Txt(route, info.Distance, 54, 134, 310, 28, 15, ChaosUI.Muted);
-            float hy = 168;
-            foreach (string highlight in info.Highlights)
-            {
-                DepotUi.Icon(route, "warning", 18, hy, 28);
-                DepotUi.Txt(route, highlight, 54, hy, 310, 28, 15, ChaosUI.Muted);
-                hy += 34;
-            }
-            var startNote = DepotUi.Txt(route, $"Na start: briefing op het perron van {ServiceStationName(level, false)}. De klok loopt vanaf het vertrekperron.", 20, 290, 340, 56, 13, DepotUi.DisabledText);
-            startNote.alignment = TextAnchor.UpperLeft;
-
-            var tasks = DepotUi.Panel(stage, "Opdrachten", 420, 440, 644, 362, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Txt(tasks, level == 1 ? "Opdrachten · één per rit" : "Opdrachten · alles tegelijk", 20, 12, 600, 34, 23, ChaosUI.Paper, true);
-            int coach = DepotCatalog.PassengerCoachIndex(loadout.Wagons) + 1;
-            var rows = new List<(string, string)>
-            {
-                ("Kaartjes controleren", coach > 0 ? $"Wagon {coach}" : "Niet deze rit"), ("Oma begeleiden", "Elke wagon"),
-                ("De rode koffer bezorgen", "Elke wagon"), ("Drie kratten vervoeren", "Elke wagon")
-            };
-            if (level == 1) rows.Add(("De wissel repareren", "Spoor"));
-            else { rows.Add(("Herstel de brugrail", "Spoor")); rows.Add(("Zet de wissels goed", "Spoor")); }
-            float ry = 54;
-            foreach (var (title, tag) in rows)
-            {
-                var row = DepotUi.Panel(tasks, title, 20, ry, 604, 42, DepotUi.Background);
-                DepotUi.Panel(row, "Vakje", 12, 11, 20, 20, ChaosUI.Muted);
-                DepotUi.Panel(row, "Vakje binnen", 14, 13, 16, 16, DepotUi.Background);
-                DepotUi.Txt(row, title, 44, 0, 420, 42, 16, ChaosUI.Paper);
-                DepotUi.Chip(row, tag, 592, 7, tag == "Spoor" ? DepotUi.Sleeper : ChaosUI.Slate, ChaosUI.Paper, null, 13, 28, true);
-                ry += 48;
-            }
-
-            var crewPanel = DepotUi.Panel(stage, "Crew", 1080, 94, 496, 708, DepotUi.PanelFace, DepotUi.Edge);
-            int players = host ? Mathf.Max(1, host.PlayerCount) : 1;
-            int ready = 1 + DepotSync.ReadyClients.Count;
-            DepotUi.Txt(crewPanel, "Crew", 20, 12, 200, 36, 26, ChaosUI.Paper, true);
-            DepotUi.Icon(crewPanel, "player-group", 300, 12, 32);
-            DepotUi.Txt(crewPanel, $"{players} / {PlaygroundHost.Capacity} · {Mathf.Min(ready, players)} klaar", 336, 12, 140, 34, 14, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            var ids = new List<ulong>();
-            var network = NetworkManager.Singleton;
-            if (network && network.IsListening && network.IsServer) ids.AddRange(network.ConnectedClientsIds);
-            float py = 58;
-            for (int i = 0; i < players && i < PlaygroundHost.Capacity; i++)
-            {
-                bool isHost = i == 0;
-                bool me = crew ? false : isHost;
-                bool isReady = isHost || (i < ids.Count ? DepotSync.ReadyClients.Contains(ids[i]) : (crew && DepotSync.LocalReady && i == 1));
-                string name = isHost ? (crew ? "Host" : "Jij") : (i < ids.Count ? DepotSync.PlayerName(ids[i]) : $"Speler {i + 1}");
-                var seat = DepotUi.Panel(crewPanel, "Speler", 20, py, 456, 58, DepotUi.Background, DepotUi.Tab);
-                var avatar = DepotUi.Panel(seat, "Avatar", 8, 6, 46, 46, ChaosUI.Slate);
-                DepotUi.Icon(avatar, "player", 4, 4, 38);
-                DepotUi.Txt(seat, name + (isHost ? "  · host" : ""), 66, 4, 260, 28, 17, ChaosUI.Paper, true);
-                DepotUi.Txt(seat, me ? "Dat ben jij" : "Verbonden", 66, 30, 260, 22, 13, ChaosUI.Muted);
-                if (isReady) DepotUi.Chip(seat, "Klaar", 444, 14, ChaosUI.Green, DepotUi.GreenText, "ready", 14, 30, true);
-                else DepotUi.Chip(seat, "Kiest nog", 444, 14, ChaosUI.Slate, ChaosUI.Paper, null, 14, 30, true);
-                py += 66;
-            }
-            if (players < PlaygroundHost.Capacity && host && host.Phase == PlaygroundHost.SessionPhase.Lobby && !string.IsNullOrEmpty(host.JoinCode))
-            {
-                var empty = DepotUi.Panel(crewPanel, "Lege plek", 20, py, 456, 58, DepotUi.PanelFace, DepotUi.Dim);
-                DepotUi.Txt(empty, "Lege plek", 66, 4, 260, 28, 17, ChaosUI.Muted, true);
-                DepotUi.Txt(empty, "Lobbycode: " + host.JoinCode, 66, 30, 300, 22, 13, DepotUi.DisabledText);
-                py += 66;
-            }
-            var risks = DepotUi.Panel(crewPanel, "Kapot", 20, Mathf.Max(py + 6, 420), 456, 150, DepotUi.Background);
-            DepotUi.Icon(risks, "wrench", 12, 10, 26);
-            DepotUi.Txt(risks, "Wat kan er kapot?", 46, 8, 300, 30, 15, ChaosUI.Paper, true);
-            var parts = new List<string>();
-            foreach (string part in DepotCatalog.BreakdownsOf(loadout.Train, loadout.Wagons)) if (!parts.Contains(part)) parts.Add(part);
-            var partText = DepotUi.Txt(risks, string.Join(" · ", parts), 14, 42, 428, 100, 14, ChaosUI.Muted);
-            partText.alignment = TextAnchor.UpperLeft;
-
-            if (crew)
-            {
-                bool mine = DepotSync.LocalReady;
-                DepotUi.Btn(crewPanel, mine ? "Klaar · wacht op host" : "Ik ben klaar", 20, 600, 456, 66, mine ? ChaosUI.Green : ChaosUI.Gold,
-                    () => DepotSync.SetReady(!DepotSync.LocalReady), 24);
-            }
-            else
-            {
-                DepotUi.Btn(crewPanel, "Start dienst", 20, 600, 456, 66, ChaosUI.Gold, () => StartScene(info.Scene), 28, true, "play");
-                DepotUi.Txt(crewPanel, "Alleen de host kan starten · iedereen laadt tegelijk", 20, 670, 456, 30, 13, DepotUi.DisabledText, false, TextAnchor.MiddleCenter);
-            }
+            var route = showCrew
+                ? DepotUi.Panel(stage, "Route", 24, 460, 1040, 318, DepotUi.PanelFace, DepotUi.Edge)
+                : DepotUi.Panel(stage, "Route", 1080, cardTop, 496, shelfHeight + 134, DepotUi.PanelFace, DepotUi.Edge);
+            float routeWidth = route.rect.width;
+            float photoHeight = showCrew ? 170 : 230;
+            RoutePhoto(route, info, 18, 18, routeWidth - 36, photoHeight, true);
+            FitTitle(route, info.Name, 22, 28 + photoHeight, routeWidth - 44, 48, 30, 24);
+            DepotUi.Txt(route, $"{ServiceStationName(level, false)} → {ServiceStationName(level, true)}",
+                22, 80 + photoHeight, routeWidth - 44, 26, 18, ChaosUI.Paper);
+            DepotUi.Txt(route, info.Distance, 22, 110 + photoHeight, routeWidth - 44, 26, 16, ChaosUI.Muted);
+            if (showCrew) RenderDepartureCrew(players, crew);
 
             var bottom = BottomBar();
             if (crew) { CrewReady(bottom); return; }
-            DepotUi.Txt(bottom, "Je keuze wordt bewaard voor de volgende dienst.", 34, 10, 800, 84, 16, ChaosUI.Muted);
-            if (level == 4)
-                DepotUi.Btn(bottom, DepotProgress.OwnsSnowPlow ? "Sneeuwploeg gemonteerd" : $"Sneeuwploeg · {DepotProgress.SnowPlowCost} kaartjes",
-                    878, 22, 418, 58, ChaosUI.Gold, ConfirmSnowPlow, 18,
-                    !DepotProgress.OwnsSnowPlow && DepotProgress.CanAfford(DepotProgress.SnowPlowCost), "wrench");
-            DepotUi.Btn(bottom, "Terug naar wagons", 1336, 22, 250, 58, ChaosUI.Paper, () => SetMode(Mode.Wagons), 20);
+            if (level == 4 && !DepotProgress.OwnsSnowPlow)
+                DepotUi.Btn(bottom, $"Sneeuwploeg · {DepotProgress.SnowPlowCost} kaartjes", 34, 18, 384, 58, ChaosUI.Paper,
+                    ConfirmSnowPlow, 20, DepotProgress.CanAfford(DepotProgress.SnowPlowCost), "wrench");
+            DepotUi.Btn(bottom, "Start dienst", 1286, 18, 300, 58, ChaosUI.Gold, () => StartScene(info.Scene), 24, true, "play");
         }
 
+        private void RenderDepartureCrew(int players, bool crew)
+        {
+            var panel = DepotUi.Panel(stage, "Crew", 1080, 110, 496, 668, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Txt(panel, "Crew", 22, 16, 220, 44, 28, ChaosUI.Paper, true);
+            DepotUi.Txt(panel, $"{Mathf.Min(1 + DepotSync.ReadyClients.Count, players)} / {players} klaar",
+                252, 16, 222, 44, 18, ChaosUI.Muted, false, TextAnchor.MiddleRight);
+            var ids = new List<ulong>();
+            var network = NetworkManager.Singleton;
+            if (network && network.IsListening) ids.AddRange(network.ConnectedClientsIds);
+            for (int i = 0; i < players && i < PlaygroundHost.Capacity; i++)
+            {
+                bool isReady = i == 0 || (i < ids.Count && DepotSync.ReadyClients.Contains(ids[i]));
+                string name = i == 0 ? (crew ? "Host" : "Jij") : (i < ids.Count ? DepotSync.PlayerName(ids[i]) : $"Speler {i + 1}");
+                var row = DepotUi.Panel(panel, "Speler", 22, 74 + i * 66, 452, 56, DepotUi.Background);
+                DepotUi.Icon(row, "player", 10, 10, 36);
+                DepotUi.Txt(row, name, 56, 0, 260, 56, 18, ChaosUI.Paper, true);
+                DepotUi.Chip(row, isReady ? "Klaar" : "Kiest nog", 440, 12, isReady ? ChaosUI.Green : ChaosUI.Slate,
+                    ChaosUI.Paper, isReady ? "ready" : null, 14, 32, true);
+            }
+        }
         /// <summary>Het hele treinstel naast elkaar op één spoor, loc rechts.</summary>
         private static void ConsistPicture(Transform parent, DepotLoadout loadout, float w, float h)
         {
@@ -973,6 +900,7 @@ namespace ConductorChaos.UI.Depot
                     if (DepotProgress.Buy(kind))
                     {
                         modal = null;
+                        trainShop = false;
                         ViewTrain(kind);
                         Flash($"{info.Name} staat in je depot");
                     }
@@ -983,12 +911,13 @@ namespace ConductorChaos.UI.Depot
         private void ConfirmWagon(WagonKind kind)
         {
             var info = DepotCatalog.Wagon(kind);
-            modal = () => UnlockDialog(info.Name, info.Sprite, info.Cost, "Wagons komen alleen vrij door ze met kaartjes te kopen.",
+            modal = () => UnlockDialog(info.Name, info.Sprite, info.Cost, null,
                 info.Capacity, () =>
                 {
                     if (DepotProgress.Buy(kind))
                     {
                         modal = null;
+                        wagonShop = false;
                         Flash($"{info.Name} ontgrendeld voor {DepotCatalog.FormatTickets(info.Cost)} kaartjes");
                         Render();
                     }
@@ -1002,7 +931,7 @@ namespace ConductorChaos.UI.Depot
             veil.GetComponent<Image>().raycastTarget = true;
             var dialog = DepotUi.Panel(stage, "Ontgrendelen", 500, 160, 600, 560, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Icon(dialog, "key", 24, 22, 44);
-            DepotUi.Txt(dialog, name + " ontgrendelen?", 78, 18, 500, 52, 30, ChaosUI.Paper, true);
+            DepotUi.Txt(dialog, name + " kopen?", 78, 18, 500, 52, 30, ChaosUI.Paper, true);
             DepotUi.Panel(dialog, "Treinvak", 24, 84, 552, 150, DepotUi.Inset);
             DepotUi.Vehicle(dialog, sprite, 60, 100, 480, 110);
             DepotUi.Track(dialog, 24, 214, 552);

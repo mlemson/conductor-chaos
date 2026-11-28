@@ -40806,6 +40806,7 @@ MonoBehaviour:
   depth: 3
   facetSize: 1.4
   surfaceMaterial: {fileID: 2100000, guid: 3db8ec3a923731284a94b4d5743f32ab, type: 2}
+  joinRiverSections: 0
   buoyancy: 0.7
   waterDrag: 3
   tintShader: {fileID: 4800000, guid: defdaaa1dc66943d55f96fe67e4798c8, type: 3}
@@ -59592,10 +59593,12 @@ MonoBehaviour:
   startDistance: 6
   maximumSpeed: 6
   acceleration: 2
+  secondsPerFuelUnit: 35
   availableWagons:
   - {fileID: 998932893}
   - {fileID: 1266183500}
   - {fileID: 327976646}
+  startWithCoupledWagons: 0
 --- !u!114 &328137278
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197465,6 +197468,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Playground.PlaygroundPassenger
   ShowTopMostFoldoutHeaderGroup: 1
+  stopModels: []
 --- !u!114 &1153904350
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -243266,6 +243270,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Playground.PlaygroundPassenger
   ShowTopMostFoldoutHeaderGroup: 1
+  stopModels: []
 --- !u!114 &1451680467
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -243459,6 +243464,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Playground.PlaygroundPassenger
   ShowTopMostFoldoutHeaderGroup: 1
+  stopModels: []
 --- !u!114 &1452205943
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -366,11 +366,12 @@ namespace ConductorChaos.Stations
                 foreach (var objective in objectives)
                     if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);
             bool depot = !introduction && Depot.DepotVehicles.AppliesToScene(gameObject.scene.name);
-            var plan = depot ? new List<Depot.WagonKind>(Depot.DepotLoadout.Active.Wagons) : null;
+            var loadout = depot ? Depot.DepotLoadout.ForScene(gameObject.scene.name) : null;
+            var plan = depot ? new List<Depot.WagonKind>(loadout.Wagons) : null;
             bool needsTank = depot && waterDelivery;
             if (needsTank && !plan.Contains(Depot.WagonKind.Tank))
             {
-                int capacity = Depot.DepotCatalog.Train(Depot.DepotLoadout.Active.Train).MaxWagons;
+                int capacity = Depot.DepotCatalog.Train(loadout.Train).MaxWagons;
                 if (plan.Count >= capacity)
                     plan.RemoveAt(Depot.DepotCatalog.PassengerCoachIndex(plan) == plan.Count - 1 ? plan.Count - 2 : plan.Count - 1);
                 plan.Add(Depot.WagonKind.Tank);
@@ -438,14 +439,15 @@ namespace ConductorChaos.Stations
                     if (objective is ServiceEscort escort) escort.SetTrain(depot ? train : null);
                     objective.BeginOnServer();
                 }
-                if (train.ServiceCoachVisible && gameObject.scene.name is SecondLevelScene or ThirdLevelScene)
+                if (train.ServiceCoachVisible && IsServiceScene(gameObject.scene.name))
                 {
                     int crew = NetworkManager.ConnectedClientsIds.Count;
-                    int extra = crew <= 1 ? 0 : crew <= 3 ? 1 : 2;
-                    int bonus = (gameObject.scene.name == ThirdLevelScene ? 2 : 1) + extra;
+                    int bonus = gameObject.scene.name == ThirdLevelScene ? 2 : 1;
+                    if (gameObject.scene.name is SecondLevelScene or ThirdLevelScene)
+                        bonus += crew <= 1 ? 0 : crew <= 3 ? 1 : 2;
                     foreach (var objective in objectives)
                         if (objective is ServiceTickets tickets && tickets.IsConfigured)
-                            tickets.SpawnBonusPassengers(departure.Platform, bonus, Manifest);
+                            tickets.SpawnAtDeparture(departure.Platform, bonus, Manifest);
                 }
                 cargoLoaded.Value = 0;
                 cargoTravelled.Value = 0;
@@ -453,7 +455,7 @@ namespace ConductorChaos.Stations
                 {
                     gearSpawned = true;
                     train.InstallSnowPlow(gameObject.scene.name == FourthLevelScene && Depot.DepotProgress.OwnsSnowPlow);
-                    ServiceGear.SpawnAtDeparture(departure, train.transform, Depot.DepotLoadout.Active.Train == Depot.TrainKind.Diesel,
+                    ServiceGear.SpawnAtDeparture(departure, train.transform, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
                 }
             }

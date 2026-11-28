@@ -1112,7 +1112,7 @@ namespace ConductorChaos.Playground
             }
             foreach (var piece in railPieces)
             {
-                if (!RailLinkable(piece) || following.ContainsKey(piece) || piece.name.Contains("BufferStop")) continue;
+                if (!RailLinkable(piece) || following.ContainsKey(piece) || piece.OpenEnd || piece.name.Contains("BufferStop")) continue;
                 TrackPiece nearest = null;
                 float best = 0.25f * 0.25f;
                 foreach (var candidate in railPieces)

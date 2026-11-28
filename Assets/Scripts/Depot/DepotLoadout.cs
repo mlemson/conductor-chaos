@@ -31,6 +31,15 @@ namespace ConductorChaos.Depot
             }
         }
 
+        internal static DepotLoadout ForScene(string scene)
+        {
+            var level = DepotCatalog.LevelForScene(scene);
+            if (level == null || level.CanChooseLoadout) return Active;
+            var starter = new DepotLoadout();
+            starter.Wagons.AddRange(DepotCatalog.StarterWagons);
+            return starter;
+        }
+
         public static void SetSelection(DepotLoadout loadout)
         {
             Selection = loadout.Sanitized(true);

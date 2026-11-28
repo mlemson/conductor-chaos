@@ -28,6 +28,10 @@ namespace ConductorChaos.Playground
         private Transform leftArmVisual, rightArmVisual;
         private Pose leftArmRest, rightArmRest;
         private bool boarding, seated;
+        private bool escortSupport;
+        private Rigidbody ridingFloor;
+        private Vector3 ridingVelocity;
+        private Vector3 ridingAnchor;
         private float boardingStride;
         private ConfigurableJoint leftShoulder, rightShoulder;
         private CapsuleCollider leftCollider, rightCollider;
@@ -42,6 +46,8 @@ namespace ConductorChaos.Playground
         internal bool IsFrozen => IsSpawned && frozen.Value;
         /// <summary>Hoe koud (0..1), zoals de server het doorgeeft.</summary>
         internal float Cold => coldPercent.Value / 100f;
+
+        internal void EnableEscortSupport() => escortSupport = true;
 
         private void Awake()
         {
@@ -75,16 +81,16 @@ namespace ConductorChaos.Playground
             }
             body = GetComponent<Rigidbody>();
             Transform model = transform.childCount > 0 ? transform.GetChild(0) : null;
-            Transform left = null, right = null;
-            if (model)
-                foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
-                {
-                    if (part.name == "Arm_L") left = part;
             // Look (kleding/haar/hoed): de server kiest, iedereen kleedt het model hetzelfde aan.
             var wardrobe = PassengerWardrobe.Load();
             int kind = wardrobe && model ? wardrobe.KindOf(model) : -1;
             if (IsServer) look.Value = (byte)Random.Range(0, (wardrobe ? wardrobe.LookCount(kind) : 0) + 1);
             if (wardrobe && model) wardrobe.Dress(model, kind, look.Value);
+            Transform left = null, right = null;
+            if (model)
+                foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
+                {
+                    if (part.name == "Arm_L") left = part;
                     if (part.name == "Arm_R") right = part;
                 }
             if (!model || !left || !right) { Debug.LogError("Passenger model or arm anchors missing.", this); return; }
@@ -251,23 +257,29 @@ namespace ConductorChaos.Playground
             if (!IsSpawned || !IsServer) return;
             UpdateCold();
             if (boarding || !body || !leftArm || !rightArm) return;
-            bool grounded = false;
+            RaycastHit floor = default;
             int count = Physics.SphereCastNonAlloc(body.position + Vector3.up * 0.3f, 0.16f, Vector3.down,
                 groundHits, 0.34f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (!groundHits[i].collider.transform.IsChildOf(transform) && groundHits[i].normal.y > 0.55f) { grounded = true; break; }
+            {
+                var hit = groundHits[i];
+                if (hit.normal.y > .55f && !hit.collider.transform.IsChildOf(transform) &&
+                    (!floor.collider || hit.distance < floor.distance)) floor = hit;
+            }
+            bool grounded = floor.collider;
+            if (escortSupport) FollowWagonFloor(floor.rigidbody);
             bool upright = Vector3.Dot(body.rotation * Vector3.up, Vector3.up) > 0.55f;
             bool standing = grounded && upright && !frozen.Value;          // bevroren: stijf, geen evenwicht meer
             if (!body.isKinematic)
             {
-                float turn = standing && body.linearVelocity.sqrMagnitude < .09f ? GazeTurn() : 0f;
+                float turn = standing && (body.linearVelocity - ridingVelocity).sqrMagnitude < .09f ? GazeTurn() : 0f;
                 body.AddTorque(Vector3.up * (turn - body.angularVelocity.y * 4f), ForceMode.Acceleration);
             }
             if (standing && !body.isKinematic)
             {
                 Vector3 tilt = Vector3.Cross(body.rotation * Vector3.up, Vector3.up);
                 body.AddTorque(tilt * 28f - new Vector3(body.angularVelocity.x, 0f, body.angularVelocity.z) * 7f, ForceMode.Acceleration);
-                legs?.Step(body.linearVelocity, Vector2.zero, true, 0f, false, out _);
+                legs?.Step(body.linearVelocity - ridingVelocity, Vector2.zero, true, 0f, false, out _);
             }
             else legs?.ReleaseSupport();
             // Knocked over and left alone: after a moment the passenger rolls back onto their feet.
@@ -289,14 +301,41 @@ namespace ConductorChaos.Playground
             if (legs != null) { leftLegPose.Value = legs.LeftRotation; rightLegPose.Value = legs.RightRotation; }
         }
 
-        private float GazeTurn()
+        private void FollowWagonFloor(Rigidbody floor)
         {
-            if (!face || !face.TryGetGazeOffset(out var offset) || offset.sqrMagnitude > 9f) return 0f;
+            Rigidbody wagon = TrainDrive.FindGuidedSupport(floor);
+            if (!wagon || body.isKinematic || frozen.Value || IsHeld())
+            {
+                ridingFloor = null;
+                ridingVelocity = Vector3.zero;
+                return;
+            }
+
+            // Kinematic rail motion supplies little reliable friction on its own. Carry the change in
+            // deck velocity and damp sliding while there is floor contact, keeping external pushes physical.
+            bool sameFloor = ridingFloor == wagon;
+            if (!sameFloor) ridingAnchor = wagon.transform.InverseTransformPoint(body.position);
+            Vector3 velocity = Vector3.ProjectOnPlane(TrainDrive.GuidedBodyVelocity(wagon, body.position), Vector3.up);
+            Vector3 carry = sameFloor ? Vector3.ClampMagnitude(velocity - ridingVelocity, 12f * Time.fixedDeltaTime) : Vector3.zero;
+            Vector3 slip = velocity - Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up) - carry;
+            Vector3 drift = Vector3.ProjectOnPlane(wagon.transform.TransformPoint(ridingAnchor) - body.position, Vector3.up);
+            body.AddForce(carry + Vector3.ClampMagnitude(slip * 8f + drift * 16f, 8f) * Time.fixedDeltaTime, ForceMode.VelocityChange);
+            ridingFloor = wagon;
+            ridingVelocity = velocity;
+        }
+
+        private bool IsHeld()
+        {
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
                 if (player && (player.TryGetControlHand(body, out _, out _, out _) ||
                     player.TryGetControlHand(leftArm, out _, out _, out _) ||
-                    player.TryGetControlHand(rightArm, out _, out _, out _))) return 0f;
+                    player.TryGetControlHand(rightArm, out _, out _, out _))) return true;
+            return false;
+        }
 
+        private float GazeTurn()
+        {
+            if (!face || !face.TryGetGazeOffset(out var offset) || offset.sqrMagnitude > 9f || IsHeld()) return 0f;
             float bearing = Vector3.SignedAngle(waitingForward, Vector3.ProjectOnPlane(offset, Vector3.up), Vector3.up);
             if (Mathf.Abs(bearing) > 110f) return 0f;
             Vector3 wanted = Quaternion.AngleAxis(Mathf.Clamp(bearing, -24f, 24f), Vector3.up) * waitingForward;

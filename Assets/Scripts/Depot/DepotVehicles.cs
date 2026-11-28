@@ -50,7 +50,7 @@ namespace ConductorChaos.Depot
         internal static void ApplyLocomotive(TrainDrive drive, Rigidbody[] wagons)
         {
             if (!drive || wagons == null || wagons.Length == 0 || !AppliesToScene(drive.gameObject.scene.name)) return;
-            var loadout = DepotLoadout.Active;
+            var loadout = DepotLoadout.ForScene(drive.gameObject.scene.name);
             if (loadout.Train == TrainKind.Steam) return;
             var info = DepotCatalog.Train(loadout.Train);
             var models = DepotModels.Instance;

@@ -63,13 +63,14 @@ namespace ConductorChaos.EditorTools
             var exclusions = roots.SelectMany(root => root.GetComponentsInChildren<CampaignShortcut>()).Select(x => x.Switch.transform.position)
                 .Concat(roots.SelectMany(root => root.GetComponentsInChildren<Yard.LiquidSource>())
                     .Where(x => x.name == "Yard_WaterTower").Select(x => x.transform.position)).ToArray();
+            var bypassed = BypassedTrack(scene);
 
             float last = 0f;
             for (int i = 0; i < names.Length; i++)
             {
                 float target = length * (i + 1) / (names.Length + 1);
                 float limit = i == names.Length - 1 ? length - 95f : target + length / (2 * (names.Length + 1));
-                if (!FindLocation(route, terrain, doorSide, Mathf.Max(95f, last + 120f), limit, target, exclusions,
+                if (!FindLocation(route, terrain, doorSide, Mathf.Max(95f, last + 120f), limit, target, exclusions, bypassed,
                         out var rail, out var forward, out float distance))
                 {
                     Debug.LogError($"[Tussenhaltes] Geen geschikte perronlocatie voor {names[i]} in {scene.name}.");
@@ -85,7 +86,7 @@ namespace ConductorChaos.EditorTools
         }
 
         private static bool FindLocation(List<TrackPiece> route, Terrain terrain, float side, float earliest, float latest, float target,
-            Vector3[] exclusions, out Vector3 rail, out Vector3 forward, out float bestDistance)
+            Vector3[] exclusions, HashSet<TrackPiece> bypassed, out Vector3 rail, out Vector3 forward, out float bestDistance)
         {
             rail = forward = default;
             bestDistance = 0f;
@@ -95,7 +96,7 @@ namespace ConductorChaos.EditorTools
                 float half = piece.Length * .5f;
                 float distance = traveled + half;
                 traveled += piece.Length;
-                if (distance < earliest || distance > latest || !piece.name.Contains("Straight") ||
+                if (distance < earliest || distance > latest || !piece.name.Contains("Straight") || bypassed.Contains(piece) ||
                     piece.name.Contains("tunnel") || piece.name.Contains("voorportaal")) continue;
 
                 piece.Evaluate(.5f, out var center, out var direction);

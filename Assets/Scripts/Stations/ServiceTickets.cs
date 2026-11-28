@@ -27,6 +27,8 @@ namespace ConductorChaos.Stations
         }
 
         internal const string BonusPassengerResource = "ServiceBonusPassenger";
+        // The authored departure group already has the businessman, tourist and Oma: first the child and musician.
+        private static readonly byte[] DepartureAppearances = { 3, 4, 1, 0, 2 };
         private static readonly Vector2[] BonusSeats =
         {
             new(-2.8f, -2.04f), new(2.75f, -2.04f), new(-1.70f, -.56f), new(1.45f, -.56f),
@@ -59,7 +61,7 @@ namespace ConductorChaos.Stations
             return asset ? asset.GetComponent<NetworkObject>() : null;
         }
 
-        internal void SpawnBonusPassengers(BoxCollider platform, int maximum, ServiceManifest manifest)
+        internal void SpawnAtDeparture(BoxCollider platform, int maximum, ServiceManifest manifest)
         {
             var prefab = BonusPrefab();
             if (!prefab || !platform || !seat || !outside || !doorway || RequiredBoarders == 0) return;
@@ -68,7 +70,8 @@ namespace ConductorChaos.Stations
             Vector3 along = seat.parent.right;
             Physics.SyncTransforms();
             int count = 0;
-            for (int i = 0; i < 16 && count < maximum; i++)
+            int limit = Mathf.Min(maximum, DepartureAppearances.Length);
+            for (int i = 0; i < 16 && count < limit; i++)
             {
                 float distance = (i / 2 + 1) * 1.25f * (i % 2 == 0 ? 1f : -1f);
                 Vector3 probe = reference.position + along * distance + Vector3.up * .8f;
@@ -79,6 +82,7 @@ namespace ConductorChaos.Stations
 
                 var passenger = Instantiate(prefab, hit.point + Vector3.up * .04f, reference.rotation);
                 SceneManager.MoveGameObjectToScene(passenger.gameObject, gameObject.scene);
+                passenger.GetComponent<PlaygroundPassenger>().SelectStopAppearance(DepartureAppearances[count]);
                 passenger.Spawn(destroyWithScene: true);
                 var extra = passenger.GetComponent<PassengerTicket>();
                 if (manifest.IsReady) extra.ServerSetFare(manifest.PickFare(true), false);

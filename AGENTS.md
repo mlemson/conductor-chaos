@@ -43,6 +43,12 @@
 - **Geen dubbele vlakken (z-fighting)** in nieuwe of gewijzigde modellen: controleer met `python ArtSource/Tools/zfight.py <glb>` en volg de regel in de [art style guide](Docs/ART_STYLE_GUIDE.md) (sectie G).
 - Eerst een tweespeler technische proef en één kleine art-test; geen ongevraagde hele treinlijn, levelgenerator of inhoudelijke uitbreidingen.
 
+### Visuele kwaliteit vóór oplevering
+
+- **Verplicht voor elke zichtbare toevoeging of wijziging**, ook voor gegenereerde objecten, bewegwijzering, effecten en UI. Volg de [art style guide](Docs/ART_STYLE_GUIDE.md) en, voor UI, de [UI Style Guide](Docs/UI_STYLE_GUIDE.md). Gebruik waar passend de goedgekeurde prefabs, materialen, bordletters en iconen uit het project. Sluit nieuwe vormen, kleuren, verhoudingen en details aan op de bestaande gamekit en omliggende scène.
+- **Controleer het resultaat in de echte Unity-scène**, vanuit het normale spelersperspectief en op de afstand waarop de speler het moet kunnen lezen of herkennen. Controleer schaal, plaatsing, contrast en leesbaarheid, en bekijk het ook van dichtbij op doorsnijdingen, zwevende delen en dubbele vlakken. Bij borden blijft de volledige tekst met marge binnen het vlak en houden paal, beugels en decoratie de tekst vrij.
+- **Houd proefobjecten buiten speelbare scènes.** Herstel zichtbare gebreken vóór oplevering. Benoem welke visuele controle je daadwerkelijk hebt gedaan en meld een ontbrekende scènecontrole als openstaand.
+
 ## UI-richtlijn (verplicht voor UI-agents)
 
 - Lees [UI Style Guide](Docs/UI_STYLE_GUIDE.md) voordat je menu, lobby, knoppen, HUD, iconen of interactiefeedback maakt.

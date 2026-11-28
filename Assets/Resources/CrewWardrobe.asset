@@ -36,6 +36,15 @@ MonoBehaviour:
   - label: Vlinderdas
     node: Acc_Bowtie
     slot: 2
+  - label: Conducteurspet
+    node: Cap
+    slot: 0
+  - label: Monteurshelm
+    node: Helmet
+    slot: 0
+  - label: Stokersmuts
+    node: Beanie
+    slot: 0
   headwear:
   - Cap
   - Helmet

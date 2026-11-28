@@ -36,6 +36,7 @@ namespace ConductorChaos.Depot
         public int Difficulty;
         public string[] Highlights;
         public bool UsesDepot => Index > 0;
+        public bool CanChooseLoadout => Index >= 2;
     }
 
     public static class DepotCatalog

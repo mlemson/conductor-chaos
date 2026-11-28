@@ -43,12 +43,19 @@ namespace ConductorChaos.Characters
 
         public bool IsHeadwear(string node) => System.Array.IndexOf(headwear, node) >= 0;
 
-        /// <summary>De Acc_*-knoop in CrewAccessories (kind van Body, lokale stand = plek op het lijf).</summary>
+        /// <summary>De draagbare knoop onder Body in de accessoire- of crewmodellen.</summary>
         public Transform AccessoryNode(int index)
         {
-            if (!accessoryModel || index < 0 || index >= accessories.Length) return null;
-            Transform body = accessoryModel.transform.Find("Body");
-            return body ? body.Find(accessories[index].node) : null;
+            if (index < 0 || index >= accessories.Length) return null;
+            string node = accessories[index].node;
+            var accessory = accessoryModel ? accessoryModel.transform.Find("Body/" + node) : null;
+            if (accessory || !IsHeadwear(node)) return accessory;
+            foreach (var skin in skins)
+            {
+                var headwear = skin.model ? skin.model.transform.Find("Body/" + node) : null;
+                if (headwear) return headwear;
+            }
+            return null;
         }
 
         public void Configure(Skin[] skinList, GameObject accessoryFbx, Accessory[] accessoryList)

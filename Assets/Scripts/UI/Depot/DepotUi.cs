@@ -244,7 +244,12 @@ namespace ConductorChaos.UI.Depot
 
         public static void Clear(Transform parent)
         {
-            for (int i = parent.childCount - 1; i >= 0; i--) Object.Destroy(parent.GetChild(i).gameObject);
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var child = parent.GetChild(i).gameObject;
+                child.SetActive(false);
+                Object.Destroy(child);
+            }
         }
     }
 }

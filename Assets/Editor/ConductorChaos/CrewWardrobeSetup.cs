@@ -10,10 +10,47 @@ using ConductorChaos.Playground;
 using ConductorChaos.Stations;
 using Unity.Netcode;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ConductorChaos.EditorTools
 {
+    internal sealed class RegularCoatRackBake : IProcessSceneWithReport
+    {
+        public int callbackOrder => 10;
+
+        public void OnProcessScene(Scene scene, BuildReport report)
+        {
+            if (!ServiceRun.IsServiceScene(scene.name)) return;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var node in root.GetComponentsInChildren<Transform>())
+                {
+                    if (node.name == "BriefingRoom" && node.parent && node.parent.Find("Spot_Lockers"))
+                        AddGrabZone(node, true);
+                    else if (node.name.StartsWith("Prop_CoatStand") && node.Find("Mesh"))
+                        AddGrabZone(node, false);
+                }
+        }
+
+        private static void AddGrabZone(Transform parent, bool onWall)
+        {
+            const string name = "Conducteurstenue · greep";
+            if (parent.Find(name)) return;
+            var zone = new GameObject(name, typeof(BoxCollider), typeof(CrewUniformPickup));
+            zone.transform.SetParent(parent, false);
+            // coat_rack_wall is baked into BriefingRoom. Its original x-axis is mirrored on FBX import.
+            zone.transform.localPosition = onWall ? new Vector3(-4.54f, 2.12f, -1.85f) : new Vector3(0f, 1.18f, 0f);
+            zone.transform.localRotation = onWall ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            var reach = zone.GetComponent<BoxCollider>();
+            reach.isTrigger = true;
+            reach.center = onWall ? new Vector3(0f, 0f, .24f) : Vector3.zero;
+            reach.size = onWall ? new Vector3(1.10f, .76f, .44f) : new Vector3(.56f, .76f, .56f);
+            zone.GetComponent<CrewUniformPickup>().Configure(onWall);
+        }
+    }
+
     public static class CrewWardrobeSetup
     {
         const string CatalogPath = "Assets/Resources/CrewWardrobe.asset";
@@ -49,6 +86,9 @@ namespace ConductorChaos.EditorTools
                     Acc("Zonnebril", "Acc_Sunglasses", CrewWardrobeCatalog.Slot.Face),
                     Acc("Snor", "Acc_Mustache", CrewWardrobeCatalog.Slot.Face),
                     Acc("Vlinderdas", "Acc_Bowtie", CrewWardrobeCatalog.Slot.Neck),
+                    Acc("Conducteurspet", "Cap", CrewWardrobeCatalog.Slot.Head),
+                    Acc("Monteurshelm", "Helmet", CrewWardrobeCatalog.Slot.Head),
+                    Acc("Stokersmuts", "Beanie", CrewWardrobeCatalog.Slot.Head),
                 });
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

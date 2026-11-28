@@ -48,11 +48,12 @@ namespace ConductorChaos.Playground
         private void RequestLookServerRpc(int saved) => look.Value = Sanitize(saved);
 
         /// <summary>Server: tenue van het kledingrek.</summary>
-        internal void ServerWearSkin(int skin)
+        internal void ServerWearSkin(int skin, bool useUniformHat = false)
         {
             var catalog = CrewWardrobeCatalog.Load();
             if (!IsServer || !catalog || skin < 0 || skin >= catalog.SkinCount) return;
-            int next = (look.Value & ~0xF) | skin;
+            int replaced = useUniformHat ? 0xFF : 0xF;
+            int next = (look.Value & ~replaced) | skin;
             if (next != look.Value) look.Value = next;
         }
 

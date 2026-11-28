@@ -38,7 +38,7 @@ namespace ConductorChaos.UI.Depot
             var left = DepotUi.Panel(stage, "Kaartjes", 48, 40, 720, 820, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Txt(left, "Dienst gehaald!", 30, 22, 440, 64, 54, ChaosUI.Paper, true);
             DepotUi.Chip(left, string.IsNullOrEmpty(to) ? "Training af" : $"Op tijd in {to}", 690, 36, ChaosUI.Green, DepotUi.GreenText, "ready", 16, 38, true);
-            string train = DepotCatalog.Train(DepotLoadout.Active.Train).Name;
+            string train = DepotCatalog.Train(DepotLoadout.ForScene(level.Scene).Train).Name;
             DepotUi.Txt(left, $"{level.Label} · {level.Name} · crew van {crew} · {train}", 32, 92, 660, 28, 17, ChaosUI.Muted);
 
             float y = 140;
