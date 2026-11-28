@@ -362,6 +362,7 @@ namespace ConductorChaos.Stations
         {
             if (!IsServer || !IsSpawned || !IsConfigured || Phase != RunPhase.Loading) return false;
             if (HasStops && !Manifest.IsReady) manifestCard.Value = ServiceManifest.Roll(stops.Length);
+            for (int i = 0; i < stops.Length; i++) stops[i].PrepareOnServer(i == Manifest.PickupStop);
             if (!introduction)
                 foreach (var objective in objectives)
                     if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);

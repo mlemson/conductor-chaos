@@ -10,16 +10,38 @@ namespace ConductorChaos.Stations
         [SerializeField] private BoxCollider platform;
         [SerializeField] private Transform waiting;
         [SerializeField] private GameObject[] freightPrefabs;
+        [Tooltip("Yard_Crane: staat klaar op deze halte als de hijskist hier ligt.")]
+        [SerializeField] private GameObject cranePrefab;
+        [SerializeField] private Transform craneSpot;
         private ServiceCargo post, required, forbidden;
+        private NetworkObject crane;
         private bool opened;
+
+        public const int HoistCrate = 2;          // ServiceManifest.FreightNames[2] = Hijskist
+        public const float HoistSlot = 2.7f;      // eerste vrachtvak: daar ligt de hijskist, onder de kraanhaak
+
+        /// <summary>Vrachtvak op het perron (ook gebruikt door de bake om de kraan te plaatsen).</summary>
+        public static Vector3 FreightSlot(Transform waiting, float offset) =>
+            waiting.position + waiting.right * .75f + waiting.forward * offset;
 
         internal bool DoorAtPlatform(Transform outside) => ServiceStation.Contains(platform, outside.position);
 
-        public void Configure(BoxCollider zone, Transform waitingArea, GameObject[] freight)
+        public void Configure(BoxCollider zone, Transform waitingArea, GameObject[] freight, GameObject hoist = null,
+            Transform hoistSpot = null)
         {
             platform = zone;
             waiting = waitingArea;
             freightPrefabs = freight;
+            cranePrefab = hoist;
+            craneSpot = hoistSpot;
+        }
+
+        /// <summary>Server, bij de start van de dienst: op de ophaalhalte ligt altijd de hijskist, dus daar staat de
+        /// kraan al klaar aan het spoor (netwerkspawn: iedereen ziet hem op dezelfde plek).</summary>
+        internal void PrepareOnServer(bool pickup)
+        {
+            if (!pickup || crane || !cranePrefab || !craneSpot) return;
+            crane = Spawn(cranePrefab.GetComponent<NetworkObject>(), craneSpot.position, craneSpot.rotation);
         }
 
         internal bool UpdateOnServer(TrainDrive train, ServiceTickets tickets, BoxCollider destination,
@@ -34,9 +56,13 @@ namespace ConductorChaos.Stations
 
                 if (pickup)
                 {
-                    required = SpawnFreight(manifest.RequiredFreight, 2.7f, destination, train);
-                    forbidden = SpawnFreight(manifest.ExcludedFreight, 4.1f, destination, train);
-                    post = SpawnFreight(manifest.BonusFreight, 5.5f, destination, train);
+                    int[] kinds = { manifest.RequiredFreight, manifest.ExcludedFreight, manifest.BonusFreight };
+                    float[] slots = { HoistSlot, 4.1f, 5.5f };
+                    int hoist = System.Array.IndexOf(kinds, HoistCrate);
+                    if (hoist > 0) (slots[0], slots[hoist]) = (slots[hoist], slots[0]);
+                    required = SpawnFreight(kinds[0], slots[0], destination, train);
+                    forbidden = SpawnFreight(kinds[1], slots[1], destination, train);
+                    post = SpawnFreight(kinds[2], slots[2], destination, train);
                 }
                 else post = SpawnFreight(0, 3.5f, destination, train);
             }
@@ -59,7 +85,7 @@ namespace ConductorChaos.Stations
         private ServiceCargo SpawnFreight(int type, float offset, BoxCollider destination, TrainDrive train)
         {
             var prefab = freightPrefabs[type].GetComponent<NetworkObject>();
-            var item = Spawn(prefab, waiting.position + waiting.right * .75f + waiting.forward * offset, waiting.rotation);
+            var item = Spawn(prefab, FreightSlot(waiting, offset), waiting.rotation);
             var body = item.GetComponent<Rigidbody>();
             body.mass = Mathf.Min(body.mass, 6f);
             var cargo = gameObject.AddComponent<ServiceCargo>();

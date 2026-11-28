@@ -188,7 +188,51 @@ namespace ConductorChaos.EditorTools
             if (freight.Any(prefab => !prefab || !prefab.GetComponent<Unity.Netcode.NetworkObject>() ||
                 !prefab.GetComponent<Rigidbody>()))
                 throw new BuildFailedException($"Vrachtprefabs ontbreken voor {station.name}.");
-            station.gameObject.AddComponent<ServiceStop>().Configure(platform, waiting, freight);
+            var crane = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + "Yard/Yard_Crane.prefab");
+            station.gameObject.AddComponent<ServiceStop>().Configure(platform, waiting, freight, crane,
+                CraneSpot(station, waiting, rail, deckY, terrain, crane, wood));
+        }
+
+        // Kraan bij de hijskist: de haak hangt op een vaste straal van de draaias, dus de kraan staat zo dat die cirkel
+        // door het hijskistvak op het perron gaat en daarna over het spoor (wagon onder de haak). Het contragewicht
+        // blijft met 5 m uit het hart van het spoor vrij van de trein; de giek wijst bij de start naar de kist.
+        // De voet staat minstens op perronhoogte (anders komt de haak niet hoog genoeg boven een wagon); ligt de grond
+        // lager, dan verlengt een houten bordes het perron tot onder de kraan.
+        private static Transform CraneSpot(Transform station, Transform waiting, Vector3 rail, float deckY, Terrain terrain,
+            GameObject crane, Material wood)
+        {
+            var tip = crane ? crane.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Point_HookTip") : null;
+            if (!tip) return null;
+            Vector3 hook = Vector3.ProjectOnPlane(tip.position - crane.transform.position, Vector3.up);
+            const float lateral = 5f;
+            Vector3 crate = ServiceStop.FreightSlot(waiting, ServiceStop.HoistSlot);
+            float across = lateral - Vector3.Dot(crate - rail, station.right);
+            float run = Mathf.Sqrt(Mathf.Max(0f, hook.sqrMagnitude - across * across));
+            Vector3 center = crate + station.right * across + station.forward * run;
+            float low = float.PositiveInfinity, high = float.NegativeInfinity;
+            for (int k = 0; k <= 4; k++)
+            {
+                Vector3 p = center + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 90f, 0f) * station.forward * 1.25f);
+                float y = Ground(terrain, p, rail.y - .3f);
+                low = Mathf.Min(low, y);
+                high = Mathf.Max(high, y);
+            }
+            center.y = Mathf.Max(low, rail.y + deckY);           // voet in de helling liever dan zwevend
+            if (high - center.y > .8f)
+                Debug.LogWarning($"[Tussenhaltes] Kraan bij {station.name} staat in een helling ({high - center.y:F1} m).");
+            if (center.y - low > .05f)
+            {
+                const float platformEnd = 7.45f, half = 2f;
+                float far = Vector3.Dot(center - rail, station.forward) + half;
+                Vector3 middle = rail + station.right * lateral + station.forward * ((platformEnd + far) * .5f);
+                middle.y = (low - .2f + center.y) * .5f;
+                Box(station, "Kraanbordes", middle, station.rotation, new Vector3(2f * half, center.y - low + .2f, far - platformEnd),
+                    wood, true);
+            }
+            var spot = new GameObject("Kraan · plek").transform;
+            spot.SetParent(station, false);
+            spot.SetPositionAndRotation(center, Quaternion.FromToRotation(hook, Vector3.ProjectOnPlane(crate - center, Vector3.up)));
+            return spot;
         }
     }
 }
