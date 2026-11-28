@@ -227,7 +227,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1620290817
+  GlobalObjectIdHash: 985267620
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -317,15 +317,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 970937c35de6495d8dd501a7fd910159, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Yard.HandLever
-  restRotation: {x: 0, y: -0, z: -0, w: 1}
+  restRotation: {x: 0, y: 0, z: -0.3007058, w: 0.95371693}
   axis: {x: 0, y: 0, z: 1}
   minAngle: 0
-  maxAngle: 120.00001
+  maxAngle: 70
   fromAngle: 0
-  toAngle: 120.00001
+  toAngle: 70
   springBack: 0
   springStrength: 30
   damping: 4
+  aimDriven: 1
+  pitchForFullTravel: 25
 --- !u!1 &3232308506743157648 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -7081516577082302231, guid: 8fea470086bdcbbe8f603542bf608c22, type: 3}
@@ -451,7 +453,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3561468658
+  GlobalObjectIdHash: 4093342657
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -541,15 +543,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 970937c35de6495d8dd501a7fd910159, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Yard.HandLever
-  restRotation: {x: 0, y: 0, z: 0.34202015, w: 0.9396926}
-  axis: {x: 0, y: 0, z: -1}
+  restRotation: {x: 0, y: 0, z: -0.3007058, w: 0.95371693}
+  axis: {x: 0, y: 0, z: 1}
   minAngle: 0
-  maxAngle: 65.00001
+  maxAngle: 70
   fromAngle: 0
-  toAngle: 65.00001
+  toAngle: 70
   springBack: 0
   springStrength: 30
   damping: 4
+  aimDriven: 1
+  pitchForFullTravel: 25
 --- !u!1 &5407239314831011129 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -402985557508391360, guid: 8fea470086bdcbbe8f603542bf608c22, type: 3}

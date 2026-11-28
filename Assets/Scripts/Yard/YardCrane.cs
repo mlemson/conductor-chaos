@@ -228,7 +228,7 @@ namespace ConductorChaos.Yard
             var lever = node.gameObject.AddComponent<HandLever>();
             lever.Configure(Find("Pose_Lever_" + name + "_Neutral").localRotation,
                 Find("Pose_Lever_" + name + "_Forward").localRotation, true,
-                Find("Pose_Lever_" + name + "_Back").localRotation);
+                Find("Pose_Lever_" + name + "_Back").localRotation, followAim: true);
             return lever;
         }
 

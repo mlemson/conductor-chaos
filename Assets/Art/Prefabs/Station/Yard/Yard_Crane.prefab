@@ -120,8 +120,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 0.64, z: 0.12}
-  m_Center: {x: 0, y: 0.32, z: 0}
+  m_Size: {x: 0.4, y: 0.13, z: 0.13}
+  m_Center: {x: -0.14999999, y: 0, z: 0}
 --- !u!1 &1405157083846682875 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ab625ee00f272833a7d73214633eec18, type: 3}
@@ -139,7 +139,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3038938724
+  GlobalObjectIdHash: 1872989486
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -193,8 +193,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 0.64, z: 0.12}
-  m_Center: {x: 0, y: 0.32, z: 0}
+  m_Size: {x: 0.4, y: 0.13, z: 0.13}
+  m_Center: {x: -0.14999999, y: 0, z: 0}
 --- !u!1 &3880383675626161054 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3069365158421665332, guid: ab625ee00f272833a7d73214633eec18, type: 3}

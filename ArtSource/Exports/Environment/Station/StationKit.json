@@ -2130,7 +2130,7 @@
     "Yard_WaterTower": {
       "fbx": "Assets/Art/Models/Environment/Station/Yard/Yard_WaterTower.fbx",
       "category": "Yard",
-      "tris": 7996,
+      "tris": 7728,
       "min": [
         -1.824,
         -0.032,
@@ -2213,7 +2213,7 @@
     "Yard_Crane": {
       "fbx": "Assets/Art/Models/Environment/Station/Yard/Yard_Crane.fbx",
       "category": "Yard",
-      "tris": 8192,
+      "tris": 8304,
       "min": [
         -1.83,
         0.0,

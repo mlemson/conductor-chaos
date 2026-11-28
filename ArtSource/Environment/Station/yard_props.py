@@ -3,8 +3,8 @@
 Alles staat op maaiveld (y = 0), pivot midden-onder, +X wijst naar het spoor.
 
   Yard_WaterTower   houten ton met ijzeren banden op een vakwerkonderstel, kegeldak, ladder en bordes.
-                    Zet het midden 4,0 m uit het hart van het spoor. Bediening op een gietijzeren standaard aan de
-                    spoorkant: hendel voor de vulpijp en een rood handwiel voor het water.
+                    Zet het midden 4,0 m uit het hart van het spoor. Bediening op een lage gietijzeren standaard aan
+                    de spoorkant: twee korte hendels op handhoogte (blauw/geel = vulpijp, rood = water).
   Yard_HoseTap      standpijp met kwartslagkraantje, koppeling en een haspel met opgerolde rode slang.
   Yard_OilPump      hetzelfde tappunt voor olie: zwart met gele ringen, zwarte slang (#237).
   Prop_HoseNozzle   (map Props) losse spuitmond met trekker: een gewone netwerkprop die je met je handen pakt.
@@ -26,7 +26,7 @@ Knoopconventie voor latere gameplay (de prefabbouwer zet alles onder Move_* niet
 
   Watertoren  Move_Spout (vulpijp, om Z)          Pose_Spout_Up / _Down          Point_WaterOut (onder de sok)
               Move_Lever_Spout (hendel, om Z)     Pose_Lever_Spout_Up / _Down
-              Move_Valve (handwiel, om Z)         Pose_Valve_Closed / _Open
+              Move_Valve (hendel water, om Z)     Pose_Valve_Closed / _Open
               Move_Gauge (peilwijzer, langs Y)    Pose_Gauge_Full / _Empty
   Tappunt     Move_Valve (kraantje, om Y)         Pose_Valve_Closed / _Open      Point_HoseOut (koppeling)
               Move_Reel (haspel, om Z)            (draait vrij)
@@ -34,6 +34,8 @@ Knoopconventie voor latere gameplay (de prefabbouwer zet alles onder Move_* niet
               Point_WaterOut, Point_HoseIn
   Kraan       Move_Slew (bovendeel, om Y)         (draait vrij)                  Point_Operator (staanplek)
               Move_Lever_Slew / Move_Lever_Hoist  Pose_Lever_*_Neutral / _Forward / _Back (om Z, veert terug)
+  Hendels (Lever_*, watertoren-Valve) zijn korte handgrepen langs +X die om Z kantelen; de tweede stand is steeds
+  de lage, zodat "omlaag kijken met de hendel in je hand" overal hetzelfde doet (HandLever.aimDriven).
               Move_Hook (haak, langs Y)           Pose_Hook_Top / _Bottom        Point_HookTip
               Cable (kabel van katrol naar haak, 3,0 m lang: schaal Y = afstand / 3,0)
 """
@@ -72,11 +74,28 @@ def _ladder(x, z, y0, y1, width=0.44, normal="z", step=0.30, mat="M_Stn_Yellow")
     return out
 
 
-def _lever(length, knob_mat, rod_mat="M_Stn_Yellow"):
-    """Hendel langs +Y vanaf de pivot (as van de hendel = Z): voetstuk, stang en bolle knop."""
-    return mk.merge(cyl(0.05, 0.10, 12, 0.01, "M_Stn_Dark", axis="z"),
-                    capsule((0, 0.0, 0), (0, length, 0), 0.024, seg=8, rings=1, mat=rod_mat),
-                    ball(0.055, knob_mat, 12, 7).transform(t=(0, length + 0.03, 0)))
+LEVER_LEN = 0.26                 # korte hendel zoals in de cabine: knop 0,37-0,67 m boven de vloer (handbereik)
+HUB_R, HUB_HALF = 0.045, 0.054   # naaf op de draaias (Z), 1 mm speling tot de wangen van _clevis
+
+
+def _lever(knob_mat, length=LEVER_LEN, rod_mat="M_Stn_Yellow"):
+    """Korte hendel langs +X vanaf de pivot (as = Z): naaf, stang en bolle knop. Wijst naar de bediener; om Z
+    draaien brengt de knop omhoog (+) of omlaag (-), zoals de hendel in de cabine."""
+    return mk.merge(cyl(HUB_R, 2 * HUB_HALF, 12, 0.008, "M_Stn_Dark", axis="z"),
+                    capsule((0.0, 0, 0), (length, 0, 0), 0.024, seg=8, rings=1, mat=rod_mat),
+                    ball(0.055, knob_mat, 12, 7).transform(t=(length + 0.03, 0, 0)))
+
+
+def _lever_col(length=LEVER_LEN):
+    return col_box(-0.05, length + 0.09, -0.065, 0.065, -0.065, 0.065)
+
+
+def _clevis(face_x, piv, mat="M_Stn_Dark"):
+    """Twee stevige wangen op een zijvlak (x = face_x) waar de naaf van _lever tussen draait (1 mm speling)."""
+    px, py, pz = piv
+    inner, t = 0.055, 0.045
+    return [rbox(face_x - 0.01, px + 0.05, py - 0.055, py + 0.055, pz + s * inner + min(0, s) * t,
+                 pz + s * inner + max(0, s) * t, 0.008, mat) for s in (-1, 1)]
 
 
 # =================================================================== watertoren (#232)
@@ -137,8 +156,8 @@ def _tower_frame():
     zl = -DECK_HALF - 0.15
     parts += _ladder(0.0, zl, 0.0, DECK_Y1 + 1.0)
     for x in (-0.22, 0.22):
-        parts.append(rbox(x - 0.03, x + 0.03, DECK_Y0 + 0.02, DECK_Y0 + 0.10, zl - 0.02, -DECK_HALF + 0.10, 0.01,
-                          "M_Stn_Dark"))
+        parts.append(rbox(x - 0.03, x + 0.03, DECK_Y0 + 0.02, DECK_Y0 + 0.10, zl - 0.02, -DECK_HALF - 0.04, 0.01,
+                          "M_Stn_Dark"))                                   # van de ladderboom tot tegen de rand
         a = _leg_at(2.14)
         parts.append(rbox(x - 0.03, x + 0.03, 2.10, 2.17, zl - 0.02, -a + 0.05, 0.01, "M_Stn_Dark"))
     return parts
@@ -147,15 +166,17 @@ def _tower_frame():
 def _tower_tank():
     ys = np.linspace(TANK_Y0, TANK_Y1, 9)
     prof = [(0.0, TANK_Y0)] + [(_tank_r(y), y) for y in ys] + [(0.0, TANK_Y1)]
-    parts = [mk.lathe(prof, TANK_SEG, mat="M_Stn_Timber", closed=True, phase=TANK_PHASE)]
+    parts = [mk._orient_closed(mk.lathe(prof, TANK_SEG, mat="M_Stn_Timber", phase=TANK_PHASE))]
     for t in (0.10, 0.38, 0.66, 0.90):
         y = TANK_Y0 + t * (TANK_Y1 - TANK_Y0)
         r = _tank_r(y)
         parts.append(_band(r - 0.03, r + 0.035, y - 0.05, y + 0.05, "M_Stn_Dark", TANK_SEG, TANK_PHASE))
     # kegeldak met overstek en een gele bol
-    parts.append(mk.lathe([(0.0, 6.42), (1.58, 6.42), (1.84, 6.34), (1.86, 6.44), (0.12, 7.56), (0.0, 7.58)],
-                          16, mat="M_Stn_Roof", closed=True, phase=math.pi / 16))
-    parts.append(cyl(0.05, 0.22, 8, 0.0, "M_Stn_Dark").transform(t=(0, 7.62, 0)))
+    # profiel loopt onder -> boven met polen; _orient_closed zet de vlakken op volume naar buiten (#232: het dak
+    # stond binnenstebuiten, van boven keek je door de kegel op de ton)
+    parts.append(mk._orient_closed(mk.lathe([(0.0, 6.42), (1.58, 6.42), (1.84, 6.34), (1.86, 6.44), (0.12, 7.56),
+                                             (0.0, 7.58)], 16, mat="M_Stn_Roof", phase=math.pi / 16)))
+    parts.append(cyl(0.05, 0.16, 8, 0.0, "M_Stn_Dark").transform(t=(0, 7.65, 0)))   # voet net op de dakpunt
     parts.append(ball(0.13, "M_Stn_Yellow", 14, 8).transform(t=(0, 7.80, 0)))
     # aansluiting van de vulpijp: huis op de ton aan de spoorkant
     px, py, _ = SPOUT_PIVOT
@@ -177,16 +198,27 @@ def _spout():
     return mk.merge(*m), col
 
 
-def _stand():
-    """Gietijzeren bedieningsstandaard aan de spoorkant met een stang naar het bordes."""
+STAND_HEAD = 0.10                         # halve diepte van de kop; hendels steken uit het vlak x = STAND[0] + dit
+STAND_PIV_Y, STAND_LEVER_DZ = 0.52, 0.28  # hoogte van de draaias; hendels 0,56 m uit elkaar (een per hand)
+
+
+def _stand_pivots():
     x, z = STAND
-    parts = [rbox(x - 0.24, x + 0.24, 0.0, 0.10, z - 0.30, z + 0.30, 0.03, "M_Stn_Stone"),
-             mk.lathe([(0.12, 0.08), (0.12, 0.16), (0.075, 0.24), (0.065, 0.86), (0.0, 0.86)], 12,
+    px = x + STAND_HEAD + HUB_R
+    return (px, STAND_PIV_Y, z + STAND_LEVER_DZ), (px, STAND_PIV_Y, z - STAND_LEVER_DZ)
+
+
+def _stand():
+    """Lage gietijzeren bedieningsstandaard aan de spoorkant: twee korte hendels op handhoogte naar het spoor."""
+    x, z = STAND
+    parts = [rbox(x - 0.12, x + 0.24, 0.0, 0.10, z - 0.46, z + 0.46, 0.03, "M_Stn_Stone"),   # vrij van de poetvoet
+             mk.lathe([(0.12, 0.08), (0.12, 0.16), (0.075, 0.24), (0.065, 0.42), (0.0, 0.42)], 12,
                       mat="M_Stn_Navy").transform(t=(x, 0, z)),
-             rbox(x - 0.12, x + 0.12, 0.82, 1.06, z - 0.24, z + 0.24, 0.04, "M_Stn_Navy"),
-             rbox(x - 0.10, x + 0.10, 1.05, 1.09, z - 0.22, z + 0.22, 0.015, "M_Stn_Yellow"),
-             capsule((x - 0.02, 1.08, z), (1.05, DECK_Y0 - 0.06, z * 0.55), 0.022, seg=6, rings=1, mat="M_Stn_Dark")]
-    col = col_box(x - 0.14, x + 0.14, 0.0, 1.10, z - 0.26, z + 0.26)
+             rbox(x - STAND_HEAD, x + STAND_HEAD, 0.40, 0.62, z - 0.40, z + 0.40, 0.03, "M_Stn_Navy"),
+             rbox(x - STAND_HEAD + 0.02, x + STAND_HEAD - 0.02, 0.61, 0.65, z - 0.38, z + 0.38, 0.012, "M_Stn_Yellow")]
+    for piv in _stand_pivots():
+        parts += _clevis(x + STAND_HEAD, piv)
+    col = col_box(x - STAND_HEAD - 0.02, x + STAND_HEAD, 0.0, 0.65, z - 0.42, z + 0.42)
     return parts, col
 
 
@@ -199,10 +231,10 @@ def _gauge():
         board.append(rbox(-0.04, 0.04, y, y + 0.06, zb - 0.06, zb + 0.005, 0.01, "M_Stn_Dark"))
     for k in range(9):
         y = 4.78 + k * 0.165
-        w = 0.10 if k % 4 == 0 else 0.06
-        board.append(rbox(-0.13, -0.13 + w, y - 0.012, y + 0.012, zb + 0.05, zb + 0.062, 0.003, "M_Stn_Navy"))
-    pointer = mk.prism([(0.0, 0.0), (0.12, -0.05), (0.12, 0.05)], 0.0, 0.025, c=0.006, mat="M_Stn_Yellow")
-    full, empty = R @ np.array([-0.02, 6.10, zb + 0.065]), R @ np.array([-0.02, 4.78, zb + 0.065])
+        w = 0.09 if k % 4 == 0 else 0.05
+        board.append(rbox(-0.12, -0.12 + w, y - 0.012, y + 0.012, zb + 0.0485, zb + 0.058, 0.003, "M_Stn_Navy"))
+    pointer = mk.prism([(0.0, 0.0), (0.12, -0.05), (0.12, 0.05)], 0.0, 0.025, c=0.0015, mat="M_Stn_Yellow")
+    full, empty = R @ np.array([-0.02, 6.10, zb + 0.0502]), R @ np.array([-0.02, 4.78, zb + 0.0502])
     return mk.merge(*board).transform(R=R), pointer, R, tuple(full), tuple(empty)
 
 
@@ -213,16 +245,9 @@ def water_tower_nodes():
     board, pointer, R_g, full, empty = _gauge()
     parts.append(board)
     spout, spout_col = _spout()
-    x, z = STAND
-    lever_piv, valve_piv = (x, 0.94, z + 0.27), (x, 0.94, z - 0.27)
-    wheel = mk.merge(mk.torus(0.17, 0.025, 16, 6, mat="M_Stn_Red").transform(R=mk.rot_x(math.pi / 2)),
-                     *[capsule((0, 0, 0), (0.16 * math.cos(a), 0.16 * math.sin(a), 0), 0.016, seg=6, rings=1,
-                               mat="M_Stn_Red") for a in (0.0, 2 * math.pi / 3, 4 * math.pi / 3)],
-                     cyl(0.04, 0.12, 10, 0.01, "M_Stn_Dark", axis="z"),
-                     ball(0.03, "M_Stn_Yellow", 8, 5).transform(t=(0.17, 0.0, -0.035)))
-    wheel = wheel.transform(t=(0, 0, -0.07))
-    lever = _lever(0.80, "M_Stn_Red").transform(t=(0, 0, 0.07))
-    up, down = mk.rot_z(25 * DEG), mk.rot_z(-40 * DEG)
+    lever_piv, valve_piv = _stand_pivots()
+    # hoog = 0 (pijp op / water dicht), laag = 1 (pijp neer / water open): omlaag duwen zoals in de cabine
+    up, down = mk.rot_z(35 * DEG), mk.rot_z(-35 * DEG)
     tank_col = cyl(1.45, TANK_Y1 + 0.95 - TANK_Y0, 10, 0.0, COL).transform(t=(0, (TANK_Y0 + TANK_Y1 + 0.95) / 2, 0))
     main_col = mk.merge(tank_col, col_box(-DECK_HALF, DECK_HALF, DECK_Y0 - 0.12, DECK_Y1, -DECK_HALF, DECK_HALF),
                         *[col_box(sx * LEG_HEAD - 0.20, sx * LEG_HEAD + 0.20, 0.0, DECK_Y0, sz * LEG_HEAD - 0.20,
@@ -237,14 +262,14 @@ def water_tower_nodes():
              ("Move_Spout", spout, None, SPOUT_PIVOT, mk.rot_z(75 * DEG), True),
              ("Col_Spout", spout_col, "Move_Spout", (0, 0, 0), None, False),
              ("Point_WaterOut", None, "Move_Spout", (2.68, -0.82, 0.0), None, True),
-             ("Move_Lever_Spout", lever, None, lever_piv, up, True),
-             ("Col_Lever_Spout", col_box(-0.06, 0.06, 0.0, 0.90, 0.02, 0.13), "Move_Lever_Spout", (0, 0, 0), None, False),
-             ("Move_Valve", wheel, None, valve_piv, None, True),
-             ("Col_Valve", col_box(-0.20, 0.20, -0.20, 0.20, -0.15, 0.0), "Move_Valve", (0, 0, 0), None, False),
+             ("Move_Lever_Spout", _lever("M_Stn_Yellow", rod_mat="M_Stn_Navy"), None, lever_piv, up, True),
+             ("Col_Lever_Spout", _lever_col(), "Move_Lever_Spout", (0, 0, 0), None, False),
+             ("Move_Valve", _lever("M_Stn_Red"), None, valve_piv, up, True),
+             ("Col_Valve", _lever_col(), "Move_Valve", (0, 0, 0), None, False),
              ("Move_Gauge", pointer, None, full, R_g, True)]
     nodes += _poses("Spout", None, SPOUT_PIVOT, [("Up", mk.rot_z(75 * DEG), None), ("Down", mk.rot_z(-12 * DEG), None)])
     nodes += _poses("Lever_Spout", None, lever_piv, [("Up", up, None), ("Down", down, None)])
-    nodes += _poses("Valve", None, valve_piv, [("Closed", None, None), ("Open", mk.rot_z(-120 * DEG), None)])
+    nodes += _poses("Valve", None, valve_piv, [("Closed", up, None), ("Open", down, None)])
     nodes += _poses("Gauge", None, full, [("Full", R_g, full), ("Empty", R_g, empty)])
     return nodes
 
@@ -351,6 +376,10 @@ JIB_FOOT = (0.55, 0.45)
 JIB_TIP = (6.40, 6.25)
 SHEAVE_R = 0.22
 CABLE_L = 3.0
+CONSOLE_X0, CONSOLE_X1, CONSOLE_Z0, CONSOLE_Z1 = -0.34, -0.14, -1.02, -0.42
+# pivot 0,50 m boven het dek (0,14); 0,40 m uit elkaar. Forward (= 1) is de lage stand: hoist omlaag = haak zakt.
+CRANE_LEVERS = {"Slew": ((CONSOLE_X1 + HUB_R, 0.64, -0.92), "M_Stn_Navy"),
+                "Hoist": ((CONSOLE_X1 + HUB_R, 0.64, -0.52), "M_Stn_Red")}
 
 
 def _jib():
@@ -422,9 +451,12 @@ def _crane_top():
     # voetblokken van de giek
     for s in (-1, 1):
         parts.append(rbox(0.40, 0.70, 0.12, 0.55, s * 0.50 - 0.04, s * 0.50 + 0.04, 0.015, "M_Stn_Navy"))
-    # bedieningspaneel met twee hendels, leuning aan de voorkant (open bij de ladder en het huisje)
-    parts.append(rbox(-0.12, 0.12, 0.12, 0.92, -0.80, -0.36, 0.04, "M_Stn_Navy"))
-    parts.append(rbox(-0.14, 0.14, 0.90, 0.95, -0.82, -0.34, 0.015, "M_Stn_Yellow"))
+    # lage bedieningslessenaar met twee korte hendels naar de bediener (+X), leuning aan de voorkant
+    parts.append(rbox(CONSOLE_X0, CONSOLE_X1, 0.12, 0.70, CONSOLE_Z0, CONSOLE_Z1, 0.04, "M_Stn_Navy"))
+    parts.append(rbox(CONSOLE_X0 - 0.02, CONSOLE_X1 + 0.02, 0.68, 0.73, CONSOLE_Z0 - 0.02, CONSOLE_Z1 + 0.02, 0.015,
+                      "M_Stn_Yellow"))
+    for piv in CRANE_LEVERS.values():
+        parts += _clevis(CONSOLE_X1, piv[0])
     angles = [a * DEG for a in range(-118, 72, 19)]
     for a in angles:
         parts.append(capsule((1.42 * math.cos(a), 0.12, 1.42 * math.sin(a)), (1.42 * math.cos(a), 1.05, 1.42 * math.sin(a)),
@@ -434,7 +466,8 @@ def _crane_top():
     # ladder van de grond naar de draaischijf (draait mee)
     parts += _ladder(-0.20, 1.60, -SLEW_Y + 0.05, 1.00, width=0.44, normal="z")
     for x in (-0.42, 0.02):
-        parts.append(rbox(x - 0.03, x + 0.03, 0.035, 0.125, 1.40, 1.62, 0.01, "M_Stn_Dark"))
+        parts.append(rbox(x - 0.04, x + 0.04, 0.035, 0.125, math.sqrt(1.53 ** 2 - x * x) - 0.01, 1.62, 0.01,
+                          "M_Stn_Dark"))
     return parts
 
 
@@ -463,18 +496,17 @@ def crane_nodes():
     hook.append(tube(arc, 0.045, "M_Stn_Red", seg=8, smooth=True))
     hook = mk.merge(*hook)
     slew_col = mk.merge(cyl(1.5, 0.14, 12, 0.0, COL).transform(t=(0, 0.07, 0)),
-                        col_box(-1.83, -0.50, 0.12, 1.95, -0.75, 0.75), col_box(-0.12, 0.12, 0.12, 0.95, -0.82, -0.34),
+                        col_box(-1.83, -0.50, 0.12, 1.95, -0.75, 0.75),
+                        col_box(CONSOLE_X0, CONSOLE_X1, 0.12, 0.73, CONSOLE_Z0, CONSOLE_Z1),
                         col_box(-0.45, 0.05, -SLEW_Y, 1.0, 1.52, 1.68))
     rail_col = mk.merge(*[col_box(1.42 * math.cos(a) - 0.08, 1.42 * math.cos(a) + 0.08, 0.14, 1.08,
                                   1.42 * math.sin(a) - 0.08, 1.42 * math.sin(a) + 0.08) for a in
                           [a * DEG for a in range(-118, 72, 19)]])
     hook_top = (cx, ty - CABLE_L, 0.0)
     levers = []
-    for name, z, knob in (("Slew", -0.70, "M_Stn_Navy"), ("Hoist", -0.46, "M_Stn_Red")):
-        piv = (0.0, 0.95, z)
-        levers += [(f"Move_Lever_{name}", _lever(0.55, knob), "Move_Slew", piv, None, True),
-                   (f"Col_Lever_{name}", col_box(-0.06, 0.06, 0.0, 0.64, -0.06, 0.06), f"Move_Lever_{name}", (0, 0, 0), None,
-                    False)]
+    for name, (piv, knob) in CRANE_LEVERS.items():
+        levers += [(f"Move_Lever_{name}", _lever(knob), "Move_Slew", piv, None, True),
+                   (f"Col_Lever_{name}", _lever_col(), f"Move_Lever_{name}", (0, 0, 0), None, False)]
         levers += _poses(f"Lever_{name}", "Move_Slew", piv, [("Neutral", None, None), ("Forward", mk.rot_z(-30 * DEG), None),
                                                               ("Back", mk.rot_z(30 * DEG), None)])
     nodes = [("Base", mk.merge(*base), None, (0, 0, 0), None, True),
@@ -484,7 +516,7 @@ def crane_nodes():
              ("Col_Slew", slew_col, "Move_Slew", (0, 0, 0), None, False),
              ("Col_Railing", rail_col, "Move_Slew", (0, 0, 0), None, False),
              ("Col_Jib", jib_col, "Move_Slew", (0, 0, 0), None, False),
-             ("Point_Operator", None, "Move_Slew", (0.35, 0.14, -0.55), None, True),
+             ("Point_Operator", None, "Move_Slew", (0.42, 0.14, -0.72), None, True),
              ("Cable", cable, "Move_Slew", (cx, ty, 0.0), None, True),
              ("Move_Hook", hook, "Move_Slew", hook_top, None, True),
              ("Col_Hook", col_box(-0.18, 0.32, -0.92, 0.0, -0.14, 0.14), "Move_Hook", (0, 0, 0), None, False),
