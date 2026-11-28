@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace ConductorChaos.EditorTools
@@ -19,6 +20,11 @@ namespace ConductorChaos.EditorTools
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
+            if (!ServiceRun.IsServiceScene(scene.name)) return;
+            // Terrain LOD can cast a narrow shadow onto itself at a distance. Props still cast onto the terrain.
+            foreach (var surface in Components<Terrain>(scene))
+                surface.shadowCastingMode = ShadowCastingMode.Off;
+
             if (scene.name is not (ServiceRun.SecondLevelScene or ServiceRun.ThirdLevelScene or ServiceRun.FourthLevelScene or ServiceRun.FifthLevelScene)) return;
             AddSideRoutes(scene);
             if (scene.name == ServiceRun.ThirdLevelScene) return;
