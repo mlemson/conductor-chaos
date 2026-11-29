@@ -16,8 +16,12 @@ namespace ConductorChaos.Stations
         private const float MusicGain = .7f;
         private const string Theme = "RustynailExpress2";
         private const string Results = "ChugChugAlong";
+        private const string TrainTimeFirst = "TrainTime1";
+        private const string TrainTimeSecond = "TrainTime2";
         private const float MenuTempo = .92f;
         private const float StartDelay = .65f, StartTempo = .87f, EndTempo = 1.18f;
+        private const double TempoIncrease = EndTempo - (double)StartTempo;
+        private const double AverageTempo = StartTempo + TempoIncrease / 2d;
         // Matching phrases in the source recording. The last minute is outside the loop.
         private const float LoopFrom = 42.690f, LoopAt = 147.841f, FadeLength = .64f;
 
@@ -34,6 +38,8 @@ namespace ConductorChaos.Stations
             incoming = AddVoice();
             WarmUp(Theme);
             WarmUp(Results);
+            WarmUp(TrainTimeFirst);
+            WarmUp(TrainTimeSecond);
         }
 
         private AudioSource AddVoice()
@@ -76,6 +82,28 @@ namespace ConductorChaos.Stations
                 return;
             }
 
+            int duration = run.MusicDuration;
+            double timerElapsed = duration - run.TimeRemaining;
+            if (sceneName == ServiceRun.FirstLevelScene)
+            {
+                var first = ReadyClip(TrainTimeFirst);
+                var second = ReadyClip(TrainTimeSecond);
+                if (first && second)
+                {
+                    PlayFitted(run, timerElapsed, first, volume, second);
+                    return;
+                }
+            }
+            if (sceneName is ServiceRun.SecondLevelScene or ServiceRun.FourthLevelScene or ServiceRun.SixthLevelScene)
+            {
+                var chug = ReadyClip(Results);
+                if (chug)
+                {
+                    PlayFitted(run, timerElapsed, chug, volume);
+                    return;
+                }
+            }
+
             var theme = ReadyClip(Theme);
             if (!theme) return;
             double elapsed = network.ServerTime.Time - run.MusicStartedAt;
@@ -85,23 +113,55 @@ namespace ConductorChaos.Stations
                 currentRun = null;
                 return;
             }
-            float tempo = Mathf.Lerp(StartTempo, EndTempo, 1f - run.TimeLeft / (float)run.MusicDuration);
+            float tempo = Mathf.Lerp(StartTempo, EndTempo, (float)(timerElapsed / duration));
             PlayTimed(run, theme, elapsed - StartDelay, tempo, volume);
+        }
+
+        private void PlayFitted(ServiceRun run, double elapsed, AudioClip first, float volume, AudioClip second = null)
+        {
+            int duration = run.MusicDuration;
+            if (elapsed < 0d || elapsed >= duration)
+            {
+                StopVoices();
+                return;
+            }
+
+            bool loop = !second;
+            double firstLength = (double)first.samples / first.frequency;
+            double length = loop
+                ? firstLength * Math.Max(1, Math.Round(duration / firstLength))
+                : firstLength + (double)second.samples / second.frequency;
+            double progress = elapsed / duration;
+            // Integrate the tempo ramp so the full programme ends exactly at the deadline.
+            double scale = length / (duration * AverageTempo);
+            double position = elapsed * scale * (StartTempo + TempoIncrease * progress / 2d);
+            float tempo = (float)(scale * (StartTempo + TempoIncrease * progress));
+            AudioClip clip = second && position >= firstLength ? second : first;
+            double seek = loop ? position % firstLength : clip == first ? position : position - firstLength;
+            double clipLength = (double)clip.samples / clip.frequency;
+            if (!loop) volume *= Mathf.Clamp01((float)(Math.Min(seek, clipLength - seek) / .18d));
+            if (source.clip != clip || RunChanged(run) || HasClockDrift(seek, clip, clipLength, loop))
+                StartTimedVoice(run, clip, (float)seek, tempo, volume, loop);
+            source.pitch = tempo;
+            source.volume = volume;
+        }
+
+        private bool HasClockDrift(double seek, AudioClip clip, double length, bool loop)
+        {
+            // Let the voice settle after Play before correcting a clock jump (for example a time penalty).
+            if (Time.unscaledTime - voiceStarted <= 1f) return false;
+            double drift = Math.Abs((double)source.timeSamples / clip.frequency - seek);
+            return (loop ? Math.Min(drift, length - drift) : drift) > .75d;
         }
 
         private void PlayTimed(ServiceRun run, AudioClip clip, double elapsed, float tempo, float volume)
         {
             bool hasLoop = clip.length > LoopAt + FadeLength;
-            if (currentRun != run || Math.Abs(currentStart - run.MusicStartedAt) > .05 || wasPaused || Stalled)
+            if (source.clip != clip || RunChanged(run))
             {
-                voiceStarted = Time.unscaledTime;
-                StopVoices();
-                currentRun = run;
-                currentStart = run.MusicStartedAt;
-                wasPaused = false;
                 double position = MusicalTime(elapsed, run.MusicDuration);
                 float seek = hasLoop ? LoopPosition(position) : (float)(position % clip.length);
-                StartVoice(source, clip, seek, tempo, volume, !hasLoop);
+                StartTimedVoice(run, clip, seek, tempo, volume, !hasLoop);
             }
 
             source.pitch = incoming.pitch = tempo;
@@ -124,6 +184,18 @@ namespace ConductorChaos.Stations
             source.Stop();
             (source, incoming) = (incoming, source);
             fading = false;
+        }
+
+        private bool RunChanged(ServiceRun run) => currentRun != run || currentStart != run.MusicStartedAt || wasPaused || Stalled;
+
+        private void StartTimedVoice(ServiceRun run, AudioClip clip, float seek, float tempo, float volume, bool loop)
+        {
+            voiceStarted = Time.unscaledTime;
+            StopVoices();
+            currentRun = run;
+            currentStart = run.MusicStartedAt;
+            wasPaused = false;
+            StartVoice(source, clip, seek, tempo, volume, loop);
         }
 
         private static double MusicalTime(double elapsed, int limit)

@@ -267,8 +267,9 @@ namespace ConductorChaos.Stations
         public double MusicStartedAt => musicStart.Value;
         internal bool CanContinue => Phase == RunPhase.Briefing ||
             (Phase is RunPhase.Won or RunPhase.Failed) && NetworkManager.ServerTime.Time >= resultReadyAt;
+        internal double TimeRemaining => deadline.Value - ticketPenalty.Value - NetworkManager.ServerTime.Time;
         public int TimeLeft => Phase is RunPhase.Won or RunPhase.Failed ? resultTime.Value :
-            Mathf.Max(0, Mathf.CeilToInt((float)(deadline.Value - ticketPenalty.Value - NetworkManager.ServerTime.Time)));
+            Mathf.Max(0, Mathf.CeilToInt((float)TimeRemaining));
 
         internal bool TryApplyWrongTicketPenalty()
         {
