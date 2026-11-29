@@ -19,7 +19,8 @@ internal static class LevelSmokeQA
     [MenuItem("Tools/Conductor Chaos/QA/Level-rooktest met Modern Express")]
     private static void RunModernFromMenu() => Run(false, "-level-smoke-train Modern");
 
-    public static void RunBatch() => EditorApplication.Exit(Run(true) ? 0 : 1);
+    // Extra spelerargumenten via LEVEL_SMOKE_ARGS, bv. "ServiceLevel03" of "-level-smoke-train Modern".
+    public static void RunBatch() => EditorApplication.Exit(Run(true, System.Environment.GetEnvironmentVariable("LEVEL_SMOKE_ARGS") ?? "") ? 0 : 1);
 
     private static bool Run(bool wait, string extra = "")
     {

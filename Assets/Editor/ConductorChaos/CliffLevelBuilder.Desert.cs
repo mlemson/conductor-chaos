@@ -344,7 +344,10 @@ namespace ConductorChaos.EditorTools
                 if (cart) { cart.name = "Goudmijn · vol karretje"; cart.transform.SetParent(root, true); cart.GetComponent<PaintedProp>().followGround = false; }
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    var flag = Place(Model("Desert", "Flag_Pennant_01"), "Props", Ground(end - dir * 1.5f + right * side * 5.2f),
+                    // Het mijnspoor ligt maar ~5 m naast het hoofdspoor: geen vlag in het profiel van de trein (LevelSmoke, L7).
+                    var spot = end - dir * 1.5f + right * side * 5.2f;
+                    if (samples.Any(s => s.arc >= 0f && new Vector2(s.rail.x - spot.x, s.rail.z - spot.z).sqrMagnitude < 3.5f * 3.5f)) continue;
+                    var flag = Place(Model("Desert", "Flag_Pennant_01"), "Props", Ground(spot),
                         (float)rng.NextDouble() * 360f, 1f, 1f, 0f, true);
                     if (flag) flag.transform.SetParent(root, true);
                 }
