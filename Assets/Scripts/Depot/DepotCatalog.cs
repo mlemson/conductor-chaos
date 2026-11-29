@@ -12,7 +12,9 @@ namespace ConductorChaos.Depot
     public sealed class TrainInfo
     {
         public TrainKind Kind;
-        public string Name, Era, Short, Description, SpecialTitle, SpecialText, SpecialIcon, Sprite;
+        private string name;
+        public string Name { get => GameLanguage.Text(name); set => name = value; }
+        public string Era, Short, Description, SpecialTitle, SpecialText, SpecialIcon, Sprite;
         public int Speed, Acceleration, MaxWagons, Cost;
         public int UnlockLevel;   // te koop zodra dit level één keer gehaald is (0 = meteen)
         public float MaximumSpeed, AccelerationRate;
@@ -23,7 +25,9 @@ namespace ConductorChaos.Depot
     public sealed class WagonInfo
     {
         public WagonKind Kind;
-        public string Name, Capacity, Sprite, Category;
+        private string name;
+        public string Name { get => GameLanguage.Text(name); set => name = value; }
+        public string Capacity, Sprite, Category;
         public int Seats, Crates, Animals, Tanks, Cost, Weight;
         public bool HasSet, Hidden;   // Hidden: model blijft bestaan, maar niet in de shop of samenstelling
         public TrainKind Set;
@@ -33,7 +37,9 @@ namespace ConductorChaos.Depot
     public sealed class LevelInfo
     {
         public int Index;
-        public string Scene, Label, Name, Summary, Distance, Photo;
+        private string name;
+        public string Name { get => GameLanguage.Text(name); set => name = value; }
+        public string Scene, Label, Summary, Distance, Photo;
         public int Difficulty;
         public string[] Highlights;
         public bool UsesDepot => Index > 0;
@@ -173,16 +179,6 @@ namespace ConductorChaos.Depot
                 foreach (var part in Wagon(wagon).Breakdowns) yield return part;
         }
 
-        public static string FormatTickets(int amount)
-        {
-            string digits = System.Math.Abs(amount).ToString();
-            var text = new System.Text.StringBuilder();
-            for (int i = 0; i < digits.Length; i++)
-            {
-                if (i > 0 && (digits.Length - i) % 3 == 0) text.Append('.');
-                text.Append(digits[i]);
-            }
-            return (amount < 0 ? "-" : "") + text;
-        }
+        public static string FormatTickets(int amount) => amount.ToString("N0", GameLanguage.Culture);
     }
 }

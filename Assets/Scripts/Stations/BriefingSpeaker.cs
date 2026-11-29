@@ -80,7 +80,7 @@ namespace ConductorChaos.Stations
                 if (face) face.SetMouth(MouthShape.Smile);
                 return;
             }
-            string text = lines[line];
+            string text = GameLanguage.Text(lines[line]);
             int count = Mathf.Clamp(Mathf.FloorToInt((t - lineStart) * lettersPerSecond), 0, text.Length);
             label.text = text.Substring(0, count);
             // korte 'pop' bij een nieuwe zin

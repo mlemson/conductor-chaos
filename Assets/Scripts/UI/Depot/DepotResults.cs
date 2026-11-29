@@ -14,7 +14,7 @@ namespace ConductorChaos.UI.Depot
 
         public DepotResults(Transform parent)
         {
-            canvas = ChaosUI.MakeCanvas(parent, "Dienst gehaald", true);
+            canvas = ChaosUI.MakeCanvas(parent, GameLanguage.Text("Dienst gehaald"), true);
             canvas.sortingOrder = 51;
             var veil = ChaosUI.Panel(canvas.transform, "Sluier", Vector2.zero, Vector2.one, new Color(.08f, .055f, .067f, .62f));
             veil.GetComponent<Image>().raycastTarget = true;
@@ -35,54 +35,54 @@ namespace ConductorChaos.UI.Depot
             canvas.gameObject.SetActive(true);
             DepotUi.Clear(stage);
 
-            var left = DepotUi.Panel(stage, "Kaartjes", 48, 40, 720, 820, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Txt(left, "Dienst gehaald!", 30, 22, 440, 64, 54, ChaosUI.Paper, true);
-            DepotUi.Chip(left, string.IsNullOrEmpty(to) ? "Training af" : $"Op tijd in {to}", 690, 36, ChaosUI.Green, DepotUi.GreenText, "ready", 16, 38, true);
+            var left = DepotUi.Panel(stage, GameLanguage.Text("Kaartjes"), 48, 40, 720, 820, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Txt(left, GameLanguage.Text("Dienst gehaald!"), 30, 22, 440, 64, 54, ChaosUI.Paper, true);
+            DepotUi.Chip(left, string.IsNullOrEmpty(to) ? GameLanguage.Text("Training af") : GameLanguage.Format($"Op tijd in {to}"), 690, 36, ChaosUI.Green, DepotUi.GreenText, "ready", 16, 38, true);
             string train = DepotCatalog.Train(DepotLoadout.ForScene(level.Scene).Train).Name;
-            DepotUi.Txt(left, $"{level.Label} · {level.Name} · crew van {crew} · {train}", 32, 92, 660, 28, 17, ChaosUI.Muted);
+            DepotUi.Txt(left, GameLanguage.Format($"{level.Label} · {level.Name} · crew van {crew} · {train}"), 32, 92, 660, 28, 17, ChaosUI.Muted);
 
             float y = 140;
-            string repeat = reward.FirstWin ? null : level.Index > 0 ? "herhaling: de helft" : "al eerder gehaald";
-            Line(left, ref y, "route", reward.FirstWin && level.Index > 0 ? "Dienst gehaald · eerste keer" : "Dienst gehaald", repeat, reward.Base);
-            if (level.Index > 0) Line(left, ref y, "speed-gauge", $"Tijd over: {DepotUi.Time(reward.SecondsLeft)}", $"tot {DepotProgress.TimeBonusMax} bij veel tijd over", reward.TimeBonus);
-            Line(left, ref y, "ticket", $"Opdrachten gehaald: {reward.ObjectivesDone}", $"{DepotProgress.TicketsPerObjective} per opdracht", reward.ObjectiveBonus);
-            if (level.Index > 0) Line(left, ref y, "wrench", reward.RepairBonus > 0 ? "Alle storingen gerepareerd" : "Nog iets kapot bij aankomst", null, reward.RepairBonus);
+            string repeat = reward.FirstWin ? null : level.Index > 0 ? GameLanguage.Text("herhaling: de helft") : GameLanguage.Text("al eerder gehaald");
+            Line(left, ref y, "route", reward.FirstWin && level.Index > 0 ? GameLanguage.Text("Dienst gehaald · eerste keer") : GameLanguage.Text("Dienst gehaald"), repeat, reward.Base);
+            if (level.Index > 0) Line(left, ref y, "speed-gauge", GameLanguage.Format($"Tijd over: {DepotUi.Time(reward.SecondsLeft)}"), GameLanguage.Format($"tot {DepotProgress.TimeBonusMax} bij veel tijd over"), reward.TimeBonus);
+            Line(left, ref y, "ticket", GameLanguage.Format($"Opdrachten gehaald: {reward.ObjectivesDone}"), GameLanguage.Format($"{DepotProgress.TicketsPerObjective} per opdracht"), reward.ObjectiveBonus);
+            if (level.Index > 0) Line(left, ref y, "wrench", reward.RepairBonus > 0 ? GameLanguage.Text("Alle storingen gerepareerd") : GameLanguage.Text("Nog iets kapot bij aankomst"), null, reward.RepairBonus);
             if (reward.ExtraPassengers > 0)
-                Line(left, ref y, "player-group", $"Extra reizigers · {reward.ExtraPassengers}", $"{DepotProgress.TicketsPerExtraPassenger} per reiziger", reward.PassengerBonus);
+                Line(left, ref y, "player-group", GameLanguage.Format($"Extra reizigers · {reward.ExtraPassengers}"), GameLanguage.Format($"{DepotProgress.TicketsPerExtraPassenger} per reiziger"), reward.PassengerBonus);
             if (reward.DeliveredPost > 0)
-                Line(left, ref y, "cargo", $"Bonusvracht bezorgd · {reward.DeliveredPost}", $"{DepotProgress.TicketsPerPost} per stuk", reward.PostBonus);
+                Line(left, ref y, "cargo", GameLanguage.Format($"Bonusvracht bezorgd · {reward.DeliveredPost}"), GameLanguage.Format($"{DepotProgress.TicketsPerPost} per stuk"), reward.PostBonus);
             y += 10;
             DepotUi.Icon(left, "ticket", 30, y, 50);
-            DepotUi.Txt(left, "Totaal", 92, y, 200, 50, 30, ChaosUI.Paper, true);
+            DepotUi.Txt(left, GameLanguage.Text("Totaal"), 92, y, 200, 50, 30, ChaosUI.Paper, true);
             DepotUi.Txt(left, "+" + DepotCatalog.FormatTickets(reward.Total), 420, y - 6, 270, 60, 46, ChaosUI.Gold, true, TextAnchor.MiddleRight);
             y += 70;
-            var balance = DepotUi.Panel(left, "Saldo", 30, y, 660, 54, DepotUi.Background);
-            DepotUi.Txt(balance, "Je kaartjes", 16, 0, 140, 54, 16, ChaosUI.Muted);
+            var balance = DepotUi.Panel(left, GameLanguage.Text("Saldo"), 30, y, 660, 54, DepotUi.Background);
+            DepotUi.Txt(balance, GameLanguage.Text("Je kaartjes"), 16, 0, 140, 54, 16, ChaosUI.Muted);
             DepotUi.Txt(balance, DepotCatalog.FormatTickets(reward.BalanceBefore), 150, 0, 120, 54, 22, ChaosUI.Paper, true);
             DepotUi.Txt(balance, "→", 262, 0, 30, 54, 22, ChaosUI.Muted, true, TextAnchor.MiddleCenter);
             DepotUi.Txt(balance, DepotCatalog.FormatTickets(reward.BalanceAfter), 300, 0, 140, 54, 26, ChaosUI.Gold, true);
-            DepotUi.Txt(balance, "Iedereen in de crew krijgt dit", 420, 0, 228, 54, 13, DepotUi.DisabledText, false, TextAnchor.MiddleRight);
+            DepotUi.Txt(balance, GameLanguage.Text("Iedereen in de crew krijgt dit"), 420, 0, 228, 54, 13, DepotUi.DisabledText, false, TextAnchor.MiddleRight);
 
             float by = 730;
             if (isHost)
             {
-                DepotUi.Btn(left, "Hoofdmenu", 30, by, 170, 60, ChaosUI.Paper, () => leave?.Invoke(), 20);
-                DepotUi.Btn(left, "Opnieuw", 212, by, 150, 60, ChaosUI.Paper, () => again?.Invoke(), 20);
+                DepotUi.Btn(left, GameLanguage.Text("Hoofdmenu"), 30, by, 170, 60, ChaosUI.Paper, () => leave?.Invoke(), 20);
+                DepotUi.Btn(left, GameLanguage.Text("Opnieuw"), 212, by, 150, 60, ChaosUI.Paper, () => again?.Invoke(), 20);
                 if (next > 0)
-                    DepotUi.Btn(left, $"Naar level {next}", 374, by, 316, 60, ChaosUI.Gold, () => goNext?.Invoke(), 25);
+                    DepotUi.Btn(left, GameLanguage.Format($"Naar level {next}"), 374, by, 316, 60, ChaosUI.Gold, () => goNext?.Invoke(), 25);
                 else
-                    DepotUi.Btn(left, "Terug naar levels", 374, by, 316, 60, ChaosUI.Gold, () => leave?.Invoke(), 22);
+                    DepotUi.Btn(left, GameLanguage.Text("Terug naar levels"), 374, by, 316, 60, ChaosUI.Gold, () => leave?.Invoke(), 22);
             }
             else
             {
-                DepotUi.Btn(left, "Hoofdmenu", 30, by, 170, 60, ChaosUI.Paper, () => leave?.Invoke(), 20);
-                DepotUi.Txt(left, "Wachten tot de host het volgende level kiest…", 220, by, 470, 60, 17, ChaosUI.Muted);
+                DepotUi.Btn(left, GameLanguage.Text("Hoofdmenu"), 30, by, 170, 60, ChaosUI.Paper, () => leave?.Invoke(), 20);
+                DepotUi.Txt(left, GameLanguage.Text("Wachten tot de host het volgende level kiest…"), 220, by, 470, 60, 17, ChaosUI.Muted);
             }
 
             float rx = 792, rw = 760;
             float ry = 40;
-            var goals = DepotUi.Panel(stage, "Volgende doelen", rx, ry, rw, 260, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Txt(goals, "Volgende doelen", 24, 16, 400, 36, 24, ChaosUI.Paper, true);
+            var goals = DepotUi.Panel(stage, GameLanguage.Text("Volgende doelen"), rx, ry, rw, 260, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Txt(goals, GameLanguage.Text("Volgende doelen"), 24, 16, 400, 36, 24, ChaosUI.Paper, true);
             float gy = 64;
             int goalsShown = 0;
             foreach (var info in DepotCatalog.Trains)
@@ -97,7 +97,7 @@ namespace ConductorChaos.UI.Depot
                 Goal(goals, ref gy, info.Sprite, info.Name, info.Cost);
                 goalsShown++;
             }
-            if (goalsShown == 0) DepotUi.Txt(goals, "Alles staat in je depot. Ga voor de beste tijd per level.", 24, 64, 700, 40, 16, ChaosUI.Muted);
+            if (goalsShown == 0) DepotUi.Txt(goals, GameLanguage.Text("Alles staat in je depot. Ga voor de beste tijd per level."), 24, 64, 700, 40, 16, ChaosUI.Muted);
         }
 
         private static void Line(Transform parent, ref float y, string icon, string title, string note, int amount)
@@ -116,11 +116,11 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Txt(parent, name, 196, y, 300, 26, 17, ChaosUI.Paper, true);
             int tickets = DepotProgress.Tickets;
             bool afford = tickets >= cost;
-            DepotUi.Txt(parent, afford ? "Nu te koop in het depot" : $"{DepotCatalog.FormatTickets(tickets)} / {DepotCatalog.FormatTickets(cost)}", 440, y, 296, 26, 15,
+            DepotUi.Txt(parent, afford ? GameLanguage.Text("Nu te koop in het depot") : $"{DepotCatalog.FormatTickets(tickets)} / {DepotCatalog.FormatTickets(cost)}", 440, y, 296, 26, 15,
                 afford ? ChaosUI.Gold : ChaosUI.Paper, true, TextAnchor.MiddleRight);
             DepotUi.Panel(parent, "Balk", 196, y + 32, 540, 16, ChaosUI.Slate);
             float fill = Mathf.Clamp01(cost <= 0 ? 1f : tickets / (float)cost);
-            if (fill > 0f) DepotUi.Panel(parent, "Voortgang", 196, y + 32, Mathf.Max(16f, 540f * fill), 16, ChaosUI.Gold);
+            if (fill > 0f) DepotUi.Panel(parent, GameLanguage.Text("Voortgang"), 196, y + 32, Mathf.Max(16f, 540f * fill), 16, ChaosUI.Gold);
             y += 90;
         }
     }

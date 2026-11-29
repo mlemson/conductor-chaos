@@ -244,11 +244,11 @@ namespace ConductorChaos.Playground
         private void OnGUI()
         {
             string text = null;
-            if (micClip) text = "● Omroep aan: je crew hoort je";
-            else if (noMicrophone && Keyboard.current != null && Keyboard.current.vKey.isPressed) text = "Geen microfoon gevonden";
+            if (micClip) text = GameLanguage.Text("● Omroep aan: je crew hoort je");
+            else if (noMicrophone && Keyboard.current != null && Keyboard.current.vKey.isPressed) text = GameLanguage.Text("Geen microfoon gevonden");
             else
                 foreach (var pair in voices)
-                    if (Time.unscaledTime - pair.Value.LastHeard < .4f) { text = "Omroep: " + Depot.DepotSync.PlayerName(pair.Key); break; }
+                    if (Time.unscaledTime - pair.Value.LastHeard < .4f) { text = GameLanguage.Text("Omroep: ") + Depot.DepotSync.PlayerName(pair.Key); break; }
             if (text == null) return;
             var style = new GUIStyle(GUI.skin.box) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             style.normal.textColor = Color.white;

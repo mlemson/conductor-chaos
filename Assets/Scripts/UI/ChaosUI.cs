@@ -166,7 +166,7 @@ namespace ConductorChaos.UI
             text.fontStyle = HasStyleFonts ? (style == FontStyle.BoldAndItalic || style == FontStyle.Italic ? FontStyle.Italic : FontStyle.Normal) : style;
             text.alignment = alignment;
             text.color = color;
-            text.text = caption;
+            GameLanguage.SetCaption(text, caption);
             text.raycastTarget = false;
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -262,7 +262,7 @@ namespace ConductorChaos.UI
                 face.color = on ? Gold : Slate;
                 knob.anchorMin = new Vector2(on ? .5f : 0f, 0f);
                 knob.anchorMax = new Vector2(on ? 1f : .5f, 1f);
-                state.text = on ? "Aan" : "Uit";
+                GameLanguage.SetCaption(state, on ? "Aan" : "Uit");
             }
             Apply();
             button.onClick.AddListener(() => { on = !on; Apply(); onChange?.Invoke(on); });

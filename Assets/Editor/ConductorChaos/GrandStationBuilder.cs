@@ -75,6 +75,7 @@ namespace ConductorChaos.EditorTools
                     }
                     AddColliders(go, kit.modules.FirstOrDefault(m => m.name == name));
                     if (font) StationSignTools.Attach(go, name, font);
+                    if (name == "GS_DepartureBoard") go.AddComponent<BakedLanguageSign>().Configure(name);
                     AddCulling(go);
                     go.name = name;
                     PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");

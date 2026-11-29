@@ -1,0 +1,475 @@
+# Dutch source text, a tab, and its English translation. Use \n for line breaks and \s for trailing spaces.
+ kopen?	?
+ verbonden	 connected
+ · topsnelheid {0}%	 · top speed {0}%
+ · trein staat stil	 · train stopped
+, een lege dieseltank	, an empty diesel tank
+, kolen die opraken	, running out of coal
+.\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade{0} en storingen die de trein afremmen of stilzetten.	.\nWatch for rocks on the tracks, track damage{0}, and faults that can slow or stop the train.
+.\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade{0} en storingen die de trein afremmen of stilzetten.	.\nWatch for switches set to a siding, rocks on the tracks, track damage{0}, and faults that can slow or stop the train.
+2020 · stuurstand met modern rijtuig	2020 · driving cab with modern coach
+2040 · stuurstand met futuristisch rijtuig	2040 · driving cab with futuristic coach
+\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je.	\nWatch the plains and be ready to brake. Rocks can fall onto the ledge by the canyon. Ease off the throttle on sharp bends to keep the train on the rails.
+\nLet op de gele waarschuwingsborden voor steenslag en spoorschade.	\nWatch for yellow warning signs for rockfalls and track damage.
+\nPak de sneeuwschuiver op het vertrekperron. Kijk omlaag en duw de sneeuw met het blad opzij. Met de gekochte sneeuwploeg kun je stapvoets door de sneeuw rijden. Pak een bevroren reiziger vast en houd die vast tot het ijs verdwijnt.	\nGrab the snow shovel on the departure platform. Look down and push the snow aside with the blade. If you've bought the plough, you can crawl through snow. Hold frozen passengers until the ice melts.
+\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden.	\nSlow down on bends along the cliff edge. Watch for debris on the tracks in the sandstorm and near the gold mine.
+\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot.	\nStop the tanker beneath the fill pipe in the beech avenue. Open the hatch, lower the pipe and turn on the valve. Deliver at least 40% water to Fernwood. Brake for logs and slow down on sharp bends. The tanker always comes along. If the train is full, the last wagon stays in the depot.
+\nVerkeerd knippen kost {0} seconden. 	\nPunching the wrong ticket costs {0} seconds.\s
+\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug.	\nFollow the main line or take the marked shortcut. Ease off the throttle on the shortcut.
+\nWachten tot de host start.	\nWaiting for the host to start.
+Aan	On
+Aanbevolen routes	Recommended routes
+Aanmelden bij Unity…	Signing in to Unity…
+achter	behind
+Afsluiten	Quit
+Afsluiter	Shut-off valve
+Aircon	Air conditioning
+al eerder gehaald	previously completed
+Alle geluid	All sound
+Alle routes	All routes
+Alle storingen gerepareerd	All faults repaired
+Alles aan boord? Druk op de vertrekbel.	Everything aboard? Ring the departure bell.
+Alles doe je met je handen: grijpen, trekken, duwen en tillen. Samen gaat het een stuk makkelijker.	Use your hands to grab, pull, push and lift. It's much easier with a crew.
+Alles staat in je depot. Ga voor de beste tijd per level.	Everything is in your depot. Try for the best time on each level.
+Annuleren	Cancel
+Aspot	Axle box
+Atmosferische mist	Atmospheric fog
+Beeld	Graphics
+Begin dienst	Start service
+Begin training	Start training
+Beste {0} over	Best: {0} left
+Beste · {0} over	Best · {0} left
+Beukenbos	Beech forest
+Bezorg de gevonden bagage	Deliver the lost luggage
+Bezorg water in Fernwood	Deliver water to Fernwood
+Bij het kledingrek kies je je tenue: conducteur, monteur of stoker. Pak er gewoon een vast!	Choose an outfit at the clothes rack: conductor, mechanic or fireman. Just grab one!
+Bizonkudde	Bison herd
+Bonusvracht bezorgd · {0}	Bonus freight delivered · {0}
+Boomstammen op het spoor	Logs on the tracks
+BOSROUTE RECHTS	FOREST ROUTE RIGHT
+Brandstof {0}%	Fuel {0}%
+Briefingruimte	Briefing room
+Camerabeweging	Camera bob
+Controleer alle kaartjes	Check all tickets
+Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.	Check with your crew that you've followed the briefing.
+Daarna over	Balance after purchase
+Dakventilator	Roof fan
+De crew laadt dezelfde scène.	The crew is loading the same route.
+De deur staat nog open. Schuif hem dicht.	The door is still open. Slide it shut.
+De dienst kon niet worden gestart.	Could not start the service.
+De dienstscène heeft onvolledige stations- of routegegevens.	The service scene has incomplete station or route data.
+De dienstscène ontbreekt in deze build.	The service scene is missing from this build.
+De diesel is op: giet een jerrycan leeg boven de gele vuldop.	Out of diesel: pour a fuel can into the yellow filler cap.
+De goudmijnkloof	Gold Mine Canyon
+De handschep op het perron is gratis	The hand shovel on the platform is free
+De host stelt de trein samen	The host is assembling the train
+De koffer viel onder het spoor en ligt weer in de trein.	The suitcase fell below the track and is back on the train.
+De lobby is vol.	The lobby is full.
+De netwerkverbinding is weggevallen.	The network connection was lost.
+De online lobby is niet bereikbaar. Controleer de code en vraag de host of de lobby nog open is.	Could not reach the lobby. Check the code and ask whether the host still has it open.
+De online lobby kon niet worden gemaakt.	Could not create the online lobby.
+De ploeg wordt in level 4 op je loc gezet. Duw losse sneeuw stapvoets opzij.	The plough fits to your locomotive in level 4. Crawl forward to push loose snow aside.
+De rail vlak voor de houten brug over het eerste ravijn is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the wooden bridge over the first ravine is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De rail vlak voor de houten brug over het ravijn is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the wooden bridge over the ravine is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De rail vlak voor de houten schraagbrug over het droge ravijn is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the wooden trestle across the dry ravine is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De rail vlak voor de stenen brug over de kloof is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the stone bridge over the canyon is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De rail vlak voor het grote stenen viaduct is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the large stone viaduct is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De rail vlak voor het stenen viaduct is kapot. Stop ervoor en sla de gele bout vast met de moersleutel, anders ontspoort de trein.	The track just before the stone viaduct is broken. Stop and drive in the yellow bolt with the wrench to avoid derailing.
+De solo-dienst kon niet starten.	Could not start the solo service.
+De spelersprefab ontbreekt in deze scène.	The player prefab is missing from this scene.
+De tank raakt leeg: neem jerrycans mee of tank bij aan de pomp op het perron.	The tank runs dry. Bring fuel cans or refuel at the platform pump.
+De tijd is om	Time's up
+De training is afgerond. Jullie eerste dienst kan beginnen.	Training complete. Your first service is ready to begin.
+De trein is ontspoord	The train derailed
+De trouwe rode stoomloc waar elke crew mee begint. Traag, maar vergevingsgezind.	The trusty red steam locomotive every crew starts with. Slow and forgiving.
+De verbinding duurde te lang. Controleer je internetverbinding en probeer opnieuw.	The connection timed out. Check your internet connection and try again.
+De verbinding kon niet worden gestart.	Could not start the connection.
+De volgende scène kon niet laden.	Could not load the next scene.
+De wereld blijft actief terwijl dit menu open is.	The world keeps running while this menu is open.
+De woestijn in: langs de rode kloof, steenlawines en een schraagbrug over het ravijn.	Head into the desert past the red canyon and rockfalls, then cross the ravine on a trestle bridge.
+Deelnemen	Join
+Depot vanaf level 2	Depot available from level 2
+Detailafstand	Detail distance
+Deze dienst	This service
+Deze dienst is al gestart.	This service has already started.
+Deze rit is niet beschikbaar in deze build.	This route is unavailable in this build.
+Deze sessie is alleen voor solo spelen.	This session is for solo play.
+Dicht loofbos, stammen op het spoor en twee bruggen onder tijdsdruk.	Dense woodland, logs on the tracks and two bridges to cross against the clock.
+Dienst	Service
+DIENST AFGEBROKEN	SERVICE FAILED
+Dienst gehaald	Service completed
+Dienst gehaald · eerste keer	Service completed · first time
+Dienst gehaald!	Service complete!
+DIENST GESLAAGD	SERVICE COMPLETE
+DIENSTBORD	SERVICE BOARD
+Diepe kloof	Deep canyon
+Dieren	Animals
+Diesel bijna op: giet een jerrycan leeg boven de gele vuldop.	Diesel is low: pour a fuel can into the yellow filler cap.
+Dieselrijtuig	Diesel coach
+Dieselrijtuig zonder deuren	Diesel coach without doors
+Dieseltank	Diesel tank
+Dit rijtuig hoort bij de {0}	This coach belongs to the {0}
+Door de rode kloof	Through the red canyon
+Door het woud	Through the forest
+Druk de gele belknop op het perron omlaag.	Press the yellow bell button on the platform.
+Druk in de cabine op de startknop.	Press the start button in the cab.
+Druk op de startknop in de cabine.	Press the start button in the cab.
+Druk op de vertrekbel.	Ring the departure bell.
+Duw de wisselhendel naar rechtdoor.	Push the switch lever to set the track straight ahead.
+Duw de wisselhendel om.	Push the switch lever over.
+Een verkeerd kaartje knippen kost {0} seconden. Open de perrondeur voor de reizigers.	Punching the wrong ticket costs {0} seconds. Open the platform-side door so passengers can board.
+Eerste dienst	First service
+Emplacement met kraan	Rail yard with a crane
+Energiecel	Power cell
+Er is maar één {0} en die zit al in je treinstel	Only one {0} is allowed, and it's already attached
+Er liggen 2 wissels op de route en ze staan allemaal naar een zijspoor. Stop ervoor, loop naar de hendel en duw hem met je hand naar de andere kant. Rijd je toch het zijspoor op: achteruit terug tot vóór de wissel.	Both switches on the route are set to sidings. Stop at each one, walk to the lever and push it across. If you enter a siding, reverse past the switch.
+Er liggen 4 wissels op de route en ze staan allemaal naar een zijspoor. Stop ervoor, loop naar de hendel en duw hem met je hand naar de andere kant. Rijd je toch het zijspoor op: achteruit terug tot vóór de wissel.	All four switches on the route are set to sidings. Stop at each one, walk to the lever and push it across. If you enter a siding, reverse past the switch.
+Er ligt 1 wissel op de route en die staat naar een zijspoor. Stop ervoor, loop naar de hendel en duw hem met je hand naar de andere kant. Rijd je toch het zijspoor op: achteruit terug tot vóór de wissel.	One switch on the route is set to a siding. Stop, walk to its lever and push it across. If you enter the siding, reverse past the switch.
+Er reisde nog vracht niet mee. Laad in en rijd een stukje.	Some freight hasn't travelled yet. Load it and drive a little farther.
+Even geduld…	One moment…
+Extra reizigers · {0}	Extra passengers · {0}
+Extra zitplaatsen	Extra seating
+Eén opdracht per rit.	One objective per run.
+Eén tank voor water of olie	One tank for water or oil
+FPS-limiet	FPS limit
+Futuristisch rijtuig	Futuristic coach
+Geen actieve sessie	No active session
+Geen kolen scheppen meer, wel tanken. Iets sneller dan stoom en zonder oververhitte ketel.	Refuel with diesel. A little faster than steam, with no boiler to overheat.
+Geen microfoon gevonden	No microphone found
+Gehaald	Completed
+Gekozen	Selected
+Gekozen dienst	Selected service
+Geldige kaartjes	Valid tickets
+Geluid	Audio
+Gepauzeerd	Paused
+Gesloten goederenwagon	Covered freight wagon
+Goed gewerkt, conducteurs!	Nice work, conductors!
+Goedemorgen, crew! Welkom op Grand Whistleton.	Good morning, crew! Welcome to Grand Whistleton.
+Goederen	Freight
+Goudmijn	Gold mine
+Grendelkast	Latch housing
+Grijp de handgreep en schuif de deur open.	Grab the handle and slide the door open.
+Grijpen	Grab
+Haarspeldbochten	Hairpin bends
+Help oma met je handen de trein in.	Grab Grandma and help her onto the train.
+Help oma met je handen de wagon in.	Grab Grandma and help her into the coach.
+Help oma naar het perron.	Help Grandma onto the platform.
+Help oma op reis	Help Grandma with her journey
+herhaling: de helft	repeat: half reward
+Herstel de brugrail	Repair the track by the bridge
+Herstel de rail bij de eerste schraagbrug	Repair the track by the first trestle bridge
+Herstel de rail bij de schraagbrug	Repair the track by the trestle bridge
+Herstel de rail bij de tweede brug	Repair the track by the second bridge
+Herstel de rail bij de tweede schraagbrug	Repair the track by the second trestle bridge
+Herstel de rail bij het viaduct	Repair the track by the viaduct
+Het snelste wat het depot heeft. Geen brandstof, wel de meeste storingen.	The fastest train in the depot. Uses no fuel and has the most frequent faults.
+Het vuur is uit: schep kolen in de vuurkist.	The fire is out: shovel coal into the firebox.
+Hier zitten de reizigers met kaartjes	Seats for ticketed passengers
+Hijskist	Hoist crate
+Hoofdmenu	Main menu
+HOOFDSTATION	GRAND STATION
+Hooi en ruimte voor dieren	Hay and room for animals
+Houd de deur open voor de reizigers.	Keep the door open for the passengers.
+Houd de ketel bij vanaf de kolenwagen, anders zakt de druk.	Keep the firebox supplied with coal from the tender to maintain boiler pressure.
+Houd de rijhendel vast en rijd een stukje. ({0}/5 m)	Hold the throttle and drive a short distance. ({0}/5 m)
+Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere.	Hold the ticket punch with one mouse button. Place its jaws over the ticket and squeeze with the other button.
+Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak.	Hold a mouse button to grab the suitcase and carry it to the marked area.
+Houten vat	Wooden barrel
+Iedereen in de crew krijgt dit	Everyone in the crew gets this reward
+Ik ben de stationschef. Luister even goed, dan gaat er vandaag (bijna) niets mis.	I'm the stationmaster. Pay attention and (almost) nothing will go wrong today.
+Ik ben klaar	I'm ready
+IN SPEL	IN GAME
+Instellingen	Settings
+Jaren 60	1960s
+Jaren 60 · loc met dieselrijtuig	1960s · locomotive with diesel coach
+Je eerste werkdag	Your first shift
+Je kaartjes	Your tickets
+Je saldo	Your balance
+Je scène kon niet op tijd laden.	Your scene did not load in time.
+Je treinstel	Your train
+Jij	You
+Jouw treinstel	Your train
+Kaartjes	Tickets
+KAARTJES	TICKETS
+KAMROUTE RECHTS	RIDGE ROUTE RIGHT
+Ketel te heet	Boiler overheating
+Ketelwagon	Tank wagon
+Kies een rit	Choose a route
+Kies hieronder een wagon	Choose a wagon below
+Kies je dienst	Choose a service
+Kiest nog	Still choosing
+Kind	Child
+Klaar	Ready
+Klaar · wacht op host	Ready · waiting for host
+Klaar?	Ready?
+Klaar? Loop door de hal naar perron 1. De trein staat al op jullie te wachten!	Ready? Walk through the hall to platform 1. The train is already waiting for you!
+Klim door de sneeuw naar de tunnel en daal af naar het ijsdal.	Climb through the snow to the tunnel, then descend into the icy valley.
+Knip de crème kaartjes met de donkerblauwe strook. 	Punch the cream tickets with a dark blue stripe.\s
+Knip de drie kaartjes op het perron. Open de perrondeur zodat de twee reizigers zelf kunnen instappen.	Punch the three tickets on the platform. Open the platform-side door so the two passengers can board.
+Knip de kaartjes.	Punch the tickets.
+Knip het kaartje dat de proefreiziger omhoog houdt.	Punch the ticket the practice passenger is holding up.
+Koeler	Cooler
+Koffer uit de trein gevallen.	The suitcase fell off the train.
+Koffer uit de trein, {0} m {1} je.	Suitcase off the train, {0} m {1} you.
+KOFFIE	COFFEE
+Kolen scheppen	Shovelling coal
+Kolen {0}%   ·   Hitte {1}%	Coal {0}%   ·   Heat {1}%
+Koop · {0}	Buy · {0}
+Kopen	Buy
+Kopieer code	Copy code
+Koppel	Couple
+Korte oefenrit	Short training run
+Korte rit	Short run
+Kratten binnen, doorloopbaar	Space for crates inside, with a walkway through
+Kratten in de open bak	Space for crates in the open bed
+Kratvakken	Crate slots
+Laad de rode koffer in de wagon. Los die na aankomst in het groene bagagevak.	Load the red suitcase into the carriage. On arrival, unload it into the green luggage area.
+Laad drie kratten in de wagon. Los ze na aankomst in het gele vrachtvak.	Load three crates into the carriage. On arrival, unload them into the yellow freight area.
+Laadruimte	Capacity
+Langs de kloof	Along the canyon
+Laten staan	Leave behind
+Lees het dienstbord in de vertrekhal.	Read the service board in the departure hall.
+Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt.	Read the service board in the departure hall. It closes as soon as the train pulls away.
+Lege plek 	Empty slot\s
+Lobby verbinden met Relay…	Connecting the lobby to Relay…
+Loc	Locomotive
+Loc · 	Locomotive ·\s
+Loop de grote hal in en volg de borden PERRONS naar de rode trein.	Enter the main hall and follow the PLATFORMS signs to the red train.
+Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.	Go to the platform, practise loading luggage and working the train door, then drive a short distance. One successful action counts for the whole crew.
+Loop naar het vertrekperron.	Go to the departure platform.
+Lopen	Move
+Maak een online lobby of doe mee met de lobbycode van een vriend.	Host an online lobby or join a friend with their lobby code.
+Mastervolume	Master volume
+Max. wagons	Max wagons
+Max. {0} wagons · snelheid {1} / 5	Max {0} wagons · speed {1} / 5
+Meerdere opdrachten en incidenten onderweg.	Multiple objectives and incidents along the way.
+Menu {0} FPS · Spel {1} FPS	Menu {0} FPS · Game {1} FPS
+Met verboden vracht eindigt de rit.	Taking prohibited freight ends the run.
+Mijn treinen	My trains
+Mijn wagons	My wagons
+Mijnkarretje op het spoor	Mine cart on the tracks
+Modern rijtuig	Modern coach
+Moeilijkheid	Difficulty
+Motorluik	Engine hatch
+Muziek	Music
+Muziekvolume	Music volume
+Muzikant	Musician
+Na level {0}	After level {0}
+Naar het depot	Go to the depot
+Naar level 1	Go to level 1
+Naar level 2	Go to level 2
+Naar level 3	Go to level 3
+Naar level 4	Go to level 4
+Naar level 5	Go to level 5
+Naar level 6	Go to level 6
+Naar level 7	Go to level 7
+Naar level {0}	Go to level {0}
+Naar vertrek	Go to departure
+Neem de moersleutel mee naar de kapotte wissel.	Take the wrench to the broken switch.
+Neem de moersleutel mee. Stop vóór de wissel, tik de bout erin en zet de wissel rechtdoor.	Bring the wrench. Stop before the switch, drive in the bolt and set the switch straight ahead.
+Niet in deze build	Unavailable in this build
+Niet laten instappen	Do not let aboard
+Nog iets kapot bij aankomst	Faults still present on arrival
+Nog {0} kaartjes nodig	{0} more tickets needed
+Nu te koop in het depot	Now available in the depot
+Oefen de bediening zonder tijdslimiet.	Practise the controls with no time limit.
+Oefenen met de crew	Practise with your crew
+Omroep	PA
+Omroep: 	PA:\s
+Omvormer	Converter
+Online aanmelden mislukt. Controleer je internetverbinding.	Online sign-in failed. Check your internet connection.
+Online hosten	Host online
+Online lobby maken…	Creating online lobby…
+Online lobby zoeken…	Looking for the online lobby…
+Online sessie mislukt ({0}).	Online session failed ({0}).
+Online spelen is nog niet ingesteld voor deze build.	Online play is unavailable in this build.
+Online · {0} spelers	Online · {0} players
+Ontgrendelen	Unlock
+Ook vlak voor de tweede stenen brug ligt een kapotte rail. Stop ervoor en sla de gele bout vast met de moersleutel.	The track just before the second stone bridge is also broken. Stop and drive in the yellow bolt with the wrench.
+Ook vóór de tweede schraagbrug is een rail kapot. Stop, sla de gele bout vast en rijd dan pas verder.	The track before the second trestle bridge is also broken. Stop, drive in the yellow bolt, then continue.
+Op de tafel en in de kluisjes liggen extraatjes. Pak er een en hij gaat meteen op. Afzetten? Pech!	There are accessories on the table and in the lockers. Grab one to put it straight on. Taking it off? Tough luck!
+Op perron 1 oefenen we: koffers inladen, kaartjes knippen en de treindeur bedienen.	On platform 1 we'll practise loading luggage, punching tickets and working the train door.
+Op tijd in {0}	On time in {0}
+Opdrachten   {0}/{1}\nTijd over  {2}	Objectives   {0}/{1}\nTime left  {2}
+Opdrachten gehaald: {0}	Objectives completed: {0}
+Opdrachten voor deze rit: 	Objectives for this run:\s
+Open de perrondeur en sleep oma met je handen de wagon in. Breng haar na aankomst naar het eindperron.	Open the platform-side door and help Grandma into the carriage with your hands. Bring her onto the destination platform when you arrive.
+Open de wagondeur voor oma.	Open the coach door for Grandma.
+Open goederenwagon	Open freight wagon
+Ophalen	Pick up
+Ophalen · 	Pick up ·\s
+Opnieuw	Retry
+Opnieuw spelen	Play again
+OPSLAG	STORAGE
+Optrekken	Acceleration
+Oudere reiziger	Elderly traveller
+Over de hoogvlakte	Across the plateau
+Over de pas	Over the pass
+Over de viaducten en de bergkam, met een laatste klim naar Eaglecrest.	Cross the viaducts and the ridge, then climb to Eaglecrest.
+Over smalle richels naar de goudmijn, door zandstorm en twee kuddes.	Follow narrow ledges to the gold mine, through a sandstorm and past two herds.
+Overstekende bizons	Bison crossing
+Pak een kool en gooi hem in de open oven.	Grab a lump of coal and put it in the open firebox.
+Passagiers	Passengers
+Perron	Platform
+PERRONS	PLATFORMS
+PERSONEEL	STAFF
+Plek 	Slot\s
+Postkist	Mail crate
+Prijs	Price
+Proefkaartje	Practice ticket
+Regionale wagon	Regional coach
+Reiziger bevroren · houd vast om te ontdooien	Passenger frozen · hold to thaw
+Reizigers krijgen het koud	Passengers are getting cold
+Reizigers met kaartjes	Ticketed passengers
+Reizigers met kaartjes · wagon {0}	Ticketed passengers · wagon {0}
+Remslang	Brake hose
+Rennen	Sprint
+Repareer de wissel	Repair the switch
+Rollende boomstammen	Rolling logs
+Rotsboog	Rock arch
+Rotsen op het spoor	Rocks on the tracks
+Saldo	Balance
+Samen op reis	All aboard together
+SAMEN OP REIS	ALL ABOARD TOGETHER
+Schep kolen in de vuurkist.	Shovel coal into the firebox.
+Schuif de deur weer dicht.	Slide the door shut again.
+Schuif de wagondeuren dicht.	Slide the coach doors shut.
+Sla de gele bout bij de brug vast.	Drive in the yellow bolt by the bridge.
+Sneeuw op het spoor	Snow on the tracks
+Sneeuwgrens	Snow line
+Sneeuwlawines	Avalanches
+Sneeuwploeg	Snowplough
+Sneeuwploeg gekocht en gemonteerd	Snowplough bought and fitted
+Sneeuwploeg · {0} kaartjes	Snowplough · {0} tickets
+Snel en elektrisch, met brede schuifdeuren. Geen brandstof, maar vaker storingen onderweg.	Fast and electric, with wide sliding doors. No fuel to top up, but more faults along the way.
+Solo spelen kon niet worden gestart.	Could not start solo play.
+Spatie	Space
+Speelt via de host	Playing on the host's game
+Spelen	Play
+Speler	Player
+Speler {0}	Player {0}
+Speler {0} · verbonden	Player {0} · connected
+Springen	Jump
+Stap 	Step\s
+Start de training opnieuw.	Restart training.
+Start dienst	Start service
+Start oefenrit	Start training run
+Start samen	Start together
+STATIONSCHEF	STATIONMASTER
+Stel voor	Suggest
+Stenen boogbrug	Stone arch bridge
+Stoom · loc met kolenwagen	Steam · locomotive with tender
+Stoom · startloc	Steam · starter locomotive
+Stoomleiding	Steam pipe
+Stoomloc	Steam locomotive
+STOOTBLOK RECHTDOOR	BUFFER STOP AHEAD
+STOP - ONAF SPOOR	STOP - UNFINISHED TRACK
+Stop langs het perron van {0}.	Stop beside the platform at {0}.
+Stop met de ketelwagon onder de watertoren in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Neem minstens 40% water mee naar Fernwood.	Stop the tanker beneath the water tower in the beech avenue. Open the hatch, lower the pipe and open the valve. Deliver at least 40% water to Fernwood.
+Storing: spoor verderop	Fault: track damage ahead
+Storing: stoomleiding	Fault: steam pipe
+Storing: wissel verderop	Fault: damaged switch ahead
+Storing: {0} van de loc	Fault: locomotive {0}
+Storing: {0} van wagon {1}	Fault: {0} on wagon {1}
+Stroomafnemer	Pantograph
+Taal	Language
+Tank leeg: tank bij met de pompslang op het perron of een jerrycan (gele vuldop).	Tank empty: refuel at the yellow cap with the platform hose or a fuel can.
+Te koop na level {0}	Available after level {0}
+Terug	Back
+Terug naar levels	Back to levels
+Terug naar menu	Back to menu
+Terug op de trein	Get back on the train
+Tijd over: {0}	Time left: {0}
+Tik met de moersleutel op de gele bout van de wissel.	Strike the switch's yellow bolt with the wrench.
+Tik met de moersleutel op de gele bout.	Strike the yellow bolt with the wrench.
+Toerist	Tourist
+Topsnelheid	Top speed
+tot {0} bij veel tijd over	up to {0} for time saved
+Totaal	Total
+Training af	Training complete
+Trein	Train
+Trein 	Train\s
+Trein vol: de {0} trekt max. {1} wagons	Train full: the {0} can pull up to {1} wagons
+Treinen kopen	Buy trains
+Treingegevens	Train stats
+Treinstel	Train formation
+Tumbleweeds op het spoor	Tumbleweeds on the tracks
+Uit	Off
+UITGANG	EXIT
+Valt de energiecel uit, dan staat de trein stil tot iemand hem repareert.	If the power cell fails, the train stops until someone repairs it.
+Valt de stroomafnemer uit, dan staat de trein stil tot iemand hem repareert.	If the pantograph fails, the train stops until someone repairs it.
+Veewagen	Livestock wagon
+VERBINDEN	CONNECTING
+Verbinden met de host…	Connecting to the host…
+Verbinding maken…	Connecting…
+Verbinding met de host verbroken.	Disconnected from the host.
+Verboden vracht meegenomen	Prohibited freight on board
+Verboden vracht meenemen kost {0} seconden.	Taking prohibited freight costs {0} seconds.
+Verbonden	Connected
+Verbonden crew  ·  {0}	Crew connected  ·  {0}
+Verder	Continue
+Verder spelen	Resume
+Verlaat sessie	Leave session
+Vertrek	Departure
+Vervoer drie kratten	Deliver three crates
+Viaduct van 72 m	72 m viaduct
+Vloeistof	Liquids
+Voer de online lobbycode van de host in.	Enter the host's online lobby code.
+Voer lobbycode in	Enter lobby code
+Volgende	Next
+Volgende dienst	Next service
+Volgende doelen	Next goals
+Volledig	Full
+voor	ahead of
+Voor kaartjes · regionale wagon of dieselrijtuig met zijdeuren	For ticketed passengers · regional coach or diesel coach with side doors
+Voorgesteld	Suggested
+Voorstel	Suggestion
+Voortgang	Progress
+Vrij	Untimed
+Vrije plek	Open slot
+Vul de ketelwagon bij de watertoren in de beukenlaan.	Fill the tanker at the water tower in the beech avenue.
+Wacht op de server	Waiting for the server
+Wachten op de crew…	Waiting for the crew…
+Wachten op de host…	Waiting for the host…
+Wachten tot de host het volgende level kiest…	Waiting for the host to choose the next level…
+Wagons kopen	Buy wagons
+Wagons koppelen	Couple wagons
+Wissel kan kapot	A switch may break
+Wissel verderop staat verkeerd	Switch set incorrectly ahead
+Zakenreiziger	Business traveller
+Zandstorm	Sandstorm
+Zet de koffer in het groene vak op het perron.	Put the suitcase in the green area on the platform.
+Zet de kratten in het gele vak.	Put the crates in the yellow area.
+Zet de kratten in of op de trein.	Load the crates in or onto the train.
+Zet de rode koffer in de trein.	Put the red suitcase on the train.
+Zet de wissel met je hand naar het hoofdspoor. Pak de moersleutel als hij stuk is.	Set the switch to the main line by hand. Grab the wrench if it's broken.
+Zet de wissels goed	Set the switches
+Zichtafstand	View distance
+Zitplaatsen	Seats
+{0}   {1}/{2}\nTijd over  {3}	{0}   {1}/{2}\nTime left  {3}
+{0}  ·  Oefenrit zonder tijdslimiet	{0}  ·  Untimed training run
+{0} / {1} klaar	{0} / {1} ready
+{0} / {1} spelers verbonden	{0} / {1} players connected
+{0} dieren	{0} animals
+{0} gekoppeld op plek {1}	{0} coupled in slot {1}
+{0} kaartjes	{0} tickets
+{0} kratvakken	{0} crate slots
+{0} losgekoppeld	{0} uncoupled
+{0} ontgrendeld voor {1} kaartjes	{0} unlocked for {1} tickets
+{0} per opdracht	{0} per objective
+{0} per reiziger	{0} per passenger
+{0} per stuk	{0} each
+{0} staat in je depot	{0} is in your depot
+{0} stelt voor	{0} suggests
+{0} tank	{0} tank
+{0} zitplaatsen	{0} seats
+{0} · oefenrit	{0} · training run
+{0} · reizigers en vracht	{0} · passengers and freight
+{0} · vracht	{0} · freight
+{0} · {1} · crew van {2} · {3}	{0} · {1} · crew of {2} · {3}
+{0}\n\nTijdslimiet {1}. De klok start op het vertrekperron.	{0}\n\nTime limit {1}. The clock starts on the departure platform.
+{0}\n\nTijdslimiet {1}. De klok start zodra een teamgenoot het vertrekperron bereikt.	{0}\n\nTime limit {1}. The clock starts when a crew member reaches the departure platform.
+{0}× gekoppeld	{0}× coupled
+± 1,7 km	Approx. 1.7 km
+± 1,9 km	Approx. 1.9 km
+● Omroep aan: je crew hoort je	● PA on: your crew can hear you

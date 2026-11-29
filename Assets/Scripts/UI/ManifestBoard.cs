@@ -55,7 +55,7 @@ namespace ConductorChaos.UI
             root.SetActive(true);
             PassengerTicket.PresentFare(fareTickets[0], manifest.FirstFare, ref fareMarks[0]);
             PassengerTicket.PresentFare(fareTickets[1], manifest.SecondFare, ref fareMarks[1]);
-            collectTitle.text = "Ophalen · " + pickupStation;
+            collectTitle.text = GameLanguage.Text("Ophalen · ") + pickupStation;
             Picture(0, manifest.RequiredFreight, false, ServiceManifest.FreightNames[manifest.RequiredFreight]);
             Picture(1, manifest.ExcludedFreight, false, ServiceManifest.FreightNames[manifest.ExcludedFreight]);
             int traveller = manifest.ExcludedTraveller;     // de muzikant staat in het vrije vak rechtsonder
@@ -67,7 +67,7 @@ namespace ConductorChaos.UI
         private void Picture(int tile, int column, bool portrait, string caption)
         {
             pictures[tile].uvRect = new Rect(column * .25f, portrait ? .5f : 0f, .25f, .5f);
-            captions[tile].text = caption;
+            captions[tile].text = GameLanguage.Text(caption);
         }
 
         private static RectTransform Tile(Transform parent, int i, string header) => Tile(parent, i, header, out _);
@@ -77,7 +77,7 @@ namespace ConductorChaos.UI
             var tile = ChaosUI.Panel(parent, header, V(i * .254f, 0f), V(i * .254f + .238f, 1f), ChaosUI.Paper);
             title = Text(tile, header, 23, i >= 2 ? ChaosUI.TrainRedDark : ChaosUI.Ink,
                 V(0f, .75f), V(1f, .97f));
-            title.text = header;
+            GameLanguage.SetCaption(title, header);
             return tile;
         }
 

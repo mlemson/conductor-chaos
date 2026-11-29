@@ -122,29 +122,29 @@ namespace ConductorChaos.UI
             fuelPanel.gameObject.SetActive(showFuel);
             if (showFuel)
             {
-                fuelText.text = $"Brandstof {Mathf.CeilToInt(train.FuelFraction * 100f)}%";
-                stokingHint.text = "Pak een kool en gooi hem in de open oven.";
+                fuelText.text = GameLanguage.Format($"Brandstof {Mathf.CeilToInt(train.FuelFraction * 100f)}%");
+                stokingHint.text = GameLanguage.Text("Pak een kool en gooi hem in de open oven.");
             }
             if (!network || !network.IsListening)
             {
                 networkText.text = "Offline";
-                playerText.text = "Geen actieve sessie";
+                playerText.text = GameLanguage.Text("Geen actieve sessie");
             }
             else if (network.IsServer)
             {
                 networkText.text = !network.IsHost ? "Server" :
                     network.TryGetComponent<PlaygroundHost>(out var host) && !string.IsNullOrEmpty(host.JoinCode) ? "Online host" : "Solo";
-                playerText.text = network.ConnectedClientsIds.Count + " verbonden";
+                playerText.text = network.ConnectedClientsIds.Count + GameLanguage.Text(" verbonden");
             }
             else if (network.IsConnectedClient)
             {
-                networkText.text = "Verbonden";
-                playerText.text = "Speelt via de host";
+                networkText.text = GameLanguage.Text("Verbonden");
+                playerText.text = GameLanguage.Text("Speelt via de host");
             }
             else
             {
-                networkText.text = "Verbinding maken…";
-                playerText.text = "Wacht op de server";
+                networkText.text = GameLanguage.Text("Verbinding maken…");
+                playerText.text = GameLanguage.Text("Wacht op de server");
             }
         }
     }

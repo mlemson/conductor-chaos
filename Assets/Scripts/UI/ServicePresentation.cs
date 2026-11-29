@@ -50,7 +50,7 @@ namespace ConductorChaos.UI
             detail.resizeTextForBestFit = true;          // lange briefing (level 2) krimpt mee in plaats van af te kappen
             detail.resizeTextMinSize = 14;
             detail.resizeTextMaxSize = 23;
-            advance = ChaosUI.Action(card, "Verder", "Verder", V(.05f, .055f), V(.59f, .195f),
+            advance = ChaosUI.Action(card, GameLanguage.Text("Verder"), GameLanguage.Text("Verder"), V(.05f, .055f), V(.59f, .195f),
                 ChaosUI.Gold, ChaosUI.Ink, () => ServiceRun.Active?.Continue(), 25, iconKey: "play");
             actionText = advance.GetComponentInChildren<Text>();
             leave = ChaosUI.Action(card, "Verlaten", "Terug naar menu", V(.62f, .055f), V(.95f, .195f),
@@ -166,33 +166,33 @@ namespace ConductorChaos.UI
             bool intro = !loading && run.Introduction;
             modalBadge.color = loading || briefing ? ChaosUI.Paper : won ? ChaosUI.Green : ChaosUI.TrainRed;
             kicker.color = !loading && !briefing && !won ? ChaosUI.Paper : ChaosUI.Ink;
-            kicker.text = loading ? "SAMEN OP REIS" : briefing ? "BRIEFING  /  " + (intro ? "HOOFDSTATION" : run.LevelLabel) :
-                won ? "DIENST GESLAAGD" : "DIENST AFGEBROKEN";
-            heading.text = loading ? "Even geduld…" : briefing && intro ? "Je eerste werkdag" :
-                briefing ? (run.CombinesObjectives ? DepotCatalog.LevelForScene(run.gameObject.scene.name)?.Name ?? "Dienst" : run.Objective?.Title ?? "Eerste dienst") :
-                won ? "Goed gewerkt, conducteurs!" :
-                run.OffTrack ? "De trein is ontspoord" : run.LostForForbiddenFreight ? "Verboden vracht meegenomen" : "De tijd is om";
-            route.text = loading ? "De crew laadt dezelfde scène." : intro ? $"{run.Departure.StationName}  ·  Oefenrit zonder tijdslimiet" :
+            kicker.text = loading ? GameLanguage.Text("SAMEN OP REIS") : briefing ? "BRIEFING  /  " + (intro ? GameLanguage.Text("HOOFDSTATION") : run.LevelLabel) :
+                won ? GameLanguage.Text("DIENST GESLAAGD") : GameLanguage.Text("DIENST AFGEBROKEN");
+            heading.text = loading ? GameLanguage.Text("Even geduld…") : briefing && intro ? GameLanguage.Text("Je eerste werkdag") :
+                briefing ? (run.CombinesObjectives ? DepotCatalog.LevelForScene(run.gameObject.scene.name)?.Name ?? GameLanguage.Text("Dienst") : run.Objective?.Title ?? GameLanguage.Text("Eerste dienst")) :
+                won ? GameLanguage.Text("Goed gewerkt, conducteurs!") :
+                run.OffTrack ? GameLanguage.Text("De trein is ontspoord") : run.LostForForbiddenFreight ? GameLanguage.Text("Verboden vracht meegenomen") : GameLanguage.Text("De tijd is om");
+            route.text = loading ? GameLanguage.Text("De crew laadt dezelfde scène.") : intro ? GameLanguage.Format($"{run.Departure.StationName}  ·  Oefenrit zonder tijdslimiet") :
                 $"{run.Departure.StationName}   →   {run.Arrival.StationName}";
-            detail.text = loading ? $"Verbonden crew  ·  {host.PlayerCount}" : briefing
-                ? intro ? "Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew."
+            detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") : briefing
+                ? intro ? GameLanguage.Text("Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.")
                     : run.CombinesObjectives
-                        ? $"{CombinedBriefing(run)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start op het vertrekperron."
-                        : $"{(run.Objective is ServiceTickets ? TicketInstructions : run.Objective?.Instructions)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start zodra een teamgenoot het vertrekperron bereikt."
-                : intro ? won ? "De training is afgerond. Jullie eerste dienst kan beginnen." : "Start de training opnieuw."
+                        ? GameLanguage.Format($"{CombinedBriefing(run)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start op het vertrekperron.")
+                        : GameLanguage.Format($"{(run.Objective is ServiceTickets ? TicketInstructions : run.Objective?.Instructions)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start zodra een teamgenoot het vertrekperron bereikt.")
+                : intro ? won ? GameLanguage.Text("De training is afgerond. Jullie eerste dienst kan beginnen.") : GameLanguage.Text("Start de training opnieuw.")
                 : run.CombinesObjectives
-                    ? $"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}"
-                    : $"{run.Objective?.Title}   {run.Progress}/{run.Objective?.Target}\nTijd over  {FormatTime(run.TimeLeft)}";
+                    ? GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}")
+                    : GameLanguage.Format($"{run.Objective?.Title}   {run.Progress}/{run.Objective?.Target}\nTijd over  {FormatTime(run.TimeLeft)}");
             advance.gameObject.SetActive(!loading && host.IsHost);
             advance.interactable = !loading && run.CanContinue;
             string next = won ? ServiceRun.NextScene(run.gameObject.scene.name) : null;
             bool hasNext = next != null && Application.CanStreamedLevelBeLoaded(next);
-            actionText.text = briefing ? (intro ? "Begin training" : "Begin dienst") :
-                hasNext ? (next == ServiceRun.FirstLevelScene ? "Naar level 1" : next == ServiceRun.SecondLevelScene ? "Naar level 2" :
-                    next == ServiceRun.ThirdLevelScene ? "Naar level 3" : next == ServiceRun.FourthLevelScene ? "Naar level 4" : next == ServiceRun.FifthLevelScene ? "Naar level 5" :
-                    next == ServiceRun.SixthLevelScene ? "Naar level 6" : next == ServiceRun.SeventhLevelScene ? "Naar level 7" : "Volgende dienst") :
-                "Opnieuw spelen";
-            waitText.text = loading ? "Wachten op de crew…" : "Wachten op de host…";
+            actionText.text = briefing ? (intro ? GameLanguage.Text("Begin training") : GameLanguage.Text("Begin dienst")) :
+                hasNext ? (next == ServiceRun.FirstLevelScene ? GameLanguage.Text("Naar level 1") : next == ServiceRun.SecondLevelScene ? GameLanguage.Text("Naar level 2") :
+                    next == ServiceRun.ThirdLevelScene ? GameLanguage.Text("Naar level 3") : next == ServiceRun.FourthLevelScene ? GameLanguage.Text("Naar level 4") : next == ServiceRun.FifthLevelScene ? GameLanguage.Text("Naar level 5") :
+                    next == ServiceRun.SixthLevelScene ? GameLanguage.Text("Naar level 6") : next == ServiceRun.SeventhLevelScene ? GameLanguage.Text("Naar level 7") : GameLanguage.Text("Volgende dienst")) :
+                GameLanguage.Text("Opnieuw spelen");
+            waitText.text = loading ? GameLanguage.Text("Wachten op de crew…") : GameLanguage.Text("Wachten op de host…");
             waitText.gameObject.SetActive(!advance.gameObject.activeSelf);
             leave.gameObject.SetActive(true);
         }
@@ -210,24 +210,24 @@ namespace ConductorChaos.UI
             engineMeters.transform.parent.gameObject.SetActive(showEngine);
             if (showEngine)
                 engineMeters.text = run.Train.HasDieselTank ? $"Diesel {Mathf.RoundToInt(run.Train.FuelFraction * 100f)}%"
-                    : $"Kolen {Mathf.RoundToInt(run.Train.FuelFraction * 100f)}%   ·   Hitte {Mathf.RoundToInt(run.Train.HeatFraction * 100f)}%";
+                    : GameLanguage.Format($"Kolen {Mathf.RoundToInt(run.Train.FuelFraction * 100f)}%   ·   Hitte {Mathf.RoundToInt(run.Train.HeatFraction * 100f)}%");
             rows.Clear();
             if (run.Introduction)
             {
                 string lesson = run.CurrentLesson switch
                 {
-                    ServiceRun.Lesson.Walk => "Loop de grote hal in en volg de borden PERRONS naar de rode trein.",
-                    ServiceRun.Lesson.Carry => "Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak.",
-                    ServiceRun.Lesson.Ticket => "Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere.",
-                    ServiceRun.Lesson.OpenDoor => "Grijp de handgreep en schuif de deur open.",
-                    ServiceRun.Lesson.CloseDoor => "Schuif de deur weer dicht.",
-                    ServiceRun.Lesson.Power => "Druk in de cabine op de startknop.",
-                    ServiceRun.Lesson.Bell => "Druk de gele belknop op het perron omlaag.",
-                    ServiceRun.Lesson.Drive when !run.DoorsClosed => "De deur staat nog open. Schuif hem dicht.",
-                    ServiceRun.Lesson.Drive when !run.PowerOn => "Druk in de cabine op de startknop.",
-                    _ => $"Houd de rijhendel vast en rijd een stukje. ({run.Progress}/5 m)"
+                    ServiceRun.Lesson.Walk => GameLanguage.Text("Loop de grote hal in en volg de borden PERRONS naar de rode trein."),
+                    ServiceRun.Lesson.Carry => GameLanguage.Text("Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak."),
+                    ServiceRun.Lesson.Ticket => GameLanguage.Text("Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere."),
+                    ServiceRun.Lesson.OpenDoor => GameLanguage.Text("Grijp de handgreep en schuif de deur open."),
+                    ServiceRun.Lesson.CloseDoor => GameLanguage.Text("Schuif de deur weer dicht."),
+                    ServiceRun.Lesson.Power => GameLanguage.Text("Druk in de cabine op de startknop."),
+                    ServiceRun.Lesson.Bell => GameLanguage.Text("Druk de gele belknop op het perron omlaag."),
+                    ServiceRun.Lesson.Drive when !run.DoorsClosed => GameLanguage.Text("De deur staat nog open. Schuif hem dicht."),
+                    ServiceRun.Lesson.Drive when !run.PowerOn => GameLanguage.Text("Druk in de cabine op de startknop."),
+                    _ => GameLanguage.Format($"Houd de rijhendel vast en rijd een stukje. ({run.Progress}/5 m)")
                 };
-                objectiveCard.Show("Training " + ((int)run.CurrentLesson + 1), "route", "Vrij", false, lesson, rows);
+                objectiveCard.Show("Training " + ((int)run.CurrentLesson + 1), "route", GameLanguage.Text("Vrij"), false, lesson, rows);
                 if (warningPanel.activeSelf) warningPanel.SetActive(false);
                 return;
             }
@@ -242,7 +242,7 @@ namespace ConductorChaos.UI
             string icon = run.Objective ? run.Objective.Icon : "route";
             if (!ChaosUISpriteCatalog.Find(icon)) icon = "route";
             string step = run.CombinesObjectives ? CombinedStep(run) : NextServiceStep(run);
-            objectiveCard.Show(run.LevelLabel, icon, run.TimerRunning ? FormatTime(run.TimeLeft) : "Klaar?",
+            objectiveCard.Show(run.LevelLabel, icon, run.TimerRunning ? FormatTime(run.TimeLeft) : GameLanguage.Text("Klaar?"),
                 run.TimerRunning && run.TimeLeft <= 30, step, rows);
         }
 
@@ -251,8 +251,8 @@ namespace ConductorChaos.UI
             var stop = run.NearbyStop();
             if (!stop) return null;
             return run.Train.ServiceCoachVisible
-                ? $"{stop.name} · reizigers en vracht"
-                : $"{stop.name} · vracht";
+                ? GameLanguage.Format($"{stop.name} · reizigers en vracht")
+                : GameLanguage.Format($"{stop.name} · vracht");
         }
 
         // Winter (#243): dezelfde melding voor oma en de overige reizigers.
@@ -272,83 +272,83 @@ namespace ConductorChaos.UI
             foreach (var passenger in passengers)
             {
                 if (!passenger || !passenger.IsSpawned) continue;
-                if (passenger.IsFrozen) return "Reiziger bevroren · houd vast om te ontdooien";
+                if (passenger.IsFrozen) return GameLanguage.Text("Reiziger bevroren · houd vast om te ontdooien");
                 chilly |= passenger.Cold >= .7f;
             }
-            return chilly ? "Reizigers krijgen het koud" : null;
+            return chilly ? GameLanguage.Text("Reizigers krijgen het koud") : null;
         }
 
         private static string SuitcaseWarning(ServiceRun run)
         {
-            if (run.SuitcaseStatus == 2) return "De koffer viel onder het spoor en ligt weer in de trein.";
+            if (run.SuitcaseStatus == 2) return GameLanguage.Text("De koffer viel onder het spoor en ligt weer in de trein.");
             if (run.SuitcaseStatus != 1) return null;
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
                 if (player && player.IsOwner)
                 {
                     Vector3 direction = run.SuitcasePosition - player.transform.position;
-                    string heading = Vector3.Dot(direction, player.transform.forward) < 0f ? "achter" : "voor";
-                    return $"Koffer uit de trein, {Mathf.RoundToInt(direction.magnitude)} m {heading} je.";
+                    string heading = Vector3.Dot(direction, player.transform.forward) < 0f ? GameLanguage.Text("achter") : GameLanguage.Text("voor");
+                    return GameLanguage.Format($"Koffer uit de trein, {Mathf.RoundToInt(direction.magnitude)} m {heading} je.");
                 }
-            return "Koffer uit de trein gevallen.";
+            return GameLanguage.Text("Koffer uit de trein gevallen.");
         }
 
         // Korte stappen: wat nu fysiek moet gebeuren. Geen toetsen, alleen handen.
         private static string Count(int done, int target) => target > 1 ? $" ({Mathf.Max(0, done)}/{target})" : "";
 
-        private static string BoardEscort(ServiceRun run) => !run.HasPassengerCoach ? "Help oma met je handen de trein in."
-            : run.EscortDoorOpen ? "Help oma met je handen de wagon in." : "Open de wagondeur voor oma.";
+        private static string BoardEscort(ServiceRun run) => !run.HasPassengerCoach ? GameLanguage.Text("Help oma met je handen de trein in.")
+            : run.EscortDoorOpen ? GameLanguage.Text("Help oma met je handen de wagon in.") : GameLanguage.Text("Open de wagondeur voor oma.");
 
         private static string AlightEscort(ServiceRun run) => run.HasPassengerCoach && !run.EscortDoorOpen
-            ? "Open de wagondeur voor oma." : "Help oma naar het perron.";
+            ? GameLanguage.Text("Open de wagondeur voor oma.") : GameLanguage.Text("Help oma naar het perron.");
 
         private static string LoadCargo(ServiceObjective objective, int aboard) => objective.Target == 1
-            ? "Zet de rode koffer in de trein." : "Zet de kratten in of op de trein." + Count(aboard, objective.Target);
+            ? GameLanguage.Text("Zet de rode koffer in de trein.") : GameLanguage.Text("Zet de kratten in of op de trein.") + Count(aboard, objective.Target);
 
         private static string UnloadCargo(ServiceObjective objective, int done) => objective.Target == 1
-            ? "Zet de koffer in het groene vak op het perron." : "Zet de kratten in het gele vak." + Count(done, objective.Target);
+            ? GameLanguage.Text("Zet de koffer in het groene vak op het perron.") : GameLanguage.Text("Zet de kratten in het gele vak.") + Count(done, objective.Target);
 
         private static string NextServiceStep(ServiceRun run)
         {
             var objective = run.Objective;
             if (run.Phase == ServiceRun.RunPhase.Departure)
             {
-                if (!run.TimerRunning) return "Loop naar het vertrekperron.";
+                if (!run.TimerRunning) return GameLanguage.Text("Loop naar het vertrekperron.");
                 if (objective is ServiceTickets && run.Progress < objective.Target)
-                    return "Knip de kaartjes." + Count(run.Progress, objective.Target);
+                    return GameLanguage.Text("Knip de kaartjes.") + Count(run.Progress, objective.Target);
                 if (objective is ServiceTickets tickets && run.AboardOf(tickets) < tickets.BoardingTarget)
-                    return "Houd de deur open voor de reizigers." + Count(run.AboardOf(tickets), tickets.BoardingTarget);
+                    return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(tickets), tickets.BoardingTarget);
                 if (objective is ServiceCargo && run.CargoLoaded < objective.Target) return LoadCargo(objective, run.CargoLoaded);
                 if (objective is ServiceEscort && run.Progress == 0) return BoardEscort(run);
-                if (!run.BellRung) return "Druk op de vertrekbel.";
+                if (!run.BellRung) return GameLanguage.Text("Druk op de vertrekbel.");
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
             {
                 if (objective is ServiceCargo && run.Progress < objective.Target)
-                    return run.CargoTravelled < objective.Target ? "Er reisde nog vracht niet mee. Laad in en rijd een stukje."
+                    return run.CargoTravelled < objective.Target ? GameLanguage.Text("Er reisde nog vracht niet mee. Laad in en rijd een stukje.")
                         : UnloadCargo(objective, run.Progress);
                 if (objective is ServiceEscort && run.Progress < objective.Target) return AlightEscort(run);
             }
             if (objective is ServiceRepair repair && run.Progress < objective.Target && !repair.IsBroken)
-                return "Duw de wisselhendel naar rechtdoor.";
-            if (!run.DoorsClosed) return "Schuif de wagondeuren dicht.";
-            if (!run.PowerOn) return "Druk op de startknop in de cabine.";
-            if (run.NeedsCoal) return "Schep kolen in de vuurkist.";
-            if (run.NeedsDiesel) return "Tank leeg: tank bij met de pompslang op het perron of een jerrycan (gele vuldop).";
+                return GameLanguage.Text("Duw de wisselhendel naar rechtdoor.");
+            if (!run.DoorsClosed) return GameLanguage.Text("Schuif de wagondeuren dicht.");
+            if (!run.PowerOn) return GameLanguage.Text("Druk op de startknop in de cabine.");
+            if (run.NeedsCoal) return GameLanguage.Text("Schep kolen in de vuurkist.");
+            if (run.NeedsDiesel) return GameLanguage.Text("Tank leeg: tank bij met de pompslang op het perron of een jerrycan (gele vuldop).");
             if (objective is ServiceRepair broken && run.Progress < objective.Target)
-                return run.Phase == ServiceRun.RunPhase.Departure ? "Neem de moersleutel mee naar de kapotte wissel."
-                    : "Tik met de moersleutel op de gele bout." + Count(broken.Hits, broken.RequiredHits);
-            return $"Stop langs het perron van {run.Arrival.StationName}.";
+                return run.Phase == ServiceRun.RunPhase.Departure ? GameLanguage.Text("Neem de moersleutel mee naar de kapotte wissel.")
+                    : GameLanguage.Text("Tik met de moersleutel op de gele bout.") + Count(broken.Hits, broken.RequiredHits);
+            return GameLanguage.Format($"Stop langs het perron van {run.Arrival.StationName}.");
         }
 
         // ---------------------------------------------------------------- level 2+: alle opdrachten tegelijk
-        private static string TicketInstructions => $"Knip de crème kaartjes met de donkerblauwe strook. " +
-            $"Een verkeerd kaartje knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. Open de perrondeur voor de reizigers.";
+        private static string TicketInstructions => GameLanguage.Text("Knip de crème kaartjes met de donkerblauwe strook. ") +
+            GameLanguage.Format($"Een verkeerd kaartje knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. Open de perrondeur voor de reizigers.");
 
         private static string CombinedBriefing(ServiceRun run)
         {
             var text = new System.Text.StringBuilder();
-            if (run.HasStops) text.AppendLine("Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt.");
-            text.Append("Opdrachten voor deze rit: ");
+            if (run.HasStops) text.AppendLine(GameLanguage.Text("Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt."));
+            text.Append(GameLanguage.Text("Opdrachten voor deze rit: "));
             bool first = true, checksTickets = false;
             foreach (var objective in run.ActiveObjectives)
             {
@@ -360,23 +360,23 @@ namespace ConductorChaos.UI
             bool switches = false;
             foreach (var objective in run.ActiveObjectives) switches |= objective is ServiceSwitchRoute;
             var trainKind = DepotLoadout.ForScene(run.gameObject.scene.name).Train;
-            string fuel = trainKind == TrainKind.Steam ? ", kolen die opraken" : trainKind == TrainKind.Diesel ? ", een lege dieseltank" : "";
+            string fuel = trainKind == TrainKind.Steam ? GameLanguage.Text(", kolen die opraken") : trainKind == TrainKind.Diesel ? GameLanguage.Text(", een lege dieseltank") : "";
             text.Append(switches
-                ? $".\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten."
-                : $".\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten.");
+                ? GameLanguage.Format($".\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten.")
+                : GameLanguage.Format($".\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten."));
             text.Append(run.gameObject.scene.name switch
             {
-                ServiceRun.SecondLevelScene => "\nLet op de gele waarschuwingsborden voor steenslag en spoorschade.",
-                ServiceRun.ThirdLevelScene => "\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug.",
-                ServiceRun.FourthLevelScene => "\nPak de sneeuwschuiver op het vertrekperron. Kijk omlaag en duw de sneeuw met het blad opzij. Met de gekochte sneeuwploeg kun je stapvoets door de sneeuw rijden. Pak een bevroren reiziger vast en houd die vast tot het ijs verdwijnt.",
-                ServiceRun.FifthLevelScene => "\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot.",
-                ServiceRun.SixthLevelScene => "\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je.",
-                ServiceRun.SeventhLevelScene => "\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden.",
+                ServiceRun.SecondLevelScene => GameLanguage.Text("\nLet op de gele waarschuwingsborden voor steenslag en spoorschade."),
+                ServiceRun.ThirdLevelScene => GameLanguage.Text("\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug."),
+                ServiceRun.FourthLevelScene => GameLanguage.Text("\nPak de sneeuwschuiver op het vertrekperron. Kijk omlaag en duw de sneeuw met het blad opzij. Met de gekochte sneeuwploeg kun je stapvoets door de sneeuw rijden. Pak een bevroren reiziger vast en houd die vast tot het ijs verdwijnt."),
+                ServiceRun.FifthLevelScene => GameLanguage.Text("\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot."),
+                ServiceRun.SixthLevelScene => GameLanguage.Text("\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je."),
+                ServiceRun.SeventhLevelScene => GameLanguage.Text("\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden."),
                 _ => string.Empty
             });
             if (run.HasStops)
-                text.Append($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. " + (run.ForbiddenFreightEndsRun
-                    ? "Met verboden vracht eindigt de rit." : $"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden."));
+                text.Append(GameLanguage.Format($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. ") + (run.ForbiddenFreightEndsRun
+                    ? GameLanguage.Text("Met verboden vracht eindigt de rit.") : GameLanguage.Format($"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden.")));
             else if (checksTickets)
                 text.AppendLine().Append(TicketInstructions);
             return text.ToString();
@@ -390,20 +390,20 @@ namespace ConductorChaos.UI
             var objectives = run.ActiveObjectives;
             if (run.Phase == ServiceRun.RunPhase.Departure)
             {
-                if (!run.TimerRunning) return run.HasStops ? "Lees het dienstbord in de vertrekhal." : "Loop naar het vertrekperron.";
+                if (!run.TimerRunning) return run.HasStops ? GameLanguage.Text("Lees het dienstbord in de vertrekhal.") : GameLanguage.Text("Loop naar het vertrekperron.");
                 foreach (var objective in objectives)
                 {
                     if (objective is ServiceTickets tickets)
                     {
-                        if (!Done(run, objective)) return "Knip de kaartjes." + Count(run.ProgressOf(objective), objective.Target);
+                        if (!Done(run, objective)) return GameLanguage.Text("Knip de kaartjes.") + Count(run.ProgressOf(objective), objective.Target);
                         if (run.AboardOf(objective) < tickets.BoardingTarget)
-                            return "Houd de deur open voor de reizigers." + Count(run.AboardOf(objective), tickets.BoardingTarget);
+                            return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(objective), tickets.BoardingTarget);
                     }
                     if (objective is ServiceCargo && run.AboardOf(objective) < objective.Target)
                         return LoadCargo(objective, run.AboardOf(objective));
                     if (objective is ServiceEscort && run.ProgressOf(objective) == 0) return BoardEscort(run);
                 }
-                if (!run.BellRung) return "Alles aan boord? Druk op de vertrekbel.";
+                if (!run.BellRung) return GameLanguage.Text("Alles aan boord? Druk op de vertrekbel.");
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
                 foreach (var objective in objectives)
@@ -412,25 +412,25 @@ namespace ConductorChaos.UI
                     if (objective is ServiceEscort && !Done(run, objective)) return AlightEscort(run);
                 }
             if (run.HasStops && run.Phase == ServiceRun.RunPhase.Arrival && run.Progress >= run.TotalTarget)
-                return "Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.";
-            if (!run.DoorsClosed) return "Schuif de wagondeuren dicht.";
-            if (!run.PowerOn) return "Druk op de startknop in de cabine.";
-            if (run.NeedsCoal) return "Het vuur is uit: schep kolen in de vuurkist.";
-            if (run.NeedsDiesel) return "De diesel is op: giet een jerrycan leeg boven de gele vuldop.";
-            if (run.LowDiesel) return "Diesel bijna op: giet een jerrycan leeg boven de gele vuldop.";
+                return GameLanguage.Text("Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.");
+            if (!run.DoorsClosed) return GameLanguage.Text("Schuif de wagondeuren dicht.");
+            if (!run.PowerOn) return GameLanguage.Text("Druk op de startknop in de cabine.");
+            if (run.NeedsCoal) return GameLanguage.Text("Het vuur is uit: schep kolen in de vuurkist.");
+            if (run.NeedsDiesel) return GameLanguage.Text("De diesel is op: giet een jerrycan leeg boven de gele vuldop.");
+            if (run.LowDiesel) return GameLanguage.Text("Diesel bijna op: giet een jerrycan leeg boven de gele vuldop.");
             foreach (var objective in objectives)
             {
                 if (objective is ServiceRepair repair && !Done(run, objective))
-                    return repair.IsBroken ? "Tik met de moersleutel op de gele bout van de wissel." + Count(repair.Hits, repair.RequiredHits)
-                        : "Duw de wisselhendel naar rechtdoor.";
+                    return repair.IsBroken ? GameLanguage.Text("Tik met de moersleutel op de gele bout van de wissel.") + Count(repair.Hits, repair.RequiredHits)
+                        : GameLanguage.Text("Duw de wisselhendel naar rechtdoor.");
                 if (objective is ServiceTrackRepair rail && !Done(run, objective) && rail.IsBroken)
-                    return "Sla de gele bout bij de brug vast." + Count(rail.Hits, rail.RequiredHits);
+                    return GameLanguage.Text("Sla de gele bout bij de brug vast.") + Count(rail.Hits, rail.RequiredHits);
                 if (objective is ServiceWaterDelivery && run.WaterPercent < 40)
-                    return "Vul de ketelwagon bij de watertoren in de beukenlaan.";
+                    return GameLanguage.Text("Vul de ketelwagon bij de watertoren in de beukenlaan.");
                 if (objective is ServiceSwitchRoute && !Done(run, objective))
-                    return "Duw de wisselhendel om." + Count(run.ProgressOf(objective), objective.Target);
+                    return GameLanguage.Text("Duw de wisselhendel om.") + Count(run.ProgressOf(objective), objective.Target);
             }
-            return $"Stop langs het perron van {run.Arrival.StationName}.";
+            return GameLanguage.Format($"Stop langs het perron van {run.Arrival.StationName}.");
         }
 
         private static string FormatTime(int seconds) => $"{seconds / 60}:{seconds % 60:00}";

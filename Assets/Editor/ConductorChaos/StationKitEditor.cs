@@ -187,6 +187,8 @@ namespace ConductorChaos.EditorTools
                         AddSwingDoor(t);
                     YardPrefabs.AfterColliders(go, name);           // hendels, water/olie, slang (#237)
                     if (signFont) StationSignTools.Attach(go, name, signFont);      // Sign_*: aanpasbare naam (#209)
+                    if (name.StartsWith("Service_ZoneMark_", System.StringComparison.Ordinal))
+                        go.AddComponent<BakedLanguageSign>().Configure(name);
                     go.name = name;
                     PrefabUtility.SaveAsPrefabAsset(go, $"{outDir}/{name}.prefab");
                     made++;

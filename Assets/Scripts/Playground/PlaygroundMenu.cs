@@ -22,7 +22,7 @@ namespace ConductorChaos.Playground
         private static PlaygroundMenu instance;
         private Screen screen;
         private Canvas canvas;
-        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel;
+        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, languagePanel;
         private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
         private bool frameRateLimited;
@@ -74,6 +74,7 @@ namespace ConductorChaos.Playground
             depot.OnBack = () => SetScreen(Screen.Main);
             depot.OnStart = StartRoute;
             service.OpenDepot = level => depot.ShowDepot(level, true);
+            GameLanguage.Changed += RefreshLanguage;
             SetScreen(Screen.Main);
         }
 
@@ -90,11 +91,11 @@ namespace ConductorChaos.Playground
             root = stage;
 
             mainPanel = ChaosUI.MenuPanel(root, "Main menu", V(.04f, .105f), V(.31f, .745f));
-            playButton = MenuAction("Play", "Spelen", .73f, .91f, ChaosUI.Gold, "play", ChooseLocalRoute, 34);
-            hostButton = MenuAction("Host", "Online hosten", .565f, .70f, ChaosUI.Paper, "player-group", () => networkHost?.HostLobby(), 27);
-            joinButton = MenuAction("Join", "Deelnemen", .40f, .535f, ChaosUI.Paper, "key", JoinLobby, 27);
-            MenuAction("Settings", "Instellingen", .235f, .37f, ChaosUI.Paper, "options", ShowSettings, 27);
-            MenuAction("Quit", "Afsluiten", .07f, .205f, ChaosUI.TrainRed, "quit", Application.Quit, 27);
+            playButton = MenuAction("Play", GameLanguage.Text("Spelen"), .73f, .91f, ChaosUI.Gold, "play", ChooseLocalRoute, 34);
+            hostButton = MenuAction("Host", GameLanguage.Text("Online hosten"), .565f, .70f, ChaosUI.Paper, "player-group", () => networkHost?.HostLobby(), 27);
+            joinButton = MenuAction("Join", GameLanguage.Text("Deelnemen"), .40f, .535f, ChaosUI.Paper, "key", JoinLobby, 27);
+            MenuAction("Settings", GameLanguage.Text("Instellingen"), .235f, .37f, ChaosUI.Paper, "options", ShowSettings, 27);
+            MenuAction("Quit", GameLanguage.Text("Afsluiten"), .07f, .205f, ChaosUI.TrainRed, "quit", Application.Quit, 27);
             logoPanel = ChaosUI.MenuLogo(root, V(.055f, .709f), V(.295f, .98f));
 
             BuildLobby(root);
@@ -102,57 +103,94 @@ namespace ConductorChaos.Playground
 
             settingsPanel = ChaosUI.MenuPanel(root, "Settings", V(.36f, .04f), V(.96f, .96f));
             // Kop en twee secties met rijen (label · bediening · waarde). Geen nep-tabbladen meer voor besturing/toegankelijkheid.
-            ChaosUI.Label(settingsPanel, "Heading", "Instellingen", 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
-            SettingsSection("Geluid", "audio", .83f);
-            volumeText = SettingsSlider("Mastervolume", .763f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
+            ChaosUI.Label(settingsPanel, "Heading", GameLanguage.Text("Instellingen"), 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
+            SettingsSection(GameLanguage.Text("Geluid"), "audio", .83f);
+            volumeText = SettingsSlider(GameLanguage.Text("Mastervolume"), .763f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
             float musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ServiceMusic.MusicVolumeKey, ServiceMusic.DefaultMusicVolume));
-            musicVolumeText = SettingsSlider("Muziekvolume", .696f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
-            ChaosUI.Switch(SettingsRow("Muziek", .629f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
-            ChaosUI.Switch(SettingsRow("Alle geluid", .562f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
-            SettingsSection("Beeld", "lantern", .479f);
-            ChaosUI.Switch(SettingsRow("Camerabeweging", .412f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
+            musicVolumeText = SettingsSlider(GameLanguage.Text("Muziekvolume"), .696f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
+            ChaosUI.Switch(SettingsRow(GameLanguage.Text("Muziek"), .629f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
+            ChaosUI.Switch(SettingsRow(GameLanguage.Text("Alle geluid"), .562f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
+            SettingsSection(GameLanguage.Text("Beeld"), "lantern", .479f);
+            ChaosUI.Switch(SettingsRow(GameLanguage.Text("Camerabeweging"), .412f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
                 PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
             int viewDistance = AtmosphericPerspective.ViewDistance;
-            viewDistanceText = SettingsSlider("Zichtafstand", .345f,
+            viewDistanceText = SettingsSlider(GameLanguage.Text("Zichtafstand"), .345f,
                 Mathf.InverseLerp(AtmosphericPerspective.MinimumViewDistance, AtmosphericPerspective.MaximumViewDistance, viewDistance),
                 SetViewDistance, $"{viewDistance} m");
             int detailDistance = DistanceDetail.Distance;
-            detailDistanceText = SettingsSlider("Detailafstand", .278f,
+            detailDistanceText = SettingsSlider(GameLanguage.Text("Detailafstand"), .278f,
                 Mathf.InverseLerp(DistanceDetail.MinimumDistance, DistanceDetail.FullDetail, detailDistance),
                 SetDetailDistance, DetailDistanceLabel(detailDistance));
-            ChaosUI.Switch(SettingsRow("Atmosferische mist", .211f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
+            ChaosUI.Switch(SettingsRow(GameLanguage.Text("Atmosferische mist"), .211f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
                 AtmosphericPerspective.Enabled, AtmosphericPerspective.SetEnabled);
-            var frameRateRow = SettingsRow("FPS-limiet", .144f);
+            var frameRateRow = SettingsRow(GameLanguage.Text("FPS-limiet"), .144f);
             ChaosUI.Switch(frameRateRow, "FPS-limiet aan", V(.36f, .2f), V(.45f, .8f), frameRateLimited, SetFrameRateLimit);
-            ChaosUI.Label(frameRateRow, "FPS-limieten", $"Menu {MenuFrameRate} FPS · Spel {GameFrameRate} FPS", 18,
+            ChaosUI.Label(frameRateRow, "FPS-limieten", GameLanguage.Format($"Menu {MenuFrameRate} FPS · Spel {GameFrameRate} FPS"), 18,
                 ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.48f, 0f), V(.985f, 1f));
-            settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
+            settingsBack = ChaosUI.Action(settingsPanel, "Back", GameLanguage.Text("Terug"), V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
+            var languageRow = ChaosUI.Panel(settingsPanel, "Language", V(.035f, .043f), V(.685f, .12f),
+                Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
+            ChaosUI.Label(languageRow, "Label", GameLanguage.Text("Taal"), 20, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold,
+                V(.02f, 0f), V(.25f, 1f));
+            LanguageButton(languageRow, GameLanguage.Language.Dutch, "Nederlands", V(.29f, .12f), V(.61f, .88f), highlightSelection: true);
+            LanguageButton(languageRow, GameLanguage.Language.English, "English", V(.64f, .12f), V(.97f, .88f), highlightSelection: true);
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
-            ChaosUI.Label(pausePanel, "Heading", "Gepauzeerd", 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
-            resumeButton = ChaosUI.Action(pausePanel, "Resume", "Verder spelen", V(.08f, .62f), V(.92f, .74f), ChaosUI.Gold, ChaosUI.Ink, () => SetScreen(Screen.Game), 22, iconKey: "play");
-            ChaosUI.Action(pausePanel, "Unstuck", "Terug op de trein", V(.08f, .47f), V(.92f, .59f), ChaosUI.Paper, ChaosUI.Ink, Unstuck, 20);
-            ChaosUI.Action(pausePanel, "Settings", "Instellingen", V(.08f, .32f), V(.92f, .44f), ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 20, iconKey: "options");
-            ChaosUI.Action(pausePanel, "Main", "Hoofdmenu", V(.08f, .17f), V(.92f, .29f), ChaosUI.Paper, ChaosUI.Ink, () =>
+            ChaosUI.Label(pausePanel, "Heading", GameLanguage.Text("Gepauzeerd"), 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
+            resumeButton = ChaosUI.Action(pausePanel, "Resume", GameLanguage.Text("Verder spelen"), V(.08f, .62f), V(.92f, .74f), ChaosUI.Gold, ChaosUI.Ink, () => SetScreen(Screen.Game), 22, iconKey: "play");
+            ChaosUI.Action(pausePanel, "Unstuck", GameLanguage.Text("Terug op de trein"), V(.08f, .47f), V(.92f, .59f), ChaosUI.Paper, ChaosUI.Ink, Unstuck, 20);
+            ChaosUI.Action(pausePanel, "Settings", GameLanguage.Text("Instellingen"), V(.08f, .32f), V(.92f, .44f), ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 20, iconKey: "options");
+            ChaosUI.Action(pausePanel, "Main", GameLanguage.Text("Hoofdmenu"), V(.08f, .17f), V(.92f, .29f), ChaosUI.Paper, ChaosUI.Ink, () =>
             {
                 if (ServiceRun.Active) networkHost?.Leave();
                 SetScreen(Screen.Main);
             }, 20, iconKey: "back");
-            ChaosUI.Label(pausePanel, "Notice", "De wereld blijft actief terwijl dit menu open is.", 15, ChaosUI.Muted, TextAnchor.MiddleCenter, FontStyle.Normal, V(.05f, .02f), V(.95f, .13f));
+            ChaosUI.Label(pausePanel, "Notice", GameLanguage.Text("De wereld blijft actief terwijl dit menu open is."), 15, ChaosUI.Muted, TextAnchor.MiddleCenter, FontStyle.Normal, V(.05f, .02f), V(.95f, .13f));
+            if (!GameLanguage.HasSelection) BuildLanguagePicker(root);
+        }
+
+        private void BuildLanguagePicker(RectTransform root)
+        {
+            languagePanel = ChaosUI.MenuPanel(root, "First launch language", V(.31f, .32f), V(.69f, .68f));
+            ChaosUI.Label(languagePanel, "Heading", "Kies je taal / Choose your language", 27, ChaosUI.Paper,
+                TextAnchor.MiddleCenter, FontStyle.Bold, V(.04f, .61f), V(.96f, .93f));
+            LanguageButton(languagePanel, GameLanguage.Language.Dutch, "Nederlands", V(.06f, .22f), V(.48f, .53f));
+            LanguageButton(languagePanel, GameLanguage.Language.English, "English", V(.52f, .22f), V(.94f, .53f));
+        }
+
+        private static Button LanguageButton(Transform parent, GameLanguage.Language language, string caption,
+            Vector2 min, Vector2 max, bool highlightSelection = false)
+        {
+            bool selected = highlightSelection && GameLanguage.Current == language;
+            return ChaosUI.Action(parent, caption, caption, min, max, selected ? ChaosUI.Gold : ChaosUI.Paper,
+                ChaosUI.Ink, () => GameLanguage.Choose(language), 20);
+        }
+
+        private void RefreshLanguage()
+        {
+            bool settingsOpen = settingsPanel.gameObject.activeSelf;
+            string code = joinCodeInput.text;
+            canvas.gameObject.SetActive(false);
+            Destroy(canvas.gameObject);
+            Build();
+            joinCodeInput.SetTextWithoutNotify(code);
+            displayedLobbyCount = -1;
+            SetScreen(screen);
+            if (settingsOpen) ShowSettings();
         }
 
         private void BuildLobby(RectTransform root)
         {
             lobbyPanel = ChaosUI.MenuPanel(root, "Lobby", V(.595f, .105f), V(.96f, .91f));
             RectTransform heading = ChaosUI.Panel(lobbyPanel, "Heading paper", V(.045f, .855f), V(.72f, .96f), ChaosUI.Paper);
-            ChaosUI.Label(heading, "Heading", "Samen op reis", 31, ChaosUI.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            ChaosUI.Label(heading, "Heading", GameLanguage.Text("Samen op reis"), 31, ChaosUI.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             RectTransform badge = ChaosUI.Panel(lobbyPanel, "Connection badge", V(.75f, .88f), V(.955f, .935f), ChaosUI.Dark);
             lobbyAvailability = ChaosUI.Label(badge, "Availability", "OFFLINE", 14, ChaosUI.Muted, TextAnchor.MiddleCenter, FontStyle.Bold);
 
             Color recess = Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .55f);
             RectTransform body = ChaosUI.Panel(lobbyPanel, "Session details", V(.045f, .265f), V(.955f, .82f), recess);
             ChaosUISpriteCatalog.Add(body, "Crew icon", "player-group", V(.04f, .76f), V(.145f, .95f), ChaosUI.Paper);
-            lobbyStatus = ChaosUI.Label(body, "Status", "Maak een online lobby of doe mee met de lobbycode van een vriend.",
+            lobbyStatus = ChaosUI.Label(body, "Status", GameLanguage.Text("Maak een online lobby of doe mee met de lobbycode van een vriend."),
                 21, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.15f, .73f), V(.965f, .97f));
 
             lobbySeats = ChaosUI.Rect(body, "Player slots", V(0, 0), V(1, 1), V(0, 0), V(0, 0));
@@ -162,7 +200,7 @@ namespace ConductorChaos.Playground
             {
                 float y = .61f - i * .105f;
                 RectTransform seat = ChaosUI.Panel(lobbySeats, "Player slot", V(.065f, y), V(.935f, y + .087f), seatFace);
-                lobbySeatLabels[i] = ChaosUI.Label(seat, "Slot status", "Vrije plek", 17, ChaosUI.Muted,
+                lobbySeatLabels[i] = ChaosUI.Label(seat, "Slot status", GameLanguage.Text("Vrije plek"), 17, ChaosUI.Muted,
                     TextAnchor.MiddleLeft, FontStyle.Normal, V(.03f, 0), V(.97f, 1));
             }
 
@@ -172,17 +210,17 @@ namespace ConductorChaos.Playground
             joinCodeInput = codeBox.gameObject.AddComponent<InputField>();
             joinCodeInput.targetGraphic = codeBackground;
             joinCodeInput.textComponent = ChaosUI.Label(codeBox, "Code", "", 24, ChaosUI.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            joinCodeInput.placeholder = ChaosUI.Label(codeBox, "Placeholder", "Voer lobbycode in", 20, ChaosUI.Ink, TextAnchor.MiddleCenter);
+            joinCodeInput.placeholder = ChaosUI.Label(codeBox, "Placeholder", GameLanguage.Text("Voer lobbycode in"), 20, ChaosUI.Ink, TextAnchor.MiddleCenter);
             joinCodeInput.contentType = InputField.ContentType.Alphanumeric;
             joinCodeInput.characterLimit = 12;
 
             lobbyShare = ChaosUI.Panel(lobbyPanel, "Share code field", V(.045f, .153f), V(.52f, .235f), recess);
             lobbyCode = ChaosUI.Label(lobbyShare, "Share code", "", 26, ChaosUI.GoldLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            copyButton = ChaosUI.Action(lobbyPanel, "Copy code", "Kopieer code", V(.55f, .153f), V(.955f, .235f), ChaosUI.Paper, ChaosUI.Ink,
+            copyButton = ChaosUI.Action(lobbyPanel, "Copy code", GameLanguage.Text("Kopieer code"), V(.55f, .153f), V(.955f, .235f), ChaosUI.Paper, ChaosUI.Ink,
                 () => GUIUtility.systemCopyBuffer = networkHost.JoinCode, 20, iconKey: "key");
-            beginButton = ChaosUI.Action(lobbyPanel, "Begin", "Start samen", V(.045f, .045f), V(.52f, .125f), ChaosUI.Gold, ChaosUI.Ink,
+            beginButton = ChaosUI.Action(lobbyPanel, "Begin", GameLanguage.Text("Start samen"), V(.045f, .045f), V(.52f, .125f), ChaosUI.Gold, ChaosUI.Ink,
                 ChooseOnlineRoute, 21, iconKey: "play");
-            leaveButton = ChaosUI.Action(lobbyPanel, "Leave", "Verlaat sessie", V(.55f, .045f), V(.955f, .125f), ChaosUI.Paper, ChaosUI.Ink,
+            leaveButton = ChaosUI.Action(lobbyPanel, "Leave", GameLanguage.Text("Verlaat sessie"), V(.55f, .045f), V(.955f, .125f), ChaosUI.Paper, ChaosUI.Ink,
                 () => networkHost?.Leave(), 20, iconKey: "back");
 
             lobbyShare.gameObject.SetActive(false);
@@ -245,9 +283,9 @@ namespace ConductorChaos.Playground
         private void BuildRoutes(RectTransform root)
         {
             routesPanel = ChaosUI.MenuPanel(root, "Route picker", V(.15f, .065f), V(.85f, .935f));
-            ChaosUI.Label(routesPanel, "Heading", "Kies een rit", 32, ChaosUI.Paper, TextAnchor.MiddleLeft,
+            ChaosUI.Label(routesPanel, "Heading", GameLanguage.Text("Kies een rit"), 32, ChaosUI.Paper, TextAnchor.MiddleLeft,
                 FontStyle.Bold, V(.045f, .875f), V(.62f, .965f));
-            routesBack = ChaosUI.Action(routesPanel, "Back", "Terug", V(.79f, .88f), V(.95f, .955f),
+            routesBack = ChaosUI.Action(routesPanel, "Back", GameLanguage.Text("Terug"), V(.79f, .88f), V(.95f, .955f),
                 ChaosUI.Paper, ChaosUI.Ink, () => SetScreen(Screen.Main), 21, iconKey: "back");
             routesStatus = ChaosUI.Label(routesPanel, "Status", "", 17, ChaosUI.Paper, TextAnchor.MiddleCenter,
                 FontStyle.Normal, V(.08f, .015f), V(.92f, .065f));
@@ -283,7 +321,7 @@ namespace ConductorChaos.Playground
                 else ChaosUISpriteCatalog.Add(photoArea, "Station icon", "route", V(.40f, .17f), V(.60f, .83f), ChaosUI.Muted);
                 ChaosUI.Label(card.transform, "Ride", caption, 23, ChaosUI.Ink, TextAnchor.MiddleLeft, FontStyle.Bold,
                     V(.03f, .14f), V(.98f, .268f));
-                ChaosUI.Label(card.transform, "Stations", available ? to == null ? $"{from} · oefenrit" : $"{from} → {to}" : "Niet in deze build",
+                ChaosUI.Label(card.transform, "Stations", available ? to == null ? GameLanguage.Format($"{from} · oefenrit") : $"{from} → {to}" : GameLanguage.Text("Niet in deze build"),
                     18, ChaosUI.Ink, TextAnchor.MiddleLeft, FontStyle.Normal, V(.03f, .022f), V(.98f, .152f));
             }
         }
@@ -352,7 +390,7 @@ namespace ConductorChaos.Playground
             copyButton.gameObject.SetActive(showCode);
             beginButton.gameObject.SetActive(inLobby && networkHost.IsHost);
             leaveButton.gameObject.SetActive(!offline);
-            lobbyAvailability.text = inLobby ? "ONLINE" : offline ? "OFFLINE" : playing ? "IN SPEL" : "VERBINDEN";
+            lobbyAvailability.text = inLobby ? "ONLINE" : offline ? "OFFLINE" : playing ? GameLanguage.Text("IN SPEL") : GameLanguage.Text("VERBINDEN");
             lobbyAvailability.color = inLobby ? ChaosUI.Green : ChaosUI.Muted;
             lobbySeats.gameObject.SetActive(inLobby);
             int count = networkHost.PlayerCount;
@@ -362,14 +400,14 @@ namespace ConductorChaos.Playground
                 for (int i = 0; i < lobbySeatLabels.Length; i++)
                 {
                     bool occupied = i < count;
-                    lobbySeatLabels[i].text = occupied ? $"Speler {i + 1} · verbonden" : "Vrije plek";
+                    lobbySeatLabels[i].text = occupied ? GameLanguage.Format($"Speler {i + 1} · verbonden") : GameLanguage.Text("Vrije plek");
                     lobbySeatLabels[i].color = occupied ? ChaosUI.Paper : ChaosUI.Muted;
                 }
             }
             lobbyStatus.text = networkHost.Message ?? (offline
-                ? "Maak een online lobby of doe mee met de lobbycode van een vriend."
-                : $"{count} / {PlaygroundHost.Capacity} spelers verbonden" +
-                  (inLobby && !networkHost.IsHost ? "\nWachten tot de host start." : ""));
+                ? GameLanguage.Text("Maak een online lobby of doe mee met de lobbycode van een vriend.")
+                : GameLanguage.Format($"{count} / {PlaygroundHost.Capacity} spelers verbonden") +
+                  (inLobby && !networkHost.IsHost ? GameLanguage.Text("\nWachten tot de host start.") : ""));
         }
         private void SetVolume(float value) { AudioListener.volume = value; PlayerPrefs.SetFloat("ChaosUI.Volume", value); if (volumeText) volumeText.text = Mathf.RoundToInt(value * 100) + "%"; }
         private void SetMusicVolume(float value) { value = Mathf.Clamp01(value); PlayerPrefs.SetFloat(ServiceMusic.MusicVolumeKey, value); if (musicVolumeText) musicVolumeText.text = Mathf.RoundToInt(value * 100) + "%"; }
@@ -387,7 +425,7 @@ namespace ConductorChaos.Playground
             detailDistanceText.text = DetailDistanceLabel(DistanceDetail.SetSliderValue(value));
 
         private static string DetailDistanceLabel(int distance) =>
-            distance == DistanceDetail.FullDetail ? "Volledig" : $"{distance} m";
+            distance == DistanceDetail.FullDetail ? GameLanguage.Text("Volledig") : $"{distance} m";
 
         private void SetFrameRateLimit(bool enabled)
         {
@@ -424,6 +462,7 @@ namespace ConductorChaos.Playground
         }
         private void Update()
         {
+            if (!GameLanguage.HasSelection) return;
             UpdateLobby();
             DepotSync.Tick();
             if (networkHost && !networkHost.IsHost && networkHost.Phase is PlaygroundHost.SessionPhase.Lobby or PlaygroundHost.SessionPhase.Playing)
@@ -460,11 +499,19 @@ namespace ConductorChaos.Playground
             mainPanel.gameObject.SetActive(next == Screen.Main);
             logoPanel.gameObject.SetActive(next == Screen.Main);
             ShowLobby();
+            if (languagePanel && !GameLanguage.HasSelection)
+            {
+                mainPanel.gameObject.SetActive(false);
+                logoPanel.gameObject.SetActive(false);
+                lobbyPanel.gameObject.SetActive(false);
+                Select(languagePanel.GetComponentsInChildren<Button>()[Application.systemLanguage == SystemLanguage.Dutch ? 0 : 1]);
+            }
             Cursor.lockState = next == Screen.Game ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = next != Screen.Game;
         }
         private void OnDestroy()
         {
+            GameLanguage.Changed -= RefreshLanguage;
             RestoreFramePacing();
             if (instance == this) instance = null;
         }

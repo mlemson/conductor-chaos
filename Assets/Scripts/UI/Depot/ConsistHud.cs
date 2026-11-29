@@ -24,12 +24,14 @@ namespace ConductorChaos.UI.Depot
         private static int cachedCount = -1;
         private static float nextCheck;
         private static string warning;
+        private static GameLanguage.Language warningLanguage;
 
         /// <summary>Korte melding voor de bovenhoek, of null als alles heel is.</summary>
         public static string For(ServiceRun run)
         {
             if (!run || !run.Train) return null;
-            if (Time.unscaledTime < nextCheck && run == cachedRun) return warning;
+            if (Time.unscaledTime < nextCheck && run == cachedRun && warningLanguage == GameLanguage.Current) return warning;
+            warningLanguage = GameLanguage.Current;
             nextCheck = Time.unscaledTime + .25f;
             Collect(run);
             warning = null;
@@ -38,14 +40,14 @@ namespace ConductorChaos.UI.Depot
                 var point = points[i];
                 if (!point || !point.IsSpawned || !point.IsBroken) continue;
                 string key = Playground.TrainBreakdowns.PartKey(point.name);
-                string part = PartNames.TryGetValue(key, out string label) ? label : key;
-                warning = owners[i] == 0 ? $"Storing: {part.ToLowerInvariant()} van de loc" : $"Storing: {part.ToLowerInvariant()} van wagon {owners[i]}";
+                string part = GameLanguage.Text(PartNames.TryGetValue(key, out string label) ? label : key);
+                warning = owners[i] == 0 ? GameLanguage.Format($"Storing: {part.ToLowerInvariant()} van de loc") : GameLanguage.Format($"Storing: {part.ToLowerInvariant()} van wagon {owners[i]}");
                 break;
             }
             if (warning != null)
             {
                 float left = Playground.TrainBreakdowns.SpeedFactor(points);
-                warning += left <= 0f ? " · trein staat stil" : left < 1f ? $" · topsnelheid {Mathf.RoundToInt(left * 100f)}%" : "";
+                warning += left <= 0f ? GameLanguage.Text(" · trein staat stil") : left < 1f ? GameLanguage.Format($" · topsnelheid {Mathf.RoundToInt(left * 100f)}%") : "";
             }
             return warning;
         }

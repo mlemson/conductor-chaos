@@ -111,7 +111,7 @@ namespace ConductorChaos.UI.Depot
                 lineSpacing = 1f
             };
             var generator = new TextGenerator();
-            return generator.GetPreferredWidth(caption ?? "", settings);
+            return generator.GetPreferredWidth(GameLanguage.Text(caption) ?? "", settings);
         }
 
         /// <summary>Hoogte van tekst die binnen een vaste breedte afbreekt.</summary>
@@ -132,7 +132,7 @@ namespace ConductorChaos.UI.Depot
                 pivot = Vector2.zero,
                 lineSpacing = 1f
             };
-            return new TextGenerator().GetPreferredHeight(caption ?? "", settings);
+            return new TextGenerator().GetPreferredHeight(GameLanguage.Text(caption) ?? "", settings);
         }
 
         public static Image Pic(Transform parent, Sprite sprite, float x, float y, float w, float h, bool preserve = true, Color? tint = null)

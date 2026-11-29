@@ -35,7 +35,8 @@ namespace ConductorChaos.Playground
         public enum SessionPhase : byte { Offline, Connecting, Lobby, Loading, Playing }
         public SessionPhase Phase { get; private set; }
         public string JoinCode { get; private set; }
-        public string Message { get; private set; }
+        private string message;
+        public string Message { get => GameLanguage.Text(message); private set => message = value; }
         public int PlayerCount { get; private set; }
         public bool IsHost => manager && manager.IsHost;
         public bool HasServiceScenes => Array.Exists(ServiceRun.ServiceScenes, Application.CanStreamedLevelBeLoaded);
@@ -193,7 +194,7 @@ namespace ConductorChaos.Playground
             {
                 if (!this || Phase == SessionPhase.Offline) return;
                 string error = ex is RequestFailedException request ? $"{ex.GetType().Name}, {request.ErrorCode}" : ex.GetType().Name;
-                Debug.LogWarning($"Online sessie mislukt ({error}).", this);
+                Debug.LogWarning(GameLanguage.Format($"Online sessie mislukt ({error})."), this);
                 Leave();
                 Message = failure;
             }

@@ -106,9 +106,17 @@ namespace ConductorChaos.Stations
             return sb.ToString().Trim();
         }
 
-        void OnEnable() => Rebuild();
+        void OnEnable()
+        {
+            if (Application.isPlaying) GameLanguage.Changed += Rebuild;
+            Rebuild();
+        }
 
-        void OnDisable() => Clear();
+        void OnDisable()
+        {
+            GameLanguage.Changed -= Rebuild;
+            Clear();
+        }
 
         void OnDestroy() => Clear();
 
@@ -135,7 +143,7 @@ namespace ConductorChaos.Stations
             if (bakedIcon) bakedIcon.enabled = false;
             EnsureRuntime();
 
-            string t = Normalize(text, font);
+            string t = Normalize(Application.isPlaying ? GameLanguage.Text(text) : text, font);
             // indeling zoals station_board_parts(): breedte in kaphoogtes
             float x = 0f;
             bool any = false;

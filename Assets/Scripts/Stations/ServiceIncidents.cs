@@ -154,12 +154,12 @@ namespace ConductorChaos.Stations
                 for (int j = 0; j < damages.Length; j++)
                     if ((open & DamageBit(j)) != 0)
                         return damages[j]?.repair && damages[j].repair.GetComponent<TrackSwitch>()
-                            ? "Storing: wissel verderop"
-                            : "Storing: spoor verderop";
+                            ? GameLanguage.Text("Storing: wissel verderop")
+                            : GameLanguage.Text("Storing: spoor verderop");
                 for (int i = 0; i < rockfalls.Length; i++)
                     if ((open & RockBit(i)) != 0)
-                        return string.IsNullOrEmpty(rockfalls[i]?.warning) ? "Rotsen op het spoor" : rockfalls[i].warning;
-                return WrongSwitchAhead() ? "Wissel verderop staat verkeerd" : null;
+                        return GameLanguage.Text(string.IsNullOrEmpty(rockfalls[i]?.warning) ? "Rotsen op het spoor" : rockfalls[i].warning);
+                return WrongSwitchAhead() ? GameLanguage.Text("Wissel verderop staat verkeerd") : null;
             }
         }
 

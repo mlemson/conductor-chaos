@@ -119,10 +119,31 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 46e20a9cc976f9fcf87a5ec2f4bb55f8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2769551026115239598}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 46e20a9cc976f9fcf87a5ec2f4bb55f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 671439157293927624}
   m_SourcePrefab: {fileID: 100100000, guid: 46e20a9cc976f9fcf87a5ec2f4bb55f8, type: 3}
 --- !u!4 &5002565390863751549 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 46e20a9cc976f9fcf87a5ec2f4bb55f8, type: 3}
   m_PrefabInstance: {fileID: 4820566610159189654}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &671439157293927623 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 46e20a9cc976f9fcf87a5ec2f4bb55f8, type: 3}
+  m_PrefabInstance: {fileID: 4820566610159189654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &671439157293927624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 671439157293927623}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83699b8bc8d4433db1d7246b14af345a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Stations.BakedLanguageSign
+  model: GS_DepartureBoard

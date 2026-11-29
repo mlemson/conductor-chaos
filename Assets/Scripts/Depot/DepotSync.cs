@@ -95,7 +95,7 @@ namespace ConductorChaos.Depot
             return false;
         }
 
-        public static string PlayerName(ulong client) => $"Speler {client + 1}";
+        public static string PlayerName(ulong client) => GameLanguage.Format($"Speler {client + 1}");
 
         /// <summary>Elke frame vanuit het menu: registreert de berichten bij een (nieuwe) netwerksessie en verstuurt wijzigingen.</summary>
         public static void Tick()

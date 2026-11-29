@@ -180,6 +180,12 @@ namespace ConductorChaos.Stations
                 new Vector2(.10f, .82f), new Vector2(.90f, .986f));
             title.raycastTarget = false;
             cards = new ManifestBoard(rect);
+            GameLanguage.Changed += RefreshCards;
+        }
+
+        private void RefreshCards()
+        {
+            if (readable && run) cards.Show(run.Manifest, run.PickupStation);
         }
 
         private static Material Finish(Shader shader, string hex)
@@ -236,6 +242,7 @@ namespace ConductorChaos.Stations
 
         private void OnDestroy()
         {
+            GameLanguage.Changed -= RefreshCards;
             foreach (var material in materials)
                 if (material) Destroy(material);
         }

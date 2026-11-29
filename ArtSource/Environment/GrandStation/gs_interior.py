@@ -167,7 +167,7 @@ def pedestal_clock():
         [("Spot_MeetingPoint", (0, FL, 1.6), None)], []
 
 
-def departure_board(w=7.0, h=2.3, rows=6, seed=3):
+def departure_board(w=7.0, h=2.3, rows=6, seed=3, title_text="VERTREK"):
     """Groot dubbelzijdig split-flapbord (hangt aan stangen): marine kast, messing rand, VERTREK-kop, klokje."""
     rng = np.random.default_rng(seed)
     parts = [rbox(-w / 2, w / 2, -h / 2, h / 2, -0.22, 0.22, 0.08, "M_GS_Steel")]
@@ -176,7 +176,7 @@ def departure_board(w=7.0, h=2.3, rows=6, seed=3):
         face = [slab(rounded_rect_loop(-w / 2 - 0.06, w / 2 + 0.06, -h / 2 - 0.06, h / 2 + 0.06, 0.1),
                      [rounded_rect_loop(-w / 2 + 0.08, w / 2 - 0.08, -h / 2 + 0.08, h / 2 - 0.08, 0.06)], 0.20, 0.27, 0.015,
                      "M_GS_Brass")]
-        title, tw = text_mesh("VERTREK", 0.30, 0.03, "M_GS_Cream")
+        title, tw = text_mesh(title_text, 0.30, 0.03, "M_GS_Cream")
         face.append(title.transform(t=(-w / 2 + 0.35 + tw / 2, h / 2 - 0.32, 0.22)))
         face.append(clock(0.22, 0.05, rim_mat="M_GS_Brass", face_mat="M_GS_Cream", hand_mat="M_GS_Steel")
                     .transform(t=(w / 2 - 0.45, h / 2 - 0.32, 0.22)))
