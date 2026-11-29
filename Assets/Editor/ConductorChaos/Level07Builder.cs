@@ -49,8 +49,9 @@ namespace ConductorChaos.EditorTools
                 Repeat(2, Right30, "bocht2"),
                 new[] { S(Straight, "bocht2") },
                 Repeat(3, Straight, "zandvlakte"),
+                // Het mijnspoor buigt 30° extra af: de mijningang (rotsheuvel ±14 m breed) staat zo ±20 m van het hoofdspoor.
                 new[] { Switch("Track_Switch_20m_Right", "mijnwissel", false,
-                                S(Straight, "mijnspoor"), S(Straight, "mijnspoor"), S("Track_BufferStop", "mijnspoor")) },
+                                S(Right30, "mijnspoor"), S(Straight, "mijnspoor"), S(Straight, "mijnspoor"), S("Track_BufferStop", "mijnspoor")) },
                 Repeat(3, Straight, "mijn"),
                 new[] { S(Right30, "bocht3"), S(Straight, "bocht3") },
                 Repeat(4, Straight, "kuddeB"),
@@ -132,5 +133,8 @@ namespace ConductorChaos.EditorTools
         public static void BuildMenu() => CliffLevelBuilder.BuildMenu(Spec);
 
         public static void Build() => CliffLevelBuilder.Build(Spec);
+
+        /// <summary>Voor -batchmode -executeMethod ConductorChaos.EditorTools.Level07Builder.BuildBatch.</summary>
+        public static void BuildBatch() => CliffLevelBuilder.Build(Spec, false);
     }
 }
