@@ -409,37 +409,22 @@ def tumbleweed(rng, r=0.46):
     return m
 
 
-def rock_ridge(sections, rng, n=13, slope=0.10, mat="M_Env_DesertCliff"):
-    """Organische rotsrug als één gesloten volume: dwarsdoorsneden (z, halve breedte, hoogte) van voor naar achter, elk een
-    boog van de voet (3 m onder de grond) over de kam; ruwe low-poly vlakken door ruis per hoekpunt. De voorste doorsnede is
-    een rotswand die per meter hoogte 'slope' m achterover helt."""
-    rings = []
-    for si, (z, w, h) in enumerate(sections):
-        ring = []
-        for k in range(n):
-            phi = math.pi * k / (n - 1)
-            x = -math.cos(phi) * w * rng.uniform(0.92, 1.06)
-            y = -3.0 + (h + 3.0) * (math.sin(phi) ** 0.55) * rng.uniform(0.94, 1.04)
-            zz = z + (rng.uniform(-0.45, 0.45) if si > 0 else -slope * max(0.0, y))
-            ring.append((x, y, zz))
-        ring.append((w * 0.9, -3.0, z))      # voet dicht: terug onder de grond
-        ring.append((-w * 0.9, -3.0, z))
-        rings.append(ring)
-    m_ = len(rings[0])
-    V = [p for ring in rings for p in ring]
-    F = []
-    for i in range(len(rings) - 1):
-        for k in range(m_):
-            j = (k + 1) % m_
-            F.append((i * m_ + k, i * m_ + j, (i + 1) * m_ + j, (i + 1) * m_ + k))
-    for cap, ring_index in ((len(V), 0), (len(V) + 1, len(rings) - 1)):
-        ring = rings[ring_index]
-        V.append(tuple(np.mean(ring, axis=0)))
-        for k in range(m_):
-            F.append((ring_index * m_ + k, ring_index * m_ + (k + 1) % m_, cap))
-    m = mk.Mesh(np.array(V, float), F, [mat] * len(F))
-    m.sharp = True
-    return mk._orient_closed(m)
+def rock_mound(rng, cx, cz, rx, ry, rz, taper=0.45, front_flat=0.5, mat="M_Env_DesertCliff"):
+    """Rotsrug uit één vervormde ellipsoïde (blob): gesloten en consequent gericht, dus nergens doorzichtig.
+    Voorkant vlakker (front_flat), naar achteren smaller en lager (taper); voet 3 m onder de grond."""
+    m = blob(rx, ry, rz, rng, 0.06, seg=12, rings=8, mat=mat, flat_bottom=-3.0)
+    V = m.V.copy()
+    for i in range(len(V)):
+        x, y, z = V[i]
+        if z > 0:
+            z *= front_flat
+        t = min(1.0, max(0.0, -z / rz))
+        x *= 1.0 - taper * t
+        if y > 0:
+            y *= 1.0 - 0.4 * t
+        V[i] = (x + cx, y, z + cz)
+    m.V = V
+    return m
 
 
 def mine_entrance(rng, W=4.4, H=4.6, D=2.2):
@@ -479,11 +464,10 @@ def mine_entrance(rng, W=4.4, H=4.6, D=2.2):
     for side in (-1, 1):
         b = blob(2.2, 2.6, 2.6, rng, 0.07, seg=7, rings=4, mat="M_Env_DesertCliff")
         parts.append(b.transform(t=(side * (W / 2 + 2.6), 0.9, -2.0)))
-    # Rotsrug waar de mijn in zit: één gesloten volume (geen kieren), midden achter de ingang, voor ~15 m breed en
-    # ~9 m hoog, naar achteren lager en smaller (in level 7 staat de windmolen op +5,6 m, 10,5 m achter de ingang).
-    # De voorwand staat achter de gang (z <= -2.6) en helt boven het portaal iets achterover.
-    parts.append(rock_ridge([(-2.6, 7.6, 8.6), (-5.0, 7.2, 9.3), (-7.5, 5.6, 8.0), (-10.0, 3.8, 6.2), (-12.5, 3.0, 4.4),
-                             (-15.0, 2.0, 2.6)], rng, mat="M_Env_DesertCliff"))
+    # Rotsrug waar de mijn in zit: één gesloten, consequent gericht volume (geen kieren of gaten), net achter de ingang,
+    # ~13 m breed en ~9 m hoog, naar achteren lager en smaller (in level 7 staat de windmolen op +5,6 m, 10,5 m achter de
+    # ingang). De voorkant staat achter de gang (z <= -2.6), de rotsboog en zijblokken overlappen hem.
+    parts.append(rock_mound(rng, -1.4, -2.6 - 9.0 * 0.5, 6.6, 9.0, 9.0))
     for x, z, r in ((-7.6, -1.9, 1.3), (7.4, -2.4, 1.1), (-6.2, -8.4, 1.2)):          # brokken aan de voet
         parts.append(blob(r, r * 0.7, r, rng, 0.1, seg=6, rings=3, mat="M_Env_DesertCliff").transform(t=(x, r * 0.35, z)))
     m = mk.merge(*parts)
