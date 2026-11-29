@@ -15,6 +15,9 @@ namespace ConductorChaos.Playground
     public sealed class PlaygroundMenu : MonoBehaviour
     {
         private enum Screen { Main, Routes, Game, Pause, Service }
+        private const string FrameRateLimitKey = "ChaosUI.FrameRateLimit";
+        private const int MenuFrameRate = 30;
+        private const int GameFrameRate = 60;
 
         private static PlaygroundMenu instance;
         private Screen screen;
@@ -22,6 +25,8 @@ namespace ConductorChaos.Playground
         private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel;
         private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
+        private bool frameRateLimited;
+        private (int FrameRate, int VSync)? previousFramePacing;
         private Button playButton, resumeButton, settingsBack, routesBack;
         private RectTransform routesPanel;
         private Text routesStatus;
@@ -58,6 +63,7 @@ namespace ConductorChaos.Playground
             muted = PlayerPrefs.GetInt("ChaosUI.Muted", 0) != 0;
             AudioListener.pause = muted;
             musicEnabled = PlayerPrefs.GetInt(ServiceMusic.MusicEnabledKey, 1) != 0;
+            frameRateLimited = PlayerPrefs.GetInt(FrameRateLimitKey, 0) != 0;
             gameObject.AddComponent<ServiceMusic>();
             gameObject.AddComponent<TrainAnnouncer>();
             networkHost = FindAnyObjectByType<PlaygroundHost>();
@@ -98,24 +104,28 @@ namespace ConductorChaos.Playground
             // Kop en twee secties met rijen (label · bediening · waarde). Geen nep-tabbladen meer voor besturing/toegankelijkheid.
             ChaosUI.Label(settingsPanel, "Heading", "Instellingen", 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
             SettingsSection("Geluid", "audio", .83f);
-            volumeText = SettingsSlider("Mastervolume", .755f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
+            volumeText = SettingsSlider("Mastervolume", .763f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
             float musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ServiceMusic.MusicVolumeKey, ServiceMusic.DefaultMusicVolume));
-            musicVolumeText = SettingsSlider("Muziekvolume", .682f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
-            ChaosUI.Switch(SettingsRow("Muziek", .609f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
-            ChaosUI.Switch(SettingsRow("Alle geluid", .536f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
-            SettingsSection("Beeld", "lantern", .456f);
-            ChaosUI.Switch(SettingsRow("Camerabeweging", .383f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
+            musicVolumeText = SettingsSlider("Muziekvolume", .696f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
+            ChaosUI.Switch(SettingsRow("Muziek", .629f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
+            ChaosUI.Switch(SettingsRow("Alle geluid", .562f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
+            SettingsSection("Beeld", "lantern", .479f);
+            ChaosUI.Switch(SettingsRow("Camerabeweging", .412f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
                 PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
             int viewDistance = AtmosphericPerspective.ViewDistance;
-            viewDistanceText = SettingsSlider("Zichtafstand", .31f,
+            viewDistanceText = SettingsSlider("Zichtafstand", .345f,
                 Mathf.InverseLerp(AtmosphericPerspective.MinimumViewDistance, AtmosphericPerspective.MaximumViewDistance, viewDistance),
                 SetViewDistance, $"{viewDistance} m");
             int detailDistance = DistanceDetail.Distance;
-            detailDistanceText = SettingsSlider("Detailafstand", .237f,
+            detailDistanceText = SettingsSlider("Detailafstand", .278f,
                 Mathf.InverseLerp(DistanceDetail.MinimumDistance, DistanceDetail.FullDetail, detailDistance),
                 SetDetailDistance, DetailDistanceLabel(detailDistance));
-            ChaosUI.Switch(SettingsRow("Atmosferische mist", .164f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
+            ChaosUI.Switch(SettingsRow("Atmosferische mist", .211f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
                 AtmosphericPerspective.Enabled, AtmosphericPerspective.SetEnabled);
+            var frameRateRow = SettingsRow("FPS-limiet", .144f);
+            ChaosUI.Switch(frameRateRow, "FPS-limiet aan", V(.36f, .2f), V(.45f, .8f), frameRateLimited, SetFrameRateLimit);
+            ChaosUI.Label(frameRateRow, "FPS-limieten", $"Menu {MenuFrameRate} FPS · Spel {GameFrameRate} FPS", 18,
+                ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.48f, 0f), V(.985f, 1f));
             settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
@@ -189,7 +199,7 @@ namespace ConductorChaos.Playground
 
         private RectTransform SettingsRow(string caption, float bottom)
         {
-            RectTransform row = ChaosUI.Panel(settingsPanel, caption, V(.035f, bottom), V(.965f, bottom + .066f), Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
+            RectTransform row = ChaosUI.Panel(settingsPanel, caption, V(.035f, bottom), V(.965f, bottom + .06f), Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
             ChaosUI.Label(row, "Label", caption, 20, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.02f, 0f), V(.34f, 1f));
             return row;
         }
@@ -379,6 +389,34 @@ namespace ConductorChaos.Playground
         private static string DetailDistanceLabel(int distance) =>
             distance == DistanceDetail.FullDetail ? "Volledig" : $"{distance} m";
 
+        private void SetFrameRateLimit(bool enabled)
+        {
+            frameRateLimited = enabled;
+            PlayerPrefs.SetInt(FrameRateLimitKey, enabled ? 1 : 0);
+            ApplyFrameRateLimit();
+        }
+
+        private void ApplyFrameRateLimit()
+        {
+            if (!frameRateLimited)
+            {
+                RestoreFramePacing();
+                return;
+            }
+
+            previousFramePacing ??= (Application.targetFrameRate, QualitySettings.vSyncCount);
+            QualitySettings.vSyncCount = 0; // Desktop frame rate targets need VSync disabled.
+            Application.targetFrameRate = screen == Screen.Game ? GameFrameRate : MenuFrameRate;
+        }
+
+        private void RestoreFramePacing()
+        {
+            if (previousFramePacing is not { } previous) return;
+            Application.targetFrameRate = previous.FrameRate;
+            QualitySettings.vSyncCount = previous.VSync;
+            previousFramePacing = null;
+        }
+
         private void Unstuck()
         {
             foreach (var player in FindObjectsByType<PlaygroundPlayer>())
@@ -412,6 +450,7 @@ namespace ConductorChaos.Playground
         private void SetScreen(Screen next)
         {
             screen = next;
+            ApplyFrameRateLimit();
             if (depot)
             {
                 if (next == Screen.Routes) { if (depot.Current == DepotScreens.Mode.Hidden) depot.ShowLevels(); }
@@ -424,6 +463,10 @@ namespace ConductorChaos.Playground
             Cursor.lockState = next == Screen.Game ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = next != Screen.Game;
         }
-        private void OnDestroy() { if (instance == this) instance = null; }
+        private void OnDestroy()
+        {
+            RestoreFramePacing();
+            if (instance == this) instance = null;
+        }
     }
 }
