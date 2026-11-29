@@ -196,7 +196,7 @@ def layout():
     mod("GS_TicketCounter", 11.4, 22.0, -90)
     mod("GS_InfoDesk", -6.6, 24.6)
     mod("GS_Kiosk", -9.2, 13.4, 90)
-    for z in (11.6, 15.4):
+    for z in (15.4, 19.4):                                             # niet in de doorgang naar de perrons (z 11)
         mod("GS_CafeTable", -5.4, z)
     for x in (-5.6, 5.6):
         mod("GS_DirectionSign", x, 11.0, 0, 1.05 + 5.0, sign="PERRONS")

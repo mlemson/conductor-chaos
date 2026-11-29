@@ -216,7 +216,7 @@ namespace ConductorChaos.UI
             {
                 string lesson = run.CurrentLesson switch
                 {
-                    ServiceRun.Lesson.Walk => "Loop de hal uit naar het vertrekperron.",
+                    ServiceRun.Lesson.Walk => "Loop de grote hal in en volg de borden PERRONS naar de rode trein.",
                     ServiceRun.Lesson.Carry => "Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak.",
                     ServiceRun.Lesson.Ticket => "Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere.",
                     ServiceRun.Lesson.OpenDoor => "Grijp de handgreep en schuif de deur open.",

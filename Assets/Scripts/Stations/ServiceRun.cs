@@ -27,6 +27,8 @@ namespace ConductorChaos.Stations
         public static readonly string[] ServiceScenes = { IntroScene, FirstLevelScene, SecondLevelScene, ThirdLevelScene, FourthLevelScene, FifthLevelScene,
             SixthLevelScene, SeventhLevelScene };
         // Complete campaign budgets, including the longer journeys (+1 minuut speelruimte). No inherited travel bonus.
+        // Kolommen: crew van 1, 2, 3, 4. Crews van 3+ krijgen de duotijd en meer werk (ServiceRun.ExtraCrew), dus de
+        // laatste twee kolommen worden niet meer gebruikt.
         private static readonly int[][] CampaignTimeLimits =
         {
             null,
@@ -374,6 +376,8 @@ namespace ConductorChaos.Stations
                     if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);
             bool depot = !introduction && Depot.DepotVehicles.AppliesToScene(gameObject.scene.name);
             var loadout = depot ? Depot.DepotLoadout.ForScene(gameObject.scene.name) : null;
+            // Elke speler boven de twee: een storing extra, in plaats van minder tijd.
+            if (!introduction) breakdownsRemaining += ExtraCrew;
             // Elektrische treinen hebben geen kolen of brandstof; ze gaan vaker stuk.
             if (loadout != null && loadout.Train is Depot.TrainKind.Modern or Depot.TrainKind.Futuristic) breakdownsRemaining += 2;
             var plan = depot ? new List<Depot.WagonKind>(loadout.Wagons) : null;
@@ -453,10 +457,9 @@ namespace ConductorChaos.Stations
                 }
                 if (train.ServiceCoachVisible && IsServiceScene(gameObject.scene.name))
                 {
+                    // Extra reizigers: één per speler boven de eerste, in alle levels met meerdere opdrachten.
                     int crew = NetworkManager.ConnectedClientsIds.Count;
-                    int bonus = gameObject.scene.name == ThirdLevelScene ? 2 : 1;
-                    if (gameObject.scene.name is SecondLevelScene or ThirdLevelScene)
-                        bonus += crew <= 1 ? 0 : crew <= 3 ? 1 : 2;
+                    int bonus = (gameObject.scene.name == ThirdLevelScene ? 2 : 1) + (CombinesObjectives ? Mathf.Max(0, crew - 1) : 0);
                     foreach (var objective in objectives)
                         if (objective is ServiceTickets tickets && tickets.IsConfigured)
                             tickets.SpawnAtDeparture(departure.Platform, bonus, Manifest);
@@ -475,6 +478,8 @@ namespace ConductorChaos.Stations
             phase.Value = RunPhase.Briefing;
             return true;
         }
+
+        private int ExtraCrew => Mathf.Max(0, NetworkManager.ConnectedClientsIds.Count - 2);
 
         private bool Usable(ServiceObjective objective) => objective && objective.IsConfigured &&
             !(withoutPassengerCoach.Value && objective is ServiceTickets);
@@ -830,7 +835,7 @@ namespace ConductorChaos.Stations
         internal int TimeLimit(int crew)
         {
             int level = System.Array.IndexOf(ServiceScenes, gameObject.scene.name);
-            if (level > 0) return CampaignTimeLimits[level][Mathf.Clamp(crew, 1, 4) - 1];
+            if (level > 0) return CampaignTimeLimits[level][Mathf.Clamp(crew, 1, 2) - 1];
             if (timeLimits != null && timeLimits.Length > 0)
                 return Mathf.Max(30, timeLimits[Mathf.Clamp(crew, 1, timeLimits.Length) - 1]) + extraTravelSeconds;
             return DefaultTimeLimit(crew) + extraTravelSeconds;
