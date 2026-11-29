@@ -41,7 +41,34 @@ namespace ConductorChaos.EditorTools
                 TrackBuilderWindow.FitToTerrain(piece, false);
                 if (Quaternion.Angle(rotation, root.transform.rotation) > 0.001f)
                     throw new Exception("An elevated ramp must not be fitted to the terrain.");
-                Debug.Log("Track terrain fitting check passed.");
+
+                root.name = "Track fitting test";
+                root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                for (int z = 0; z < 33; z++)
+                    for (int x = 0; x < 33; x++)
+                        heights[z, x] = x >= 7 && x <= 9 ? .16f : .1f;
+                data.SetHeights(0, 0, heights);
+                var start = piece.StartPosition;
+                var end = piece.EndPosition;
+                var center = (start + end) * .5f;
+                float uncoveredHeight = terrain.GetComponent<Terrain>().SampleHeight(new Vector3(center.x, 0f, 12f));
+                int repairUndoGroup = Undo.GetCurrentGroup() + 1;
+                try
+                {
+                    if (ExistingTrackTerrain.Repair(root.scene, new[] { root }) != 1 ||
+                        ExistingTrackTerrain.Repair(root.scene, new[] { root }) != 0 ||
+                        piece.StartPosition != start || piece.EndPosition != end ||
+                        Mathf.Abs(terrain.GetComponent<Terrain>().SampleHeight(new Vector3(center.x, 0f, 12f)) - uncoveredHeight) > .001f)
+                        throw new Exception("Repair must expose the buried middle of an existing track without moving either connection or distant ground.");
+                    Undo.RevertAllDownToGroup(repairUndoGroup);
+                    if (Mathf.Abs(terrain.GetComponent<Terrain>().SampleHeight(center) - 1.6f) > .002f)
+                        throw new Exception("Undo did not restore the ground under the track.");
+                }
+                finally
+                {
+                    if (Undo.GetCurrentGroup() >= repairUndoGroup) Undo.RevertAllDownToGroup(repairUndoGroup);
+                }
+                Debug.Log("Track terrain fitting, existing-track repair and Undo checks passed.");
             }
             finally
             {
