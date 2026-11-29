@@ -31,7 +31,7 @@ internal static class SignShotQA
                 .GroupBy(t => t.name).SelectMany(g => g.Take(2)).ToList();
             int n = 0;
             // Elk bord in de scène (niet alleen de gefotografeerde): staat het vrij van elk spoor?
-            var boards = opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+            var boards = opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>())
                 .Where(t => t.name.StartsWith("Bochtbord") || t.name.StartsWith("Bord ·") || t.GetComponent<StationSign>() && t.root.name is "Dienstaanvullingen" or "Tussenhaltes" or CampaignLevelBake.SideRoutesName)
                 .ToList();
             foreach (var board in boards)
@@ -52,6 +52,21 @@ internal static class SignShotQA
                 n++;
             }
             Debug.Log($"SIGN SHOTS {scene}: {signs.Count} borden");
+            // Tussenhaltes: over het perron vanaf de trap, vanuit de naderende trein en van achteren.
+            foreach (var stop in opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<ServiceStop>()))
+            {
+                Transform t = stop.transform;
+                Vector3 rail = t.position, along = t.forward, right = t.right, up = Vector3.up;
+                string name = $"{Directory}/{scene}_halte_{Safe(t.name)}";
+                Physics.SyncTransforms();
+                foreach (float a in new[] { -8f, -3f, 0f, 3f, 8f })
+                    if (Physics.Raycast(rail + along * a + up * 2.6f, right, out var wall, 8f, ~0, QueryTriggerInteraction.Ignore))
+                        Debug.Log($"HALTE ZIJ {scene} {t.name} along {a}: {wall.collider.name} ({wall.collider.GetType().Name}) op {wall.distance:F1} m, root {wall.collider.transform.root.name}");
+                Shot(rail + right * 3.3f - along * 11f + up * 2.2f, rail + right * 3.3f + along * 4f + up * 1.2f, name + "_perron.png");
+                Shot(rail - along * 28f - right * 1f + up * 3f, rail + right * 3f + up * 1f, name + "_nadering.png");
+                Shot(rail + right * 16f + along * 2f + up * 4f, rail + right * 3f + up * 1f, name + "_achterkant.png");
+                Shot(rail - right * 2.5f + along * 6f + up * 2f, rail + right * 4.8f + along * 6f + up * 1.8f, name + "_naambord.png");
+            }
         }
         if (!Application.isBatchMode && !string.IsNullOrEmpty(previous)) EditorSceneManager.OpenScene(previous, OpenSceneMode.Single);
         if (!Application.isBatchMode) EditorUtility.RevealInFinder(Directory);

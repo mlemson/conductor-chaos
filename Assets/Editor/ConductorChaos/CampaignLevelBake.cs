@@ -355,7 +355,7 @@ namespace ConductorChaos.EditorTools
             Debug.Log($"[Campaign] {scene.name}: {name} {extension.Length:F1} m langer.");
         }
 
-        private static void ClearScenery(Scene scene, List<Vector3> points)
+        internal static void ClearScenery(Scene scene, List<Vector3> points)
         {
             var props = scene.GetRootGameObjects().FirstOrDefault(x => x.name == "PaintedProps");
             if (!props) return;

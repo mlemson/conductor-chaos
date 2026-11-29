@@ -80,7 +80,7 @@ namespace ConductorChaos.EditorTools
                 last = distance;
                 BuildStop(container.transform, names[i], rail, forward, doorSide, terrain, scene.name == ServiceRun.FourthLevelScene);
                 Sample(route, distance - 38f, out var approach, out var direction);
-                Sign(container.transform, terrain, approach, direction, $"HALTE {names[i].ToUpperInvariant()}\nREIZIGERS EN VRACHT");
+                Sign(container.transform, terrain, approach, direction, $"HALTE {names[i].ToUpperInvariant()}");
                 Debug.Log($"[Tussenhaltes] {scene.name}: {names[i]} op {distance:F0}/{length:F0} m.");
             }
         }
@@ -112,7 +112,7 @@ namespace ConductorChaos.EditorTools
                     if (y > center.y + .42f || y < center.y - 3.5f) { fits = false; break; }
                     unevenness += Mathf.Abs(y - center.y);
                 }
-                if (!fits) continue;
+                if (!fits || Obstructed(center, along, across)) continue;
                 float score = Mathf.Abs(distance - target) + unevenness * 24f + Mathf.Abs(direction.y) * 450f;
                 if (score >= best) continue;
                 best = score;
@@ -121,6 +121,31 @@ namespace ConductorChaos.EditorTools
                 bestDistance = distance;
             }
             return bestDistance > 0f;
+        }
+
+        /// <summary>Staat er een vaste collider (rotswand, gebouw, hek) in de ruimte van perron en abri: 1,7..6,5 m opzij,
+        /// ±10,5 m langs het spoor, van vloer tot 4 m erboven? Terrein, spoor, losse objecten en opruimbare
+        /// natuur (bomen, stenen, planten) tellen niet.</summary>
+        private static bool Obstructed(Vector3 rail, Vector3 along, Vector3 across)
+        {
+            Physics.SyncTransforms();
+            Vector3 middle = rail + across * 4.1f + Vector3.up * 2.6f;
+            foreach (var hit in Physics.OverlapBox(middle, new Vector3(2.4f, 2f, 10.5f), Quaternion.LookRotation(along), ~0,
+                         QueryTriggerInteraction.Ignore))
+            {
+                if (hit is TerrainCollider || hit.attachedRigidbody || hit.GetComponentInParent<TrackPiece>() ||
+                    hit.transform.root.name == "Spoor · route" || Clearable(hit.transform)) continue;
+                return true;
+            }
+            return false;
+        }
+
+        // Bomen, stenen en planten onder PaintedProps ruimt ClearScenery op; rotswanden daar (CliffSpec) blijven staan.
+        private static bool Clearable(Transform item)
+        {
+            for (var t = item; t && t.parent; t = t.parent)
+                if (t.parent.parent == null && t.parent.name == "PaintedProps") return t.name is "Trees" or "Rocks" or "Plants";
+            return false;
         }
 
         private static void Sample(List<TrackPiece> route, float distance, out Vector3 position, out Vector3 direction)
@@ -139,6 +164,38 @@ namespace ConductorChaos.EditorTools
             direction = route[0].StartDirection;
         }
 
+        private const float KitDeckHeight = 1.05f, PlatformEnd = 9.845f;
+
+        /// <summary>Stationsbord met de haltenaam en het treinpictogram achter op het perron, evenwijdig aan het spoor en
+        /// met de voorkant naar de trein (zoals de grote stations), niet dwars over het perron.</summary>
+        private static void NameBoard(Transform station, string name, Vector3 place, Vector3 towardPlatform)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + "Props/Prop_StationSign.prefab");
+            if (!prefab || !prefab.GetComponentInChildren<StationSign>()) return;
+            var board = (GameObject)PrefabUtility.InstantiatePrefab(prefab, station);
+            board.name = "Haltebord " + name;
+            var sign = board.GetComponentInChildren<StationSign>();
+            Vector3 face = board.transform.InverseTransformDirection(sign.transform.forward);
+            board.transform.SetPositionAndRotation(place, Quaternion.LookRotation(-towardPlatform) * Quaternion.Inverse(Quaternion.LookRotation(face)));
+            sign.ShowIcon = true;
+            sign.Text = name.ToUpperInvariant();
+        }
+
+        /// <summary>Bomen, stenen, planten en borden die in het perron (of de trap en eindkap) zouden staan, gaan uit.</summary>
+        private static void ClearFootprint(Transform station, Vector3 rail, Vector3 along, Vector3 right)
+        {
+            var footprint = new List<Vector3>();
+            for (float a = -9.6f; a <= PlatformEnd + .01f; a += 1.5f)
+                for (float l = 1.9f; l <= 5.2f; l += 1.1f)
+                    footprint.Add(rail + along * a + right * l);
+            var scene = station.gameObject.scene;
+            ClearScenery(scene, footprint);
+            foreach (var sign in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>())
+                         .Where(t => t.name.StartsWith("Bochtbord") || t.name.StartsWith("Bord ·")).ToList())
+                if (footprint.Any(p => new Vector2(p.x - sign.position.x, p.z - sign.position.z).sqrMagnitude < 2.5f * 2.5f))
+                    sign.gameObject.SetActive(false);
+        }
+
         private static void BuildStop(Transform container, string name, Vector3 rail, Vector3 forward, float side, Terrain terrain, bool winter)
         {
             var station = new GameObject(name).transform;
@@ -146,13 +203,37 @@ namespace ConductorChaos.EditorTools
             station.SetPositionAndRotation(rail, Quaternion.LookRotation(forward * side));
             Vector3 right = station.right, along = station.forward;
             const float deckY = .59f;
-            var wood = AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_WoodLight.mat");
             var dark = AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_Dark.mat");
-            var yellow = AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_Yellow.mat");
-            Box(station, "Perron", rail + right * 3.72f + Vector3.up * (deckY - .20f), station.rotation,
-                new Vector3(4.05f, .40f, 15f), wood, true);
-            Box(station, "Perronrand", rail + right * 1.90f + Vector3.up * (deckY + .005f), station.rotation,
-                new Vector3(.16f, .015f, 14.75f), yellow, false);
+            // Perron uit de stationskit (zelfde stukken als de grote stations): vloer 1,05 m boven de voet, rand op 1,65 m
+            // van de spoorhartlijn. Kit-Z wijst naar de perronkant; elk stuk wordt op zijn echte
+            // maten langs het spoor gelegd (de FBX spiegelt X, dus geen aangenomen oorsprong).
+            var kitRotation = Quaternion.LookRotation(right, Vector3.up);
+            Vector3 foot = rail + Vector3.up * (deckY - KitDeckHeight);
+            void Kit(string piece, float start)
+            {
+                // tussenhaltes zonder gele veiligheidslijn: de _NoStripe-variant van elk kitstuk
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + $"Platform/{piece}_NoStripe.prefab");
+                if (!prefab) throw new BuildFailedException($"Perronstuk {piece} ontbreekt voor {station.name}.");
+                var part = (GameObject)PrefabUtility.InstantiatePrefab(prefab, station);
+                part.transform.SetPositionAndRotation(foot, kitRotation);
+                float min = float.PositiveInfinity;
+                foreach (var filter in part.GetComponentsInChildren<MeshFilter>())
+                {
+                    if (!filter.sharedMesh) continue;
+                    Bounds b = filter.sharedMesh.bounds;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        var corner = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                        min = Mathf.Min(min, Vector3.Dot(filter.transform.TransformPoint(corner) - foot, along));
+                    }
+                }
+                part.transform.position = foot + along * (start - min);
+            }
+            Kit("Platform_Stairs_Start", -9.6f);      // trap omlaag: along -9,6 .. -7,5
+            Kit("Platform_Straight_3m", -7.5f);       // along -7,5 .. -4,5
+            Kit("Platform_Straight_6m", -4.5f);       // along -4,5 .. 1,5
+            Kit("Platform_Straight_6m", 1.5f);        // along 1,5 .. 7,5
+            Kit("Platform_EndCap_End", 7.5f);         // eindkap: along 7,5 .. 9,85 (kraankant)
             foreach (float post in new[] { -6f, -2f, 2f, 6f })
             {
                 var footing = rail + right * 4.6f + along * post;
@@ -161,17 +242,15 @@ namespace ConductorChaos.EditorTools
                 footing.y = ground + height * .5f;
                 Box(station, "Perronsteun", footing, station.rotation, new Vector3(.30f, height, .30f), dark, true);
             }
-            for (int i = 0; i < 3; i++)
-                Box(station, "Perrontrede", rail + right * (5.7f + (i + 1) * .32f) + Vector3.up * (deckY - .12f - i * .16f),
-                    station.rotation, new Vector3(.58f, .22f, 1.85f), wood, true);
 
             var shelter = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + "Props/Prop_Shelter.prefab");
             if (shelter)
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(shelter, station);
-                instance.transform.SetLocalPositionAndRotation(new Vector3(4.82f, deckY, -2.7f), Quaternion.Euler(0f, -90f, 0f));
+                // helemaal op het perron (1,65 .. 5,15 m): diepte ±1,62 m rond 3,52 m
+                instance.transform.SetLocalPositionAndRotation(new Vector3(3.52f, deckY, -2.7f), Quaternion.Euler(0f, -90f, 0f));
             }
-            Sign(station, null, rail + right * 1.25f + along * 5f + Vector3.up * .65f, along, $"{name.ToUpperInvariant()}\nTUSSENHALTE");
+            NameBoard(station, name, rail + right * 4.8f + along * 6f + Vector3.up * deckY, right);
             var waiting = new GameObject("Instap · post").transform;
             waiting.SetParent(station, false);
             waiting.localPosition = new Vector3(3.42f, deckY + .04f, 1f);
@@ -188,9 +267,11 @@ namespace ConductorChaos.EditorTools
             if (freight.Any(prefab => !prefab || !prefab.GetComponent<Unity.Netcode.NetworkObject>() ||
                 !prefab.GetComponent<Rigidbody>()))
                 throw new BuildFailedException($"Vrachtprefabs ontbreken voor {station.name}.");
+            ClearFootprint(station, rail, along, right);
             var crane = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + "Yard/Yard_Crane.prefab");
             station.gameObject.AddComponent<ServiceStop>().Configure(platform, waiting, freight, crane,
-                CraneSpot(station, waiting, rail, deckY, terrain, crane, wood));
+                CraneSpot(station, waiting, rail, deckY, terrain, crane,
+                    AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_Stone.mat")));
         }
 
         // Kraan bij de hijskist: de haak hangt op een vaste straal van de draaias, dus de kraan staat zo dat die cirkel
@@ -199,7 +280,7 @@ namespace ConductorChaos.EditorTools
         // De voet staat minstens op perronhoogte (anders komt de haak niet hoog genoeg boven een wagon); ligt de grond
         // lager, dan verlengt een houten bordes het perron tot onder de kraan.
         private static Transform CraneSpot(Transform station, Transform waiting, Vector3 rail, float deckY, Terrain terrain,
-            GameObject crane, Material wood)
+            GameObject crane, Material stone)
         {
             var tip = crane ? crane.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Point_HookTip") : null;
             if (!tip) return null;
@@ -222,12 +303,12 @@ namespace ConductorChaos.EditorTools
                 Debug.LogWarning($"[Tussenhaltes] Kraan bij {station.name} staat in een helling ({high - center.y:F1} m).");
             if (center.y - low > .05f)
             {
-                const float platformEnd = 7.45f, half = 2f;
+                const float platformEnd = PlatformEnd - .05f, half = 2f;
                 float far = Vector3.Dot(center - rail, station.forward) + half;
                 Vector3 middle = rail + station.right * lateral + station.forward * ((platformEnd + far) * .5f);
                 middle.y = (low - .2f + center.y) * .5f;
                 Box(station, "Kraanbordes", middle, station.rotation, new Vector3(2f * half, center.y - low + .2f, far - platformEnd),
-                    wood, true);
+                    stone, true);       // zelfde steen als de zijkant van het kitperron
             }
             var spot = new GameObject("Kraan · plek").transform;
             spot.SetParent(station, false);
