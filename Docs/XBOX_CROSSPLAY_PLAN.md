@@ -79,9 +79,10 @@ Dit is een overkoepelend plan; maak afgebakende uitvoerissues volgens AGENTS.md.
 | ID@Xbox-aanmelding en Xbox-partnerregistratie | Geen aanvraag-/registratiekosten volgens Microsoft. |
 | Individueel Microsoft Store-account | Gratis via nieuwe registratieflow; ID@Xbox-onboarding apart volgen. |
 | Developer Mode / UWP | Mogelijk kosteloos met bestaande hardware en toepasselijke licenties; compatibiliteit nog niet getest. |
-| Native Unity Xbox | Unity Pro of door platformhouder verstrekte Preferred Platform-licentie. Vraag eerst naar gratis licentie; anders jaarlijkse Pro-kosten opvragen. |
+| Native Unity Xbox | Unity Pro of door platformhouder verstrekte Preferred Platform-licentie. Vraag eerst naar gratis licentie; anders officiële 2026-prijs: USD 2.310 per seat/jaar vooruitbetaald of USD 210/maand met jaarverplichting; lokale EUR-prijs/btw verifiëren. |
 | GDK/devkit | Toegang via Microsoft; prijs/leenregeling niet bevestigd. Vraag vóór aanschaf. |
 | UGS Relay | Gratis limiet: 50 gemiddelde maandelijkse CCU plus beperkte bandbreedte; monitor beide. Boven gratis limiet kosten of blokkade, afhankelijk van billing. |
+| IARC leeftijdsclassificatie | Gratis volgens IARC. |
 | Besloten Playtest | Geen verkoop/openbare release; kosten voor benodigde ontwikkeltools/hardware en services blijven mogelijk. |
 | Store-release | Geen aanvraagfee; specifieke certificerings-/publicatievoorwaarden, revenue share en eventuele andere kosten verifiëren in actuele overeenkomsten. |
 | Overig | QA, porting, assets, privacy, marketing en support afhankelijk van eigen inzet/uitbesteding. |
@@ -95,6 +96,7 @@ Streef naar €0 externe kosten voor de eerste technische proof. Geen garantie d
 - [Partner Center Playtest — voorwaarden en distributie](https://learn.microsoft.com/en-us/gaming/game-publishing/concepts/playtest-preview)
 - [Xbox prerelease testing](https://learn.microsoft.com/en-us/gaming/game-publishing/publishing-processes/managed-creators/publishing-processes-prerelease)
 - [Unity console licensing](https://unity.com/solutions/console), [Xbox module access](https://unity.com/pages/platform-installation), [Unity Pro](https://unity.com/products/unity-pro)
+- [Unity 2026 pricing](https://unity.com/products/pricing-updates), [IARC FAQ](https://www.globalratings.com/faq/)
 - [UGS pricing](https://unity.com/products/gaming-services/pricing), [billing](https://docs.unity.com/en-us/services/pricing-and-billing)
 - [Xbox requirements](https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/console/console-certification-requirements-and-tests), [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 - [Gratis individuele Store-registratie](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer)
