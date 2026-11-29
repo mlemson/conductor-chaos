@@ -77,6 +77,7 @@ namespace ConductorChaos.Nature
         private CameraClearFlags originalClearFlags;
         private Color originalBackground;
         private Skybox cameraSkybox;
+        private Material originalCameraSky;
         private bool sheltered, visibleStrike;
         private int lastCycle = -1;
         private const float StormCycle = 29f, FlashLength = .75f;
@@ -206,20 +207,22 @@ namespace ConductorChaos.Nature
             {
                 camera.clearFlags = originalClearFlags;
                 camera.backgroundColor = originalBackground;
-                if (cameraSkybox) cameraSkybox.enabled = true;
+                if (cameraSkybox) cameraSkybox.material = originalCameraSky;
             }
 
             camera = next;
             cameraSkybox = null;
+            originalCameraSky = null;
             if (!camera) return;
             originalClearFlags = camera.clearFlags;
             originalBackground = camera.backgroundColor;
             camera.clearFlags = sky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             camera.backgroundColor = RenderSettings.fogColor;
-            if (camera.TryGetComponent<Skybox>(out var localSky) && localSky.enabled)
+            if (sky && camera.TryGetComponent<Skybox>(out var localSky))
             {
                 cameraSkybox = localSky;
-                localSky.enabled = false;
+                originalCameraSky = localSky.material;
+                localSky.material = sky;
             }
         }
 
