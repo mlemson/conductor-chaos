@@ -129,12 +129,20 @@ internal sealed class LevelSmoke : MonoBehaviour
         }
         foreach (var point in FindObjectsByType<RepairPoint>())
             if (point.IsSpawned && point.IsBroken && !point.GetComponentInParent<TrainDrive>()) yield return Repair(point);
+        // Sneeuw en stammen op het spoor ruimt de crew met de schep; de test ruimt ze vooraf.
+        int cleared = 0;
+        foreach (var pile in FindObjectsByType<LowTrackObstacle>())
+        {
+            pile.gameObject.SetActive(false);
+            cleared++;
+        }
         Value<NetworkVariable<ServiceRun.RunPhase>>(run, "phase").Value = ServiceRun.RunPhase.Travelling;
         Value<NetworkVariable<bool>>(train, "powered").Value = true;
 
         Time.timeScale = speed;
-        float start = Time.time, cruise = 0f;
+        float start = Time.time, cruise = 0f, stillSince = -1f;
         bool breakdownChecked = false;
+        var blockers = new List<string>();
         string breakdown = "geen storingspunt op dit treinstel";
         var fuel = Value<NetworkVariable<float>>(train, "fuel");
         Vector3 stop = run.Arrival.TrainStop.bounds.center;
@@ -146,6 +154,13 @@ internal sealed class LevelSmoke : MonoBehaviour
             bool inside = ServiceStation.Contains(run.Arrival.TrainStop, train.ServiceRailPosition);
             Set(train, "leverOffset", inside ? 0f : distance < 30f ? .05f : Cruise);
             cruise = Mathf.Max(cruise, train.ServiceSpeed);
+            // Staat de trein met hendel open stil, dan noteren wat hem tegenhoudt en dat weghalen (max. 6 keer).
+            stillSince = !inside && train.ServiceSpeed < .05f ? stillSince < 0f ? Time.time : stillSince : -1f;
+            if (stillSince >= 0f && Time.time - stillSince > 6f && blockers.Count < 6)
+            {
+                blockers.Add(Unblock(train));
+                stillSince = -1f;
+            }
             if (!breakdownChecked && Time.time - start > 25f && distance > 120f)
             {
                 breakdownChecked = true;
@@ -156,11 +171,59 @@ internal sealed class LevelSmoke : MonoBehaviour
         float drive = Time.time - start;
         Time.timeScale = 1f;
         bool arrived = run.Phase == ServiceRun.RunPhase.Arrival;
-        string why = arrived ? "aangekomen" : run.OffTrack ? "ONTSPOORD" : $"niet aangekomen ({run.Phase}, {Vector3.Distance(train.ServiceRailPosition, stop):F0} m van de halte)";
+        string why = arrived ? "aangekomen" : run.OffTrack ? "ONTSPOORD" : run.LostForForbiddenFreight ? "AFGEBROKEN: verboden vracht aan boord" :
+            $"niet aangekomen ({run.Phase}, {Vector3.Distance(train.ServiceRailPosition, stop):F0} m van de halte, tijd over {run.TimeLeft} s)";
         Report(scene, arrived && errors.Count == 0 && !breakdown.StartsWith("FOUT"),
             $"{why}; rijtijd {drive:F0} s van {limit} s solo ({drive / limit:P0}); topsnelheid {cruise:F1} m/s; " +
-            $"opdrachten: {objectives}; incidenten gepland {incidents}; storing: {breakdown}; fouten {errors.Count}" +
+            $"opdrachten: {objectives}; incidenten gepland {incidents}; sneeuw/stammen geruimd {cleared}; " +
+            $"vast: {(blockers.Count == 0 ? "nooit" : string.Join(" | ", blockers))}; storing: {breakdown}; fouten {errors.Count}" +
             (errors.Count > 0 ? $" (eerste: {errors[0]})" : ""));
+    }
+
+    // Vraagt de trein zelf (RailMovementBlocked) wat hem tegenhoudt, noemt het en haalt het weg zodat de rit door kan.
+    private static string Unblock(TrainDrive train)
+    {
+        var body = train.LocomotiveBody;
+        var piece = Value<TrackPiece>(train, "track");
+        float along = Value<float>(train, "distance");
+        string where = piece ? piece.name : "?";
+        var near = FindObjectsByType<TrackSwitch>().OrderBy(s => (s.transform.position - train.ServiceRailPosition).sqrMagnitude).FirstOrDefault();
+        if (near && (near.transform.position - train.ServiceRailPosition).sqrMagnitude < 40f * 40f)
+            where += $", wissel {near.name} {(near.IsDiverging ? "afbuigend" : "rechtdoor")}{(near.IsBroken ? " KAPOT" : "")}";
+        object[] step = { piece, along, .5f };
+        bool more = (bool)typeof(TrainDrive).GetMethod("AdvanceOnRail", Members).Invoke(train, step);
+        if (!more) return $"{where}: einde van het spoor";
+        float lead = (float)typeof(TrainDrive).GetMethod("FrontExtent", Members).Invoke(train, new object[] { body });
+        var check = typeof(TrainDrive).GetMethods(Members).First(m => m.Name == "RailMovementBlocked" && m.GetParameters().Length == 7);
+        object[] args = { body, piece, along, step[0], step[1], lead, null };
+        if (!(bool)check.Invoke(train, args)) return $"{where}: niet geblokkeerd (snelheid {train.ServiceSpeed:F2} m/s)";
+        if (args[6] is Rigidbody loose && loose)
+        {
+            loose.gameObject.SetActive(false);
+            return $"{where}: {loose.name} ({loose.mass:F0} kg) weggehaald";
+        }
+        // Vast obstakel zonder Rigidbody vlak voor de loc: dat is een fout in het level. Zelfde sweep als de trein.
+        object[] probe = { step[0], step[1], lead, null };
+        Vector3 from = (Vector3)typeof(TrainDrive).GetMethod("RailProbePoint", Members).Invoke(train, probe);
+        var facing = (Quaternion)probe[3];
+        var names = new List<string>();
+        foreach (var hit in Physics.BoxCastAll(from - facing * Vector3.forward * .6f, new Vector3(1.05f, .55f, .06f), facing * Vector3.forward,
+                     facing, 1.2f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            var collider = hit.collider;
+            if (collider.attachedRigidbody || collider is TerrainCollider || collider.GetComponentInParent<TrackPiece>() ||
+                collider.GetComponentInParent<PlaygroundPlayer>()) continue;
+            names.Add(Path(collider.transform));
+            collider.enabled = false;
+        }
+        return $"{where}: VAST OBSTAKEL {(names.Count > 0 ? string.Join(", ", names.Distinct()) : "onbekend")} uitgezet";
+    }
+
+    private static string Path(Transform t)
+    {
+        string path = t.name;
+        for (int i = 0; i < 3 && t.parent; i++) { t = t.parent; path = t.name + "/" + path; }
+        return path;
     }
 
     // Breekt één onderhoudspunt van de trein en kijkt of de snelheid zakt zoals TrainBreakdowns.SpeedFactor belooft.

@@ -72,8 +72,11 @@ namespace ConductorChaos.Stations
             Observe(post, travelling);
             Observe(required, travelling);
             Observe(forbidden, travelling);
-            // Shunting alongside the platform gives the crew a chance to correct a loading mistake.
-            return forbidden && forbidden.AboardCount > 0 && travelling && distance > 23f * 23f;
+            // Shunting alongside the platform gives the crew a chance to correct a loading mistake. Only a crate that rode
+            // along counts: a wagon rolling past one that still stands on the platform is not 'aboard' (LevelSmoke, L5).
+            var crate = forbidden ? forbidden.FirstPiece : null;
+            return crate && forbidden.AboardCount > 0 && travelling && distance > 23f * 23f &&
+                (crate.position - transform.position).sqrMagnitude > 23f * 23f;
         }
 
         private static void Observe(ServiceCargo freight, bool travelling)

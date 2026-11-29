@@ -51,6 +51,7 @@ namespace ConductorChaos.Stations
         }
 
         public int AboardCount => aboard.Count;
+        internal Rigidbody FirstPiece => pieces != null && pieces.Length > 0 ? pieces[0] : null;
         public int TravelledCount => travelled.Count;
         public override bool ReadyToDepart => IsConfigured && aboard.Count == Target;
 
