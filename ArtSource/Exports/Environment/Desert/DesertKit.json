@@ -366,15 +366,15 @@
     },
     "Mine_Entrance_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/Mine_Entrance_01.fbx",
-      "tris": 3414,
+      "tris": 2952,
       "min": [
-        -7.326,
-        -3.925,
-        -13.258
+        -16.507,
+        -3.0,
+        -17.007
       ],
       "max": [
-        7.461,
-        7.421,
+        7.068,
+        10.12,
         0.504
       ],
       "materials": [
