@@ -196,6 +196,30 @@ namespace ConductorChaos.EditorTools
                     sign.gameObject.SetActive(false);
         }
 
+        /// <summary>Winter: kleine sneeuwhoopjes in de achterhoeken van het perron (buiten looproute, wachtplek en vrachtvak)
+        /// en lage sneeuwduinen langs de achterkant. Alleen decor: geen collider.</summary>
+        private static void SnowPiles(Transform station, Vector3 rail, Vector3 along, Vector3 right, float deckY, Terrain terrain)
+        {
+            const string winter = "Assets/Art/Models/Environment/Winter/";
+            var small = AssetDatabase.LoadAssetAtPath<GameObject>(winter + "Snow_Drift_01.fbx");
+            var large = AssetDatabase.LoadAssetAtPath<GameObject>(winter + "Snow_Drift_02.fbx");
+            if (!small || !large) return;
+            void Pile(GameObject model, float lateral, float at, float scale, float turn, bool onDeck)
+            {
+                Vector3 place = rail + right * lateral + along * at;
+                place.y = onDeck ? rail.y + deckY - .03f : Ground(terrain, place, rail.y - .5f) - .05f;
+                var pile = (GameObject)PrefabUtility.InstantiatePrefab(model, station);
+                pile.name = "Sneeuwhoop";
+                pile.transform.SetPositionAndRotation(place, Quaternion.LookRotation(along) * Quaternion.Euler(0f, turn, 0f));
+                pile.transform.localScale = Vector3.one * scale;
+                foreach (var collider in pile.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
+            }
+            Pile(small, 4.75f, -6.7f, .42f, 92f, true);    // achterhoek bij de trap
+            Pile(small, 4.85f, -0.1f, .32f, 85f, true);    // tegen de achterrand, achter de wachtplek
+            Pile(large, 6.4f, -3.5f, .7f, 90f, false);     // langs de achterkant van het perron
+            Pile(small, 6.3f, 4.6f, .65f, 94f, false);
+        }
+
         private static void BuildStop(Transform container, string name, Vector3 rail, Vector3 forward, float side, Terrain terrain, bool winter)
         {
             var station = new GameObject(name).transform;
@@ -243,7 +267,8 @@ namespace ConductorChaos.EditorTools
                 Box(station, "Perronsteun", footing, station.rotation, new Vector3(.30f, height, .30f), dark, true);
             }
 
-            var shelter = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + "Props/Prop_Shelter.prefab");
+            // winter: abri met sneeuwdak (WinterStationRoofs), zoals de stationsgebouwen in de sneeuw
+            var shelter = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + (winter ? "Props/Prop_Shelter_Snow.prefab" : "Props/Prop_Shelter.prefab"));
             if (shelter)
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(shelter, station);
@@ -251,6 +276,7 @@ namespace ConductorChaos.EditorTools
                 instance.transform.SetLocalPositionAndRotation(new Vector3(3.52f, deckY, -2.7f), Quaternion.Euler(0f, -90f, 0f));
             }
             NameBoard(station, name, rail + right * 4.8f + along * 6f + Vector3.up * deckY, right);
+            if (winter) SnowPiles(station, rail, along, right, deckY, terrain);
             var waiting = new GameObject("Instap · post").transform;
             waiting.SetParent(station, false);
             waiting.localPosition = new Vector3(3.42f, deckY + .04f, 1f);

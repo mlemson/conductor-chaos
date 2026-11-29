@@ -23,6 +23,13 @@ namespace ConductorChaos.EditorTools
                 GetVariant("Station_Building" + suffix, rebuild: true);
         }
 
+        internal const string Shelter = "Props/Prop_Shelter";
+
+        /// <summary>Abri met sneeuwdak voor de tussenhaltes in de wintermap. Batch:
+        /// -executeMethod ConductorChaos.EditorTools.WinterStationRoofs.BuildShelterVariant</summary>
+        [MenuItem("Conductor Chaos/Art/Station/Build Snow Shelter Variant")]
+        public static void BuildShelterVariant() => GetVariant(Shelter, rebuild: true);
+
         internal static GameObject GetVariant(string name, bool rebuild = false)
         {
             string path = $"{Prefabs}/{name}_Snow.prefab";
