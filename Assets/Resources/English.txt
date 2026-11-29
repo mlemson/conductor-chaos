@@ -473,3 +473,6 @@ Zitplaatsen	Seats
 ± 1,7 km	Approx. 1.7 km
 ± 1,9 km	Approx. 1.9 km
 ● Omroep aan: je crew hoort je	● PA on: your crew can hear you
+Onweer · rem eerder op nat spoor	Thunderstorm · brake earlier on wet rails
+Natte rails · rem eerder	Wet rails · brake earlier
+\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.	\nThe train accelerates more slowly on wet rails and takes longer to stop. Brake early, especially before bends and switches.

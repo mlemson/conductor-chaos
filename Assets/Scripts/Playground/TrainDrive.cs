@@ -915,7 +915,8 @@ namespace ConductorChaos.Playground
             if (canDrive && needsFuel && !steamPipeBroken.Value)
                 fuel.Value = Mathf.Max(0f, fuel.Value - Mathf.Abs(requestedSpeed / Mathf.Max(maximumSpeed, .01f)) * Time.fixedDeltaTime /
                     (secondsPerFuelUnit * (dieselTank ? DieselBurnFactor : 1f)));
-            speed = Mathf.MoveTowards(speed, requestedSpeed, acceleration * Time.fixedDeltaTime);
+            float railResponse = ConductorChaos.Nature.LevelWeather.RailResponse(speed, requestedSpeed, training);
+            speed = Mathf.MoveTowards(speed, requestedSpeed, acceleration * railResponse * Time.fixedDeltaTime);
             var oldTrack = track;
             float oldDistance = distance;
             float remaining = speed * Time.fixedDeltaTime;

@@ -1,4 +1,5 @@
 using ConductorChaos.Depot;
+using ConductorChaos.Nature;
 using ConductorChaos.Playground;
 using ConductorChaos.Stations;
 using ConductorChaos.UI.Depot;
@@ -183,6 +184,8 @@ namespace ConductorChaos.UI
                 : run.CombinesObjectives
                     ? GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}")
                     : GameLanguage.Format($"{run.Objective?.Title}   {run.Progress}/{run.Objective?.Target}\nTijd over  {FormatTime(run.TimeLeft)}");
+            if (!loading && briefing && !intro && LevelWeather.Active is { AffectsRails: true })
+                detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
             advance.gameObject.SetActive(!loading && host.IsHost);
             advance.interactable = !loading && run.CanContinue;
             string next = won ? ServiceRun.NextScene(run.gameObject.scene.name) : null;
@@ -233,7 +236,7 @@ namespace ConductorChaos.UI
             }
 
             string warning = run.SteamWarning ?? (ServiceIncidents.Active ? ServiceIncidents.Active.Warning : null) ?? SuitcaseWarning(run) ??
-                             ColdWarning() ?? BreakdownNotice.For(run) ?? StopNotice(run);
+                             ColdWarning() ?? BreakdownNotice.For(run) ?? StopNotice(run) ?? WeatherWarning();
             if (warningPanel.activeSelf != (warning != null)) warningPanel.SetActive(warning != null);
             if (warning != null) warningText.text = warning;
             foreach (var objective in run.ActiveObjectives)
@@ -244,6 +247,14 @@ namespace ConductorChaos.UI
             string step = run.CombinesObjectives ? CombinedStep(run) : NextServiceStep(run);
             objectiveCard.Show(run.LevelLabel, icon, run.TimerRunning ? FormatTime(run.TimeLeft) : GameLanguage.Text("Klaar?"),
                 run.TimerRunning && run.TimeLeft <= 30, step, rows);
+        }
+
+        private static string WeatherWarning()
+        {
+            var weather = LevelWeather.Active;
+            if (!weather || !weather.AffectsRails) return null;
+            return weather.IsStorm ? GameLanguage.Text("Onweer · rem eerder op nat spoor")
+                : GameLanguage.Text("Natte rails · rem eerder");
         }
 
         private static string StopNotice(ServiceRun run)

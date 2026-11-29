@@ -39,14 +39,26 @@ namespace ConductorChaos.Nature
             Apply();
         }
 
-        private static void Apply()
+        internal static void Apply()
         {
-            if (!IsGameScene(SceneManager.GetActiveScene())) return;
+            bool gameScene = IsGameScene(SceneManager.GetActiveScene());
             int distance = ViewDistance;
-            Camera camera = Camera.main;
-            if (camera) camera.farClipPlane = distance;
+            if (gameScene)
+            {
+                Camera camera = Camera.main;
+                if (camera) camera.farClipPlane = distance;
+            }
 
             // Retain the level's fog colour and mode. UnderwaterView overrides these only during its camera pass.
+            var weather = LevelWeather.Active;
+            if (weather && weather.AddsVisibilityFog)
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                weather.FogDistances(distance);
+                return;
+            }
+            if (!gameScene) return;
             RenderSettings.fog = Enabled;
             if (RenderSettings.fogMode != FogMode.Linear) return;
             RenderSettings.fogStartDistance = Mathf.Clamp(distance * .085f, 55f, 140f);
