@@ -25,6 +25,7 @@ namespace ConductorChaos.EditorTools
             foreach (var surface in Components<Terrain>(scene))
                 surface.shadowCastingMode = ShadowCastingMode.Off;
 
+            if (ServiceRun.IsDesertScene(scene.name)) SmallSignsBeforeCurves(scene);
             if (scene.name is not (ServiceRun.SecondLevelScene or ServiceRun.ThirdLevelScene or ServiceRun.FourthLevelScene or ServiceRun.FifthLevelScene)) return;
             AddSideRoutes(scene);
             if (scene.name == ServiceRun.ThirdLevelScene) return;
@@ -569,6 +570,40 @@ namespace ConductorChaos.EditorTools
         }
 
         internal const string ChevronModel = "Assets/Art/Models/Environment/Desert/Sign_Chevron_01.fbx";
+
+        /// <summary>Woestijnlevels: de chevronborden vóór een bocht (naast recht spoor of een flauwe bocht) worden het kleine
+        /// bochtbord op dezelfde plek; de chevrons in de bocht zelf blijven. Zoals level 5.</summary>
+        static void SmallSignsBeforeCurves(Scene scene)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{SignModels}/Sign_Curve_01.fbx");
+            if (!model) return;
+            var pieces = Components<TrackPiece>(scene).Where(p => p.HasSockets).ToArray();
+            var chevrons = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>())
+                .Where(t => t.name.StartsWith("Bochtbord")).ToList();
+            foreach (var chevron in chevrons)
+            {
+                TrackPiece nearest = null;
+                float best = float.MaxValue;
+                foreach (var piece in pieces)
+                {
+                    if (((piece.StartPosition + piece.EndPosition) * .5f - chevron.position).sqrMagnitude > 40f * 40f) continue;
+                    for (int i = 0; i <= 8; i++)
+                    {
+                        piece.Evaluate(i / 8f, out var on, out _);
+                        float d = new Vector2(on.x - chevron.position.x, on.z - chevron.position.z).sqrMagnitude;
+                        if (d < best) { best = d; nearest = piece; }
+                    }
+                }
+                if (!nearest || Mathf.Abs(nearest.TurnDegrees) >= 25f) continue;   // staat in de bocht: chevron blijft
+                bool rightTurn = chevron.name.EndsWith("rechts");
+                var sign = (GameObject)PrefabUtility.InstantiatePrefab(model, chevron.parent);
+                sign.name = rightTurn ? "Bord · bocht rechts" : "Bord · bocht links";
+                sign.transform.SetPositionAndRotation(chevron.position, chevron.rotation);
+                // de bochtpijl wijst in het model naar rechts (gezien vanuit de trein): spiegelen voor links
+                if (!rightTurn) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
+                chevron.gameObject.SetActive(false);
+            }
+        }
 
         /// <summary>Bochtbord aan de buitenkant van de bocht: klein (Sign_Curve_01, ruit met bochtpijl) vóór de bocht, of het
         /// brede chevronbord (Sign_Chevron_01) in de bocht.</summary>

@@ -386,6 +386,7 @@ namespace ConductorChaos.EditorTools
             int PlaceChevrons(Transform root)
             {
                 var model = Model("Desert", "Sign_Chevron_01");
+                var small = Model("Desert", "Sign_Curve_01");   // klein bochtbord vóór de bocht
                 if (!model) return 0;
                 int made = 0;
                 for (int i = 0; i < route.Count; i++)
@@ -405,11 +406,13 @@ namespace ConductorChaos.EditorTools
                         var p = s.rail + outside * 3.9f;
                         if (InCanyon(p, 0.3f) || NearStation(p, 3f)) continue;
                         p.y = GroundAt(p);
-                        var go = Place(model, "Props", p - Vector3.up * 0.05f, Quaternion.LookRotation(-forward).eulerAngles.y, 1f, 1f, -0.05f, true);
+                        bool before = t < 0f && small;
+                        var go = Place(before ? small : model, "Props", p - Vector3.up * 0.05f, Quaternion.LookRotation(-forward).eulerAngles.y, 1f, 1f, -0.05f, true);
                         if (!go) continue;
-                        // de pijlen wijzen in het model naar links (gezien vanuit de trein; de FBX spiegelt X): spiegelen voor rechts
-                        if (rightTurn) go.transform.localScale = new Vector3(-1f, 1f, 1f);
-                        go.name = rightTurn ? "Bochtbord · rechts" : "Bochtbord · links";
+                        // gezien vanuit de trein (de FBX spiegelt X) wijzen de chevrons naar links en de bochtpijl naar rechts
+                        if (before ? !rightTurn : rightTurn) go.transform.localScale = new Vector3(-1f, 1f, 1f);
+                        go.name = before ? (rightTurn ? "Bord · bocht rechts" : "Bord · bocht links")
+                                         : (rightTurn ? "Bochtbord · rechts" : "Bochtbord · links");
                         go.transform.SetParent(root, true);
                         made++;
                     }
