@@ -1,6 +1,6 @@
 # Xbox & PC crossplay — ontwikkel- en releaseplan
 
-Status: gepland, geen implementatie of console-test uitgevoerd. Bijgewerkt 2026-11-29.
+Status: uitgesteld tot na PC-polish en expliciet akkoord van eigenaar; geen implementatie of console-test uitgevoerd. Bijgewerkt 2026-11-29.
 Tracking: [epic #248](https://github.com/mlemson/conductor-chaos/issues/248).
 Dit is een overkoepelend plan; maak afgebakende uitvoerissues volgens AGENTS.md. Geen tweede gameplay-, input- of netwerksysteem.
 
@@ -19,7 +19,16 @@ Dit is een overkoepelend plan; maak afgebakende uitvoerissues volgens AGENTS.md.
 - Zie bestaande issues #3 (netwerkkeuze), #79 (lobbyspelers), #91 (joincode/uitnodiging), #217 (eerste dienst). Controleer huidige implementatie en open PR's vóór uitbreidingen; aanwezigheid van packages is geen bewijs van werkende Relay of Xbox-compatibiliteit.
 - Serverautoriteit over trein, passagiers, deuren, grip, bagage, botsingen en echte ontsporing blijft verplicht. Zie PHYSICS_MOVEMENT.md, DERAILMENT_PHYSICS.md en TESTPLAN.md.
 
-## M0 — ID@Xbox en budget (parallel aan PC-ontwikkeling)
+## Voorfase — eerst PC-polish, geen externe kosten
+
+Besluit eigenaar 2026-11-29: eerst een gepolijste, stabiele en leuke PC-game. Geen ID@Xbox-aanmelding, pitch, gameplayvideo voor de aanvraag, betaalde licenties, devkit of betaalde diensten in deze fase. Xbox-aanmelding is geen blocker voor PC-ontwikkeling.
+
+- Prioriteit: stabiele multiplayer op PC (trein, spelers en objecten), goede controls en gamefeel, complete levels/objectives, consistente UI/art/audio, prestaties en vriendentests op PC.
+- Houd consoleportabiliteit in het achterhoofd: hergebruik Input System, platformneutrale gameplay en netwerkinterfaces. Controllerondersteuning op PC mag als reguliere gameplayverbetering worden opgepakt; geen console-specifieke implementatie zonder apart besluit.
+- Gate: eigenaar beoordeelt een gepolijste PC-build en geeft expliciet groen licht voordat M0 of console-specifieke taken starten. Extern budget blijft €0 totdat eigenaar anders besluit.
+- Registratiepoging gaf Access denied (1003); exacte oorzaak niet vastgesteld. Later opnieuw starten via [officiële Xbox-partnerpagina](https://developer.microsoft.com/en-US/games/partner/) en [registratiehandleiding](https://learn.microsoft.com/en-us/gaming/game-publishing/onboarding/onboarding-register). Microsoft adviseert een apart persoonlijk Microsoft-account voor de studio; eventueel privévenster gebruiken. Geen account nu nodig.
+
+## M0 — ID@Xbox en budget (pas na groen licht voor Xbox)
 
 - [ ] Eigenaar registreert als Xbox-partner en dient ID@Xbox-aanvraag in; pitch, korte gameplayvideo, screenshots, doelgroep, platforms, co-op en planning voorbereiden. Vraag naar geschiktheid van individuele ontwikkelaar, overeenkomsten en eventuele bedrijfs-/belastinggegevens.
 - [ ] Conceptgoedkeuring, NDA, titel-/GDK-overeenkomsten, Partner Center en toegang tot Unity Xbox-module regelen. Vraag Microsoft expliciet naar ontwikkelhardware (prijzen/leenmogelijkheden), Unity Preferred Platform-licentie, certificering en commerciële voorwaarden. Geen aanschaf of contract zonder expliciet akkoord.
