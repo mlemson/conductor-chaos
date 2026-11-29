@@ -29,6 +29,17 @@ internal static class SignShotQA
                 .Where(t => t.name.StartsWith("Bochtbord") || t.GetComponent<StationSign>() && t.GetComponentInParent<Transform>().root.name is "Dienstaanvullingen" or CampaignLevelBake.SideRoutesName)
                 .GroupBy(t => t.name).SelectMany(g => g.Take(2)).ToList();
             int n = 0;
+            // Elk bord in de scène (niet alleen de gefotografeerde): staat het vrij van elk spoor?
+            var boards = opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                .Where(t => t.name.StartsWith("Bochtbord") || t.GetComponent<StationSign>() && t.root.name is "Dienstaanvullingen" or CampaignLevelBake.SideRoutesName)
+                .ToList();
+            foreach (var board in boards)
+            {
+                float gap = CampaignLevelBake.TrackDistance(opened, board.position);
+                if (gap < CampaignLevelBake.TrackClearance) Debug.LogWarning($"SIGN OP HET SPOOR {scene}: {board.name} op {gap:F1} m van een spoor ({board.position})");
+                var close = boards.FirstOrDefault(other => other != board && (other.position - board.position).sqrMagnitude < 3f * 3f);
+                if (close) Debug.LogWarning($"SIGN OVERLAP {scene}: {board.name} en {close.name} ({board.position})");
+            }
             foreach (var sign in signs)
             {
                 var bounds = new Bounds(sign.position + Vector3.up * 1.4f, Vector3.one * .5f);
