@@ -6,7 +6,7 @@
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 73 | 35 | 0 | 0 | 3 |
+| 72 | 36 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
@@ -44,7 +44,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 
 ## 📋 Taken per status
 
-### 📝 Te doen (73)
+### 📝 Te doen (72)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -100,7 +100,6 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P1 | [#120 Achteruit bouwen in Track Builder](https://github.com/mlemson/conductor-chaos/issues/120) | Overig | — | — |
 | P1 | [#122 Maak het grijpen van klifranden vergevingsgezinder](https://github.com/mlemson/conductor-chaos/issues/122) | Overig | — | — |
 | P1 | [#131 Koppel goedgekeurde UI-sprites aan bestaande Unity-menu's en HUD](https://github.com/mlemson/conductor-chaos/issues/131) | Polish | — | — |
-| P1 | [#135 Spoorstukken laten aansluiten op wisselende terreinhoogte](https://github.com/mlemson/conductor-chaos/issues/135) | Overig | — | — |
 | P1 | [#142 Treinconfiguratie vindt spoor of locomotief niet duidelijk](https://github.com/mlemson/conductor-chaos/issues/142) | Overig | — | — |
 | P1 | [#144 Menu en HUD visueel verbeteren met bestaande iconen](https://github.com/mlemson/conductor-chaos/issues/144) | Overig | — | — |
 | P1 | [#172 Plaats drie personages met optilbare ragdoll in treinplayground](https://github.com/mlemson/conductor-chaos/issues/172) | Overig | — | — |
@@ -122,7 +121,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#197 Subtiele zwevende stofdeeltjes in de speelwereld](https://github.com/mlemson/conductor-chaos/issues/197) | Overig | — | — |
 | P2 | [#219 Treinsets Diesel jaren '60, Modern Express en Futuristic Express (modellen, dakladder, onderhoudspunten)](https://github.com/mlemson/conductor-chaos/issues/219) | Overig | — | — |
 
-### 🔧 Bezig (35)
+### 🔧 Bezig (36)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -135,6 +134,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P1 | [#66 Kolenverbruik: één begrijpelijke keteldruk-/brandstofwaarde](https://github.com/mlemson/conductor-chaos/issues/66) | Gameplay | @mlemson | — |
 | P1 | [#79 Lobby: toon echte aangesloten spelers in bestaand menu](https://github.com/mlemson/conductor-chaos/issues/79) | Multiplayer | @mlemson | — |
 | P1 | [#115 Houd de third-personcamera buiten de conducteur](https://github.com/mlemson/conductor-chaos/issues/115) | Overig | @mlemson | — |
+| P1 | [#135 Spoorstukken laten aansluiten op wisselende terreinhoogte](https://github.com/mlemson/conductor-chaos/issues/135) | Overig | @mlemson | — |
 | P1 | [#151 Locomotiefcabine: vaste bediening en werkende snelheidsmeter](https://github.com/mlemson/conductor-chaos/issues/151) | Overig | @mlemson | — |
 | P1 | [#152 Speler raakt soms vast bij spoor of trein](https://github.com/mlemson/conductor-chaos/issues/152) | Overig | @mlemson | — |
 | P1 | [#153 Losse handen laten wijken in smalle doorgangen](https://github.com/mlemson/conductor-chaos/issues/153) | Overig | @mlemson | — |
