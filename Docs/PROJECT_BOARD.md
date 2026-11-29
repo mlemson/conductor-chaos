@@ -2,11 +2,11 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/113 afgerond (3%)**
+**Voortgang: 3/114 afgerond (3%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 72 | 38 | 0 | 0 | 3 |
+| 72 | 39 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
@@ -14,7 +14,7 @@
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
     P1["P1 · Eerste speelbare co-opervaring · 0/75 klaar"]
-    P2["P2 · Bergavontuur en chaos · 0/12 klaar"]
+    P2["P2 · Bergavontuur en chaos · 0/13 klaar"]
     P0 --> P1 --> P2
 ```
 
@@ -22,7 +22,7 @@ flowchart LR
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
 | **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/75 | Eerste speelbare co-opervaring |
-| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/12 | Bergavontuur en chaos |
+| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/13 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
 
@@ -121,7 +121,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#197 Subtiele zwevende stofdeeltjes in de speelwereld](https://github.com/mlemson/conductor-chaos/issues/197) | Overig | — | — |
 | P2 | [#219 Treinsets Diesel jaren '60, Modern Express en Futuristic Express (modellen, dakladder, onderhoudspunten)](https://github.com/mlemson/conductor-chaos/issues/219) | Overig | — | — |
 
-### 🔧 Bezig (38)
+### 🔧 Bezig (39)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -163,6 +163,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#210 Rustiger hoofdmenu en lobby naar de nieuwe referentie](https://github.com/mlemson/conductor-chaos/issues/210) | Overig | @mlemson | — |
 | P2 | [#211 Handen dichter bij elkaar bij inzoomen](https://github.com/mlemson/conductor-chaos/issues/211) | Overig | @mlemson | — |
 | P2 | [#212 Richt de vrije hand met de camera tijdens eenhandige grip](https://github.com/mlemson/conductor-chaos/issues/212) | Overig | @mlemson | — |
+| P2 | [#251 Optionele FPS-limiet van 30 in menu’s en 60 tijdens het spelen](https://github.com/mlemson/conductor-chaos/issues/251) | Overig | @mlemson | — |
 
 ### 👀 Klaar voor review (0)
 
