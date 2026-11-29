@@ -12,7 +12,8 @@ Pivot midden-onder, Y omhoog, +Z voor, 1 unit = 1 m.
            Hoodoo_01, Hoodoo_02, Rock_Arch_01 (boog over het spoor: 11 m vrij onder de boog),
            Mesa_Back_01..03 (verre tafelbergen), Skull_Bull_01, Tumbleweed_01,
            Windmill_01 (knoop 'Rotor' draait om lokale Z), Mine_Entrance_01, MineCart_Gold_01, Mine_Crane_01,
-           Sign_BisonCrossing_01, Sign_Chevron_01, Flag_Pennant_01
+           Sign_BisonCrossing_01, Sign_Chevron_01, Flag_Pennant_01,
+           Sign_Rockfall_01, Sign_Snow_01, Sign_TrackDamage_01, Sign_WaterStop_01 (symboolborden langs het spoor, alle levels)
 
 Gebruik:  python ArtSource/Environment/Desert/build_desert_kit.py [naamfilter ...]
 """
@@ -64,6 +65,9 @@ MATERIALS = {
     "M_Env_Rope": (R["safari_hat"][2], R["safari_hat"], 0.05, -0.05, {"cells": 0.0}),
     "M_Env_SignYellow": (R["warning"][3], R["warning"], 0.05, 0.10, {"cells": 0.0, "rim": 0.15}),
     "M_Env_SignBlack": (R["ink"][3], R["ink"], 0.05, 0.10, {"cells": 0.0, "rim": 0.10}),
+    # informatiebord (waterstop): marineblauw zoals de stationsborden, druppel in licht waterblauw
+    "M_Env_SignNavy": (R["locker_blue"][2], R["locker_blue"], 0.05, 0.10, {"cells": 0.0, "rim": 0.15}),
+    "M_Env_SignWater": (R["water"][4], R["water"], 0.05, 0.15, {"cells": 0.0, "rim": 0.15}),
     "M_Env_FlagRed": (R["title_red"][2], R["title_red"], 0.05, 0.05, {"cells": 0.0, "cull": 0.0}),
 }
 
@@ -525,6 +529,81 @@ def sign_chevron(rng, W=1.9, H=0.62):
     return mk.merge(*parts)
 
 
+# ------------------------------------------------------------------ symboolborden langs het spoor (alle levels)
+# Zelfde opbouw als het bizonbord: houten paal achter, zwarte rand, geel vlak, zwart silhouet iets ervoor.
+# Elk losse silhouetdeel krijgt een eigen voorvlak (2 mm verschil), zodat overlappende delen nooit coplanair zijn.
+def _rot(points, a):
+    c, s_ = math.cos(a), math.sin(a)
+    return [(x * c - y * s_, x * s_ + y * c) for x, y in points]
+
+
+def _rect(cx, cy, length, width, a):
+    return [(cx + x, cy + y) for x, y in _rot([(-length / 2, -width / 2), (length / 2, -width / 2), (length / 2, width / 2),
+                                              (-length / 2, width / 2)], a)]
+
+
+def _blob(cx, cy, r, rng, n=6):
+    return [(cx + math.cos(2 * math.pi * k / n + 0.3) * r * rng.uniform(0.82, 1.08),
+             cy + math.sin(2 * math.pi * k / n + 0.3) * r * rng.uniform(0.82, 1.08)) for k in range(n)]
+
+
+def symbol_sign(shapes, square=False, S=0.62, fronts=None, board_mat="M_Env_SignYellow", symbol_mat="M_Env_SignBlack"):
+    """Bord op een paal met de gegeven silhouetten (lijst polygonen, bordcoördinaten in m rond het midden)."""
+    board_y = 2.15
+    parts = [box(-0.08, 0.08, -0.4, board_y + (S if not square else S * 0.75) - 0.05, -0.18, -0.02, "M_Env_Timber")]
+    if square:
+        h = S * 0.78
+        board = [(-h, -h), (h, -h), (h, h), (-h, h)]
+        rim = [(-h - 0.07, -h - 0.07), (h + 0.07, -h - 0.07), (h + 0.07, h + 0.07), (-h - 0.07, h + 0.07)]
+    else:
+        board = [(0, S), (S, 0), (0, -S), (-S, 0)]
+        rim = [(0, S + 0.07), (S + 0.07, 0), (0, -S - 0.07), (-S - 0.07, 0)]
+    parts.append(mk.prism(rim, -0.02, 0.03, c=0.015, mat="M_Env_SignBlack").transform(t=(0, board_y, 0)))
+    parts.append(mk.prism(board, 0.02, 0.06, c=0.012, mat=board_mat).transform(t=(0, board_y, 0)))
+    for k, shape in enumerate(shapes):
+        front = fronts[k] if fronts else 0.075 + 0.002 * k
+        parts.append(mk.prism(shape, 0.055, front, c=0.004, mat=symbol_mat).transform(t=(0, board_y, 0)))
+    parts.append(box(-0.1, 0.1, board_y + (S if not square else S * 0.78 + 0.07) - 0.02,
+                     board_y + (S if not square else S * 0.78 + 0.07) + 0.06, -0.05, 0.0, "M_Env_IronBand", 0.01))
+    return mk.merge(*parts)
+
+
+def sign_rockfall(rng):
+    """Steenslag: schuine rotswand rechts, drie vallende stenen links."""
+    cliff = [(-0.02, -0.30), (0.28, -0.30), (0.28, 0.27), (0.13, 0.31), (0.06, 0.10)]
+    rocks = [_blob(-0.10, 0.15, 0.07, rng), _blob(-0.26, -0.02, 0.065, rng), _blob(-0.13, -0.21, 0.085, rng)]
+    return symbol_sign([cliff] + rocks)
+
+
+def sign_snow(rng):
+    """Sneeuw: zesarmige sneeuwvlok met zijtakjes."""
+    # overlappende delen >= 6 mm uit elkaar (zfight.py): bord 6,0, takjes 6,6 / 7,2, armen 7,8 / 9,0 / 10,2 cm
+    shapes = [_rect(0, 0, 0.60, 0.065, math.pi / 2 + k * math.pi / 3) for k in range(3)]
+    fronts = [0.078, 0.090, 0.102]
+    for d, front in ((-1, 0.072), (1, 0.066)):
+        for k in range(6):
+            a = math.pi / 2 + k * math.pi / 3
+            cx, cy = math.cos(a) * 0.19, math.sin(a) * 0.19
+            shapes.append(_rect(cx + math.cos(a + d * 0.9) * 0.045, cy + math.sin(a + d * 0.9) * 0.045, 0.12, 0.05, a + d * 0.9))
+            fronts.append(front)
+    return symbol_sign(shapes, fronts=fronts)
+
+
+def sign_track_damage(rng):
+    """Spoorschade: moersleutel (het reparatiesymbool van de HUD), schuin over het bord."""
+    wrench = [(-0.31, -0.045), (0.09, -0.045), (0.13, -0.095), (0.20, -0.115), (0.27, -0.095), (0.305, -0.06),
+              (0.305, -0.04), (0.19, -0.04), (0.19, 0.04), (0.305, 0.04), (0.305, 0.06), (0.27, 0.095), (0.20, 0.115),
+              (0.13, 0.095), (0.09, 0.045), (-0.31, 0.045), (-0.335, 0.0)]
+    return symbol_sign([_rot(wrench, math.pi / 4)])
+
+
+def sign_water_stop(rng):
+    """Waterstop: vierkant blauw informatiebord met een lichtblauwe waterdruppel (geen gevaar, dus niet geel)."""
+    right = [(0.0, 0.31), (0.08, 0.18), (0.15, 0.05), (0.185, -0.07), (0.17, -0.17), (0.10, -0.245)]
+    drop = right + [(0.0, -0.27)] + [(-x, y) for x, y in reversed(right[1:])]
+    return symbol_sign([drop], square=True, board_mat="M_Env_SignNavy", symbol_mat="M_Env_SignWater")
+
+
 def flag_pennant(rng, H=3.4):
     parts = [mk.cylinder(0.045, H + 0.3, 8, 0.0, mat="M_Env_TimberDark", axis="y").transform(t=(0, (H + 0.3) / 2 - 0.3, 0))]
     parts.append(mk.ellipsoid(0.07, 0.07, 0.07, 8, 5, mat="M_Env_Gold").transform(t=(0, H + 0.03, 0)))
@@ -605,6 +684,11 @@ def build(rng_for):
     A["Mine_Crane_01"] = (mine_crane(r), 600, 0.20)
     A["Sign_BisonCrossing_01"] = (sign_bison(r), 1500, 0.10)
     A["Sign_Chevron_01"] = (sign_chevron(r), 1500, 0.10)
+    r = rng_for(67)
+    A["Sign_Rockfall_01"] = (sign_rockfall(r), 1500, 0.10)
+    A["Sign_Snow_01"] = (sign_snow(r), 1500, 0.10)
+    A["Sign_TrackDamage_01"] = (sign_track_damage(r), 1500, 0.10)
+    A["Sign_WaterStop_01"] = (sign_water_stop(r), 1500, 0.10)
     A["Flag_Pennant_01"] = (flag_pennant(r), 1500, 0.10)
     return A
 

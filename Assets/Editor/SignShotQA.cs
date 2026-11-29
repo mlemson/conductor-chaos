@@ -25,13 +25,14 @@ internal static class SignShotQA
         {
             var opened = EditorSceneManager.OpenScene($"Assets/Scenes/{scene}.unity", OpenSceneMode.Single);
             new CampaignLevelBake().OnProcessScene(opened, null);
+            new CampaignStopBake().OnProcessScene(opened, null);
             var signs = opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
-                .Where(t => t.name.StartsWith("Bochtbord") || t.GetComponent<StationSign>() && t.GetComponentInParent<Transform>().root.name is "Dienstaanvullingen" or CampaignLevelBake.SideRoutesName)
+                .Where(t => t.name.StartsWith("Bochtbord") || t.name.StartsWith("Bord ·") || t.GetComponent<StationSign>() && t.root.name is "Dienstaanvullingen" or "Tussenhaltes" or CampaignLevelBake.SideRoutesName)
                 .GroupBy(t => t.name).SelectMany(g => g.Take(2)).ToList();
             int n = 0;
             // Elk bord in de scène (niet alleen de gefotografeerde): staat het vrij van elk spoor?
             var boards = opened.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
-                .Where(t => t.name.StartsWith("Bochtbord") || t.GetComponent<StationSign>() && t.root.name is "Dienstaanvullingen" or CampaignLevelBake.SideRoutesName)
+                .Where(t => t.name.StartsWith("Bochtbord") || t.name.StartsWith("Bord ·") || t.GetComponent<StationSign>() && t.root.name is "Dienstaanvullingen" or "Tussenhaltes" or CampaignLevelBake.SideRoutesName)
                 .ToList();
             foreach (var board in boards)
             {

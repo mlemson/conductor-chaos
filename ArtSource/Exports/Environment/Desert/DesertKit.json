@@ -502,6 +502,87 @@
         "M_Env_Timber",
         "M_Env_TimberDark"
       ]
+    },
+    "Sign_Rockfall_01": {
+      "fbx": "Assets/Art/Models/Environment/Desert/Sign_Rockfall_01.fbx",
+      "tris": 440,
+      "min": [
+        -0.69,
+        -0.4,
+        -0.18
+      ],
+      "max": [
+        0.69,
+        2.84,
+        0.081
+      ],
+      "materials": [
+        "M_Env_IronBand",
+        "M_Env_SignBlack",
+        "M_Env_SignYellow",
+        "M_Env_Timber"
+      ]
+    },
+    "Sign_Snow_01": {
+      "fbx": "Assets/Art/Models/Environment/Desert/Sign_Snow_01.fbx",
+      "tris": 692,
+      "min": [
+        -0.69,
+        -0.4,
+        -0.18
+      ],
+      "max": [
+        0.69,
+        2.84,
+        0.102
+      ],
+      "materials": [
+        "M_Env_IronBand",
+        "M_Env_SignBlack",
+        "M_Env_SignYellow",
+        "M_Env_Timber"
+      ]
+    },
+    "Sign_TrackDamage_01": {
+      "fbx": "Assets/Art/Models/Environment/Desert/Sign_TrackDamage_01.fbx",
+      "tris": 404,
+      "min": [
+        -0.69,
+        -0.4,
+        -0.18
+      ],
+      "max": [
+        0.69,
+        2.84,
+        0.075
+      ],
+      "materials": [
+        "M_Env_IronBand",
+        "M_Env_SignBlack",
+        "M_Env_SignYellow",
+        "M_Env_Timber"
+      ]
+    },
+    "Sign_WaterStop_01": {
+      "fbx": "Assets/Art/Models/Environment/Desert/Sign_WaterStop_01.fbx",
+      "tris": 364,
+      "min": [
+        -0.554,
+        -0.4,
+        -0.18
+      ],
+      "max": [
+        0.554,
+        2.764,
+        0.075
+      ],
+      "materials": [
+        "M_Env_IronBand",
+        "M_Env_SignBlack",
+        "M_Env_SignNavy",
+        "M_Env_SignWater",
+        "M_Env_Timber"
+      ]
     }
   },
   "materials": {
@@ -901,6 +982,38 @@
       "opts": {
         "cells": 0.0,
         "rim": 0.1
+      }
+    },
+    "M_Env_SignNavy": {
+      "base": "#545E90",
+      "ramp": [
+        "#333A62",
+        "#3A4270",
+        "#545E90",
+        "#5D689A",
+        "#6F76A2"
+      ],
+      "rampShift": 0.1,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.15
+      }
+    },
+    "M_Env_SignWater": {
+      "base": "#ADD7ED",
+      "ramp": [
+        "#6B8CB6",
+        "#83C2EB",
+        "#8EC7EC",
+        "#9ACCEC",
+        "#ADD7ED"
+      ],
+      "rampShift": 0.15,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.15
       }
     },
     "M_Env_FlagRed": {

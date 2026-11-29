@@ -102,8 +102,8 @@ namespace ConductorChaos.EditorTools
                 var entry = rockfalls.GetArrayElementAtIndex(i);
                 var site = entry.FindPropertyRelative("site").objectReferenceValue as Transform;
                 var trigger = entry.FindPropertyRelative("trigger").objectReferenceValue as BoxCollider;
-                if (site && trigger) Sign(root, terrain, trigger.bounds.center - site.forward * 8f, site.forward,
-                    snow ? "SNEEUW\nSCHEP OF PLOEG" : "GEVAAR\nSTEENSLAG");
+                if (site && trigger) SymbolSign(root, terrain, trigger.bounds.center - site.forward * 8f, site.forward,
+                    snow ? "Sign_Snow_01" : "Sign_Rockfall_01", snow ? "Bord · sneeuw" : "Bord · steenslag");
             }
             if (snow) return;
             var damages = config.FindProperty("damages");
@@ -111,7 +111,8 @@ namespace ConductorChaos.EditorTools
             {
                 var point = damages.GetArrayElementAtIndex(i).FindPropertyRelative("repair").objectReferenceValue as RepairPoint;
                 if (point && !point.GetComponent<TrackSwitch>() && point.TryGetComponent<TrackPiece>(out var piece) && piece.HasSockets)
-                    Sign(root, terrain, piece.StartPosition - piece.StartDirection * 24f, piece.StartDirection, "REM\nSPOOR CONTROLEREN");
+                    SymbolSign(root, terrain, piece.StartPosition - piece.StartDirection * 24f, piece.StartDirection,
+                        "Sign_TrackDamage_01", "Bord · spoorschade");
             }
         }
 
@@ -163,7 +164,7 @@ namespace ConductorChaos.EditorTools
             }
             Debug.Log($"[Campaign] Watertoren bij {track.name}, uitloop {tower.OutletPosition.y - rail.y:F1} m boven de rail.", tower);
             pipe.localRotation = startRotation;
-            Sign(root, terrain, rail - forward * 14f, forward, "WATERSTOP\nKETELWAGON");
+            SymbolSign(root, terrain, rail - forward * 14f, forward, "Sign_WaterStop_01", "Bord · waterstop");
         }
 
         private static TrackSwitch FindSwitch(Scene scene, string tag) =>
@@ -481,15 +482,12 @@ namespace ConductorChaos.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (!prefab || !prefab.GetComponentInChildren<StationSign>()) return null;
 
+            // eerst een vrije plek zoeken, dan pas het bord maken (anders telt het nieuwe bord als buur)
+            if (!ClearSpot(root.gameObject.scene, rail, Vector3.Cross(Vector3.up, forward), 3.75f, true, out var place)) return null;
             var board = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
             board.name = message;
             var sign = board.GetComponentInChildren<StationSign>();
             Vector3 face = board.transform.InverseTransformDirection(sign.transform.forward);
-            if (!ClearSpot(root.gameObject.scene, rail, Vector3.Cross(Vector3.up, forward), 3.75f, true, out var place))
-            {
-                Object.DestroyImmediate(board);
-                return null;
-            }
             place.y = Ground(terrain, place, rail.y - .5f);
             board.transform.SetPositionAndRotation(place, Quaternion.LookRotation(-forward) * Quaternion.Inverse(Quaternion.LookRotation(face)));
             foreach (var collider in board.GetComponentsInChildren<Collider>())
@@ -503,9 +501,31 @@ namespace ConductorChaos.EditorTools
             return sign;
         }
 
-        /// <summary>Waarschuwing langs het spoor op het stationsbord met bordletters (geen losse kubus met standaardfont).</summary>
+        /// <summary>Tekstbord (bv. haltenaam) op het stationsbord met bordletters.</summary>
         internal static void Sign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, string message) =>
             RouteBoard(root, terrain, rail, forward, message.Replace('\n', ' '));
+
+        /// <summary>Symboolbord uit de bordenset (geel met zwart silhouet) rechts naast het spoor, vrij van elk spoor.</summary>
+        internal static GameObject SymbolSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, string model, string name) =>
+            PlaceSign(root, terrain, rail, forward, Vector3.Cross(Vector3.up, forward), 3.75f, true, $"{SignModels}/{model}.fbx", name);
+
+        internal const string SignModels = "Assets/Art/Models/Environment/Desert";
+
+        /// <summary>Zet een bordmodel naast het spoor met de voorkant naar de trein: minstens TrackClearance van elk
+        /// spoor en niet binnen 4 m van een ander bord. Geen geschikte plek: geen bord.</summary>
+        static GameObject PlaceSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, Vector3 side, float offset,
+            bool bothSides, string modelPath, string name)
+        {
+            forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (!model || forward.sqrMagnitude < .5f) return null;
+            if (!ClearSpot(root.gameObject.scene, rail, side, offset, bothSides, out var place)) return null;
+            place.y = Ground(terrain, place, rail.y - .5f) - .05f;
+            var sign = (GameObject)PrefabUtility.InstantiatePrefab(model, root);
+            sign.name = name;
+            sign.transform.SetPositionAndRotation(place, Quaternion.LookRotation(-forward));
+            return sign;
+        }
 
         /// <summary>Minimale afstand (m) van een bord tot de hartlijn van elk spoor: trein ±1,5 m breed plus marge.</summary>
         internal const float TrackClearance = 3f;
@@ -519,11 +539,17 @@ namespace ConductorChaos.EditorTools
                 foreach (float extra in new[] { 0f, 1.3f, 2.6f })
                 {
                     place = rail + side * sign * (offset + extra);
-                    if (TrackDistance(scene, place) >= TrackClearance) return true;
+                    if (TrackDistance(scene, place) >= TrackClearance && !NearSign(scene, place)) return true;
                 }
             place = rail;
             return false;
         }
+
+        /// <summary>Staat er binnen 4 m al een bord (bochtbord, symboolbord of stationsbord)?</summary>
+        internal static bool NearSign(Scene scene, Vector3 point) =>
+            scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>()).Any(t =>
+                (t.name.StartsWith("Bochtbord") || t.name.StartsWith("Bord ·") || t.GetComponent<StationSign>()) &&
+                new Vector2(t.position.x - point.x, t.position.z - point.z).sqrMagnitude < 4f * 4f);
 
         /// <summary>Horizontale afstand (m) van een punt tot de dichtstbijzijnde spoorhartlijn in de scène.</summary>
         internal static float TrackDistance(Scene scene, Vector3 point)
@@ -544,24 +570,14 @@ namespace ConductorChaos.EditorTools
 
         internal const string ChevronModel = "Assets/Art/Models/Environment/Desert/Sign_Chevron_01.fbx";
 
-        /// <summary>Geel bochtbord met drie pijlpunten (Sign_Chevron_01), net als in de woestijnlevels.</summary>
+        /// <summary>Geel bochtbord met drie pijlpunten (Sign_Chevron_01) aan de buitenkant van de bocht.</summary>
         internal static void CurveSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, bool rightTurn)
         {
-            forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ChevronModel);
-            if (!model || forward.sqrMagnitude < .5f) return;
-            Vector3 outside = Vector3.Cross(Vector3.up, forward) * (rightTurn ? -1f : 1f);
-            // alleen aan de buitenkant van de bocht: liever geen bord dan een bord tussen twee sporen
-            if (!ClearSpot(root.gameObject.scene, rail, outside, 3.9f, false, out var place)) return;
-            // twee bochten vlak bij elkaar (hoofdspoor en doorsteek): niet twee borden door elkaar heen
-            foreach (Transform other in root)
-                if (other.name.StartsWith("Bochtbord") && (other.position - place).sqrMagnitude < 4f * 4f) return;
-            place.y = Ground(terrain, place, rail.y - .5f) - .05f;
-            var sign = (GameObject)PrefabUtility.InstantiatePrefab(model, root);
-            sign.name = rightTurn ? "Bochtbord · rechts" : "Bochtbord · links";
-            sign.transform.SetPositionAndRotation(place, Quaternion.LookRotation(-forward));
+            Vector3 outside = Vector3.Cross(Vector3.up, Vector3.ProjectOnPlane(forward, Vector3.up).normalized) * (rightTurn ? -1f : 1f);
+            var sign = PlaceSign(root, terrain, rail, forward, outside, 3.9f, false, ChevronModel,
+                rightTurn ? "Bochtbord · rechts" : "Bochtbord · links");
             // de pijlen wijzen in het model naar links (gezien vanuit de trein; de FBX spiegelt X): spiegelen voor rechts
-            if (rightTurn) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
+            if (sign && rightTurn) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
         }
 
         internal static GameObject Box(Transform root, string name, Vector3 position, Quaternion rotation,

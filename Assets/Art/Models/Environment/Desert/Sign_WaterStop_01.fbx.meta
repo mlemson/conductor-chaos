@@ -1,0 +1,55 @@
+fileFormatVersion: 2
+guid: fe2ab4b5bc74ef251ff5457e0ca4b3f4
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_IronBand
+    second: {fileID: 2100000, guid: 273cb960fb84b847a680de796be2843c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_SignBlack
+    second: {fileID: 2100000, guid: acf4865eb8a4905a80fcd3c910437163, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_SignNavy
+    second: {fileID: 2100000, guid: 59ccaf4695616aac4d98d939a2e38efa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_SignWater
+    second: {fileID: 2100000, guid: 1a726b369920334d2495c428dd54e83a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Timber
+    second: {fileID: 2100000, guid: c6569ae4dde23387a129101006d7588f, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
