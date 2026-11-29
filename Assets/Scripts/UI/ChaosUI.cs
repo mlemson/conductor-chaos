@@ -196,20 +196,7 @@ namespace ConductorChaos.UI
             tint.disabledColor = new Color(0.61f, 0.58f, 0.62f, 0.7f);
             tint.colorMultiplier = 1f;
             button.colors = tint;
-            if (enabled)
-            {
-                var focus = rt.gameObject.AddComponent<Outline>();
-                focus.effectColor = GoldLight;
-                focus.effectDistance = new Vector2(2f, 2f);
-                focus.enabled = false;
-                var events = rt.gameObject.AddComponent<EventTrigger>();
-                var select = new EventTrigger.Entry { eventID = EventTriggerType.Select };
-                select.callback.AddListener(_ => focus.enabled = true);
-                var deselect = new EventTrigger.Entry { eventID = EventTriggerType.Deselect };
-                deselect.callback.AddListener(_ => focus.enabled = false);
-                events.triggers.Add(select);
-                events.triggers.Add(deselect);
-            }
+            if (enabled) AddFocusRing(rt);
             if (onClick != null) button.onClick.AddListener(onClick);
             Text label = Label(rt, "Caption", caption, size, foreground, TextAnchor.MiddleCenter, FontStyle.Bold);
             label.resizeTextForBestFit = true;
@@ -233,6 +220,52 @@ namespace ConductorChaos.UI
                 captionRect.offsetMin = Vector2.zero;
                 captionRect.offsetMax = Vector2.zero;
             }
+            return button;
+        }
+
+        // Lichte rand zodra een knop via toetsenbord/controller geselecteerd is.
+        private static void AddFocusRing(RectTransform rt)
+        {
+            var focus = rt.gameObject.AddComponent<Outline>();
+            focus.effectColor = GoldLight;
+            focus.effectDistance = new Vector2(2f, 2f);
+            focus.enabled = false;
+            var events = rt.gameObject.AddComponent<EventTrigger>();
+            var select = new EventTrigger.Entry { eventID = EventTriggerType.Select };
+            select.callback.AddListener(_ => focus.enabled = true);
+            var deselect = new EventTrigger.Entry { eventID = EventTriggerType.Deselect };
+            deselect.callback.AddListener(_ => focus.enabled = false);
+            events.triggers.Add(select);
+            events.triggers.Add(deselect);
+        }
+
+        /// <summary>Aan/uit-schakelaar: goud met knop rechts = aan, leisteen met knop links = uit; "Aan"/"Uit" ernaast.</summary>
+        public static Button Switch(Transform parent, string name, Vector2 min, Vector2 max, bool on,
+            UnityEngine.Events.UnityAction<bool> onChange)
+        {
+            RectTransform track = Panel(parent, name, min, max, on ? Gold : Slate);
+            Image face = track.GetComponent<Image>();
+            face.raycastTarget = true;
+            RectTransform knob = Panel(track, "Knop", Vector2.zero, Vector2.one, Paper);
+            knob.offsetMin = new Vector2(4f, 4f);
+            knob.offsetMax = new Vector2(-4f, -4f);
+            Text state = Label(track, "Stand", "", 19, Paper, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(1f, 0f), new Vector2(2.6f, 1f));
+            Button button = track.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            var tint = button.colors;
+            tint.highlightedColor = new Color(1f, 0.96f, 0.89f, 1f);
+            tint.selectedColor = tint.highlightedColor;
+            button.colors = tint;
+            AddFocusRing(track);
+            void Apply()
+            {
+                face.color = on ? Gold : Slate;
+                knob.anchorMin = new Vector2(on ? .5f : 0f, 0f);
+                knob.anchorMax = new Vector2(on ? 1f : .5f, 1f);
+                state.text = on ? "Aan" : "Uit";
+            }
+            Apply();
+            button.onClick.AddListener(() => { on = !on; Apply(); onChange?.Invoke(on); });
             return button;
         }
 
@@ -271,8 +304,8 @@ namespace ConductorChaos.UI
             fill.anchorMax = new Vector2(0.5f, 1f);
             RectTransform handleArea = Rect(baseRt, "HandleArea", Vector2.zero, Vector2.one,
                 new Vector2(9, 0), new Vector2(-9, 0));
-            RectTransform handle = Panel(handleArea, "Handle", new Vector2(0.5f, 0), new Vector2(0.5f, 1), GoldLight);
-            handle.sizeDelta = new Vector2(22, 4);
+            RectTransform handle = Panel(handleArea, "Handle", new Vector2(0.5f, 0), new Vector2(0.5f, 1), GoldLight, 2, Hex("#AD5B24"));
+            handle.sizeDelta = new Vector2(26, 14); // steekt boven en onder de baan uit: duidelijk een greep
             slider.fillRect = fill;
             slider.handleRect = handle;
             slider.targetGraphic = handle.GetComponent<Image>();

@@ -23,7 +23,7 @@ namespace ConductorChaos.Playground
         private Screen screen;
         private Canvas canvas;
         private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel;
-        private Text volumeText, muteText, musicVolumeText, musicEnabledText, cameraBobText, viewDistanceText;
+        private Text volumeText, musicVolumeText, viewDistanceText;
         private int viewDistance;
         private bool muted, musicEnabled;
         private Button playButton, resumeButton, settingsBack, routesBack;
@@ -101,51 +101,27 @@ namespace ConductorChaos.Playground
             BuildRoutes(root);
 
             settingsPanel = ChaosUI.MenuPanel(root, "Settings", V(.36f, .07f), V(.96f, .90f));
-            RectTransform settingsHeading = ChaosUI.Panel(settingsPanel, "Heading paper", V(.035f, .895f), V(.32f, .98f), ChaosUI.Paper);
-            ChaosUI.Label(settingsHeading, "Heading", "INSTELLINGEN", 24, ChaosUI.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RectTransform audioTab = ChaosUI.Panel(settingsPanel, "Selected audio tab", V(.035f, .77f), V(.25f, .875f), ChaosUI.Gold);
-            ChaosUISpriteCatalog.Add(audioTab, "Speaker", "audio", V(.04f, .08f), V(.26f, .92f), ChaosUI.Ink);
-            ChaosUI.Label(audioTab, "Label", "Geluid", 18, ChaosUI.Ink, TextAnchor.MiddleCenter,
-                FontStyle.Bold, V(.26f, 0f), V(1f, 1f));
-            ChaosUI.Action(settingsPanel, "Controls tab", "Besturing", V(.26f, .77f), V(.49f, .875f), ChaosUI.Paper, ChaosUI.Ink, null, 16, false, "controls");
-            ChaosUI.Action(settingsPanel, "Accessibility tab", "Toegankelijkheid", V(.50f, .77f), V(.84f, .875f), ChaosUI.Paper, ChaosUI.Ink, null, 15, false, "accessibility");
-
-            ChaosUI.Label(settingsPanel, "Master volume", "Mastervolume", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .650f), V(.34f, .745f));
-            ChaosUI.VolumeSlider(settingsPanel, V(.36f, .676f), V(.78f, .719f), AudioListener.volume, SetVolume);
-            volumeText = ChaosUI.Label(settingsPanel, "Master volume value", Mathf.RoundToInt(AudioListener.volume * 100) + "%", 18, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.8f, .650f), V(.96f, .745f));
-
+            // Kop en twee secties met rijen (label · bediening · waarde). Geen nep-tabbladen meer voor besturing/toegankelijkheid.
+            ChaosUI.Label(settingsPanel, "Heading", "Instellingen", 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .875f), V(.7f, .975f));
+            SettingsSection("Geluid", "audio", .805f);
+            volumeText = SettingsSlider("Mastervolume", .715f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
             float musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ServiceMusic.MusicVolumeKey, ServiceMusic.DefaultMusicVolume));
-            ChaosUI.Label(settingsPanel, "Music volume", "Muziekvolume", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .545f), V(.34f, .640f));
-            ChaosUI.VolumeSlider(settingsPanel, V(.36f, .571f), V(.78f, .614f), musicVolume, SetMusicVolume);
-            musicVolumeText = ChaosUI.Label(settingsPanel, "Music volume value", Mathf.RoundToInt(musicVolume * 100) + "%", 18, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.8f, .545f), V(.96f, .640f));
-
-            ChaosUI.Label(settingsPanel, "Music", "Muziek", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .440f), V(.34f, .535f));
-            Button musicSwitch = ChaosUI.Action(settingsPanel, "Music switch", musicEnabled ? "Aan" : "Uit",
-                V(.36f, .445f), V(.52f, .530f), ChaosUI.Paper, ChaosUI.Ink, ToggleMusic, 20);
-            musicEnabledText = musicSwitch.GetComponentInChildren<Text>();
-
-            ChaosUI.Label(settingsPanel, "Sound", "Geluid", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .335f), V(.34f, .430f));
-            Button soundSwitch = ChaosUI.Action(settingsPanel, "Sound switch", muted ? "Uit" : "Aan",
-                V(.36f, .340f), V(.52f, .425f), ChaosUI.Paper, ChaosUI.Ink, ToggleMute, 20);
-            muteText = soundSwitch.GetComponentInChildren<Text>();
-
-            ChaosUI.Label(settingsPanel, "Camera motion", "Camerabeweging", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .230f), V(.34f, .325f));
-            Button cameraBobSwitch = ChaosUI.Action(settingsPanel, "Camera motion switch", PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0 ? "Aan" : "Uit",
-                V(.36f, .235f), V(.52f, .320f), ChaosUI.Paper, ChaosUI.Ink, ToggleCameraBob, 20);
-            cameraBobText = cameraBobSwitch.GetComponentInChildren<Text>();
-
-            ChaosUI.Label(settingsPanel, "View distance", "Zichtafstand", 19, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.04f, .125f), V(.34f, .220f));
-            ChaosUI.VolumeSlider(settingsPanel, V(.36f, .151f), V(.78f, .194f),
-                Mathf.InverseLerp(MinimumViewDistance, MaximumViewDistance, viewDistance), SetViewDistance);
-            viewDistanceText = ChaosUI.Label(settingsPanel, "View distance value", $"{viewDistance} m", 18, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.8f, .125f), V(.96f, .220f));
-            settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.69f, .025f), V(.96f, .115f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 18, iconKey: "back");
+            musicVolumeText = SettingsSlider("Muziekvolume", .625f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
+            ChaosUI.Switch(SettingsRow("Muziek", .535f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
+            ChaosUI.Switch(SettingsRow("Alle geluid", .445f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
+            SettingsSection("Beeld", "lantern", .345f);
+            ChaosUI.Switch(SettingsRow("Camerabeweging", .255f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
+                PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
+            viewDistanceText = SettingsSlider("Zichtafstand", .165f, Mathf.InverseLerp(MinimumViewDistance, MaximumViewDistance, viewDistance),
+                SetViewDistance, $"{viewDistance} m");
+            settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
-            ChaosUI.Label(pausePanel, "Heading", "GEPAUZEERD", 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
+            ChaosUI.Label(pausePanel, "Heading", "Gepauzeerd", 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
             resumeButton = ChaosUI.Action(pausePanel, "Resume", "Verder spelen", V(.08f, .62f), V(.92f, .74f), ChaosUI.Gold, ChaosUI.Ink, () => SetScreen(Screen.Game), 22, iconKey: "play");
             ChaosUI.Action(pausePanel, "Unstuck", "Terug op de trein", V(.08f, .47f), V(.92f, .59f), ChaosUI.Paper, ChaosUI.Ink, Unstuck, 20);
-            ChaosUI.Action(pausePanel, "Settings", "INSTELLINGEN", V(.08f, .32f), V(.92f, .44f), ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 20, iconKey: "options");
-            ChaosUI.Action(pausePanel, "Main", "HOOFDMENU", V(.08f, .17f), V(.92f, .29f), ChaosUI.Paper, ChaosUI.Ink, () =>
+            ChaosUI.Action(pausePanel, "Settings", "Instellingen", V(.08f, .32f), V(.92f, .44f), ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 20, iconKey: "options");
+            ChaosUI.Action(pausePanel, "Main", "Hoofdmenu", V(.08f, .17f), V(.92f, .29f), ChaosUI.Paper, ChaosUI.Ink, () =>
             {
                 if (ServiceRun.Active) networkHost?.Leave();
                 SetScreen(Screen.Main);
@@ -201,6 +177,26 @@ namespace ConductorChaos.Playground
             copyButton.gameObject.SetActive(false);
             beginButton.gameObject.SetActive(false);
             leaveButton.gameObject.SetActive(false);
+        }
+
+        private void SettingsSection(string caption, string iconKey, float bottom)
+        {
+            ChaosUISpriteCatalog.Add(settingsPanel, caption + " icoon", iconKey, V(.035f, bottom + .008f), V(.085f, bottom + .062f), ChaosUI.GoldLight);
+            ChaosUI.Label(settingsPanel, caption, caption, 22, ChaosUI.GoldLight, TextAnchor.MiddleLeft, FontStyle.Bold, V(.085f, bottom), V(.6f, bottom + .07f));
+        }
+
+        private RectTransform SettingsRow(string caption, float bottom)
+        {
+            RectTransform row = ChaosUI.Panel(settingsPanel, caption, V(.035f, bottom), V(.965f, bottom + .078f), Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
+            ChaosUI.Label(row, "Label", caption, 20, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.02f, 0f), V(.34f, 1f));
+            return row;
+        }
+
+        private Text SettingsSlider(string caption, float bottom, float value, UnityEngine.Events.UnityAction<float> onChange, string shown)
+        {
+            RectTransform row = SettingsRow(caption, bottom);
+            ChaosUI.VolumeSlider(row, V(.36f, .36f), V(.84f, .64f), value, onChange);
+            return ChaosUI.Label(row, caption + " waarde", shown, 20, ChaosUI.Paper, TextAnchor.MiddleRight, FontStyle.Bold, V(.85f, 0f), V(.985f, 1f));
         }
 
         private Button MenuAction(string name, string caption, float bottom, float top, Color color,
@@ -365,9 +361,8 @@ namespace ConductorChaos.Playground
         }
         private void SetVolume(float value) { AudioListener.volume = value; PlayerPrefs.SetFloat("ChaosUI.Volume", value); if (volumeText) volumeText.text = Mathf.RoundToInt(value * 100) + "%"; }
         private void SetMusicVolume(float value) { value = Mathf.Clamp01(value); PlayerPrefs.SetFloat(ServiceMusic.MusicVolumeKey, value); if (musicVolumeText) musicVolumeText.text = Mathf.RoundToInt(value * 100) + "%"; }
-        private void ToggleMusic() { musicEnabled = !musicEnabled; PlayerPrefs.SetInt(ServiceMusic.MusicEnabledKey, musicEnabled ? 1 : 0); if (musicEnabledText) musicEnabledText.text = musicEnabled ? "Aan" : "Uit"; }
-        private void ToggleMute() { muted = !muted; AudioListener.pause = muted; PlayerPrefs.SetInt("ChaosUI.Muted", muted ? 1 : 0); if (muteText) muteText.text = muted ? "Uit" : "Aan"; }
-        private void ToggleCameraBob() { bool enabled = PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) == 0; PlayerPrefs.SetInt("ChaosUI.CameraBob", enabled ? 1 : 0); if (cameraBobText) cameraBobText.text = enabled ? "Aan" : "Uit"; }
+        private void SetMusic(bool on) { musicEnabled = on; PlayerPrefs.SetInt(ServiceMusic.MusicEnabledKey, on ? 1 : 0); }
+        private void SetMuted(bool value) { muted = value; AudioListener.pause = value; PlayerPrefs.SetInt("ChaosUI.Muted", value ? 1 : 0); }
         private void SetViewDistance(float value)
         {
             viewDistance = 25 * Mathf.RoundToInt(Mathf.Lerp(MinimumViewDistance, MaximumViewDistance, value) / 25f);

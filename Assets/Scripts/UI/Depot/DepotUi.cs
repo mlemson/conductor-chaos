@@ -152,12 +152,24 @@ namespace ConductorChaos.UI.Depot
             return Pic(parent, ChaosUISpriteCatalog.Find(key), x, y, size, size, true, tint);
         }
 
-        /// <summary>Een treinfoto (render) als sprite; op slot = grijs en donker, maar herkenbaar.</summary>
-        public static Image Vehicle(Transform parent, string spriteName, float x, float y, float w, float h, bool locked = false)
+        // Alle renders in Resources/Depot delen één cameraschaal (wielen zijn overal even groot); dit is de grootste render.
+        // Zo blijft een lage open wagon laag en lang, in plaats van opgeblazen tot de hoogte van een rijtuig.
+        public const float RenderWidth = 566f, RenderHeight = 253f;
+
+        /// <summary>Schaal waarmee de grootste render precies in een vak van w×h past.</summary>
+        public static float VehicleScale(float w, float h) => Mathf.Min(w / RenderWidth, h / RenderHeight);
+
+        /// <summary>Een treinfoto (render) op ware verhouding, gecentreerd en met de wielen op de onderrand van het vak.
+        /// Geef dezelfde scale mee om voertuigen in verschillende vakken even groot te tonen. Op slot = grijs maar herkenbaar.</summary>
+        public static Image Vehicle(Transform parent, string spriteName, float x, float y, float w, float h, bool locked = false, float scale = 0f)
         {
             var sprite = Resources.Load<UnityEngine.Sprite>("Depot/" + spriteName);
-            var image = Pic(parent, sprite, x, y, w, h, true);
-            if (sprite && locked) image.color = new Color(.42f, .40f, .42f, 1f);
+            if (!sprite) return Pic(parent, null, x, y, w, h);
+            if (scale <= 0f) scale = VehicleScale(w, h);
+            scale = Mathf.Min(scale, w / sprite.rect.width, h / sprite.rect.height);
+            float iw = sprite.rect.width * scale, ih = sprite.rect.height * scale;
+            var image = Pic(parent, sprite, x + (w - iw) / 2f, y + h - ih, iw, ih, false);
+            if (locked) image.color = new Color(.42f, .40f, .42f, 1f);
             return image;
         }
 

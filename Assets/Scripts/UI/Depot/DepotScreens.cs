@@ -573,20 +573,23 @@ namespace ConductorChaos.UI.Depot
             if (crew) { CrewBanner(); top = 142; }
 
             // Treinstel
-            float stripHeight = crew ? 218 : 236;
+            float stripHeight = crew ? 236 : 256;
             var strip = DepotUi.Panel(stage, "Treinstel", 24, top, 1552, stripHeight, DepotUi.PanelFace, DepotUi.Edge);
-            DepotUi.Chip(strip, "Je treinstel", 16, 12, ChaosUI.Paper, ChaosUI.Ink, null, 22, 36);
-            DepotUi.Txt(strip, $"{loadout.Wagons.Count} / {train.MaxWagons} wagons", 1226, 12, 304, 36, 20, ChaosUI.Paper, true, TextAnchor.MiddleRight);
+            DepotUi.Txt(strip, "Je treinstel", 20, 10, 400, 40, 24, ChaosUI.Paper, true);
+            DepotUi.Txt(strip, $"{loadout.Wagons.Count} / {train.MaxWagons} wagons", 1226, 10, 304, 40, 18, ChaosUI.Muted, true, TextAnchor.MiddleRight);
 
-            float slotsTop = 58, slotHeight = stripHeight - slotsTop - 14;
+            // Loc en wagons delen één spoorhoogte en één schaal, zodat de wielen op één lijn staan en de maten kloppen.
+            float slotsTop = 56, slotHeight = stripHeight - slotsTop - 14;
+            float trackY = slotHeight - (crew ? 34 : 56), imageTop = 40, imageHeight = trackY - imageTop;
             float locoX = 1552 - 16 - 262;
-            var loco = DepotUi.Panel(strip, "Loc", locoX, slotsTop, 262, slotHeight, DepotUi.Inset, DepotUi.Edge);
-            DepotUi.Vehicle(loco, train.Sprite, 10, 26, 242, slotHeight - 64);
-            DepotUi.Track(loco, 2, slotHeight - 38, 258);
-            DepotUi.Txt(loco, train.Name, 10, slotHeight - 28, 240, 24, 14, ChaosUI.Paper, true);
-
             int slots = train.MaxWagons;
             float slotWidth = (locoX - 16 - 12 * slots) / slots;
+            float scale = Mathf.Min(DepotUi.VehicleScale(slotWidth - 20, imageHeight), DepotUi.VehicleScale(242, imageHeight));
+            var loco = DepotUi.Panel(strip, "Loc", locoX, slotsTop, 262, slotHeight, DepotUi.Inset, DepotUi.Edge);
+            DepotUi.Txt(loco, "Loc · " + train.Name, 12, 8, 238, 26, 14, ChaosUI.Paper, true);
+            DepotUi.Vehicle(loco, train.Sprite, 10, imageTop, 242, imageHeight, false, scale);
+            DepotUi.Track(loco, 2, trackY, 258);
+
             for (int i = 0; i < slots; i++)
             {
                 int index = i;
@@ -597,22 +600,25 @@ namespace ConductorChaos.UI.Depot
                     var slot = DepotUi.Panel(strip, "Plek " + (i + 1), x, slotsTop, slotWidth, slotHeight, DepotUi.Inset, DepotUi.Edge);
                     Badge(slot, (i + 1).ToString(), 8, 8, ChaosUI.Paper, ChaosUI.Ink);
                     FitName(slot, wagon.Name, 40, 8, slotWidth - 48, 26);
-                    DepotUi.Vehicle(slot, wagon.Sprite, 10, 38, slotWidth - 20, slotHeight - 102);
-                    DepotUi.Track(slot, 2, slotHeight - 62, slotWidth - 4);
+                    DepotUi.Vehicle(slot, wagon.Sprite, 10, imageTop, slotWidth - 20, imageHeight, false, scale);
+                    DepotUi.Track(slot, 2, trackY, slotWidth - 4);
                     if (!crew)
                     {
-                        float by = slotHeight - 48;
+                        float by = slotHeight - 42;
                         float bw = (slotWidth - 20 - 12) / 3f;
-                        DepotUi.Btn(slot, "‹", 10, by, bw, 40, ChaosUI.Paper, () => MoveWagon(index, 1), 20, index < loadout.Wagons.Count - 1);
-                        DepotUi.Btn(slot, "›", 16 + bw, by, bw, 40, ChaosUI.Paper, () => MoveWagon(index, -1), 20, index > 0);
-                        DepotUi.Btn(slot, "×", 22 + bw * 2, by, bw, 40, ChaosUI.TrainRed, () => RemoveWagon(index), 20);
+                        DepotUi.Btn(slot, "‹", 10, by, bw, 34, ChaosUI.Paper, () => MoveWagon(index, 1), 20, index < loadout.Wagons.Count - 1);
+                        DepotUi.Btn(slot, "›", 16 + bw, by, bw, 34, ChaosUI.Paper, () => MoveWagon(index, -1), 20, index > 0);
+                        DepotUi.Btn(slot, "×", 22 + bw * 2, by, bw, 34, ChaosUI.TrainRed, () => RemoveWagon(index), 20);
                     }
                 }
                 else
                 {
-                    var slot = DepotUi.Panel(strip, "Lege plek " + (i + 1), x, slotsTop, slotWidth, slotHeight, DepotUi.PanelFace, DepotUi.Dim);
-                    Badge(slot, (i + 1).ToString(), 8, 8, DepotUi.Dim, ChaosUI.Paper);
-                    DepotUi.Txt(slot, "Vrij", 0, slotHeight / 2 - 13, slotWidth, 26, 18, ChaosUI.Muted, true, TextAnchor.MiddleCenter);
+                    var slot = DepotUi.Panel(strip, "Lege plek " + (i + 1), x, slotsTop, slotWidth, slotHeight, DepotUi.Background, DepotUi.Edge);
+                    Badge(slot, (i + 1).ToString(), 8, 8, DepotUi.Tab, ChaosUI.Muted);
+                    DepotUi.Track(slot, 2, trackY, slotWidth - 4);
+                    DepotUi.Txt(slot, "Vrije plek", 0, imageTop + imageHeight / 2 - 24, slotWidth, 26, 18, ChaosUI.Muted, true, TextAnchor.MiddleCenter);
+                    if (!crew)
+                        DepotUi.Txt(slot, "Kies hieronder een wagon", 0, imageTop + imageHeight / 2 + 2, slotWidth, 22, 14, DepotUi.Dim, false, TextAnchor.MiddleCenter);
                 }
             }
 
@@ -706,6 +712,9 @@ namespace ConductorChaos.UI.Depot
             else if (afford) DepotUi.Chip(card, $"Koop · {DepotCatalog.FormatTickets(wagon.Cost)}", 10, chipY, ChaosUI.Paper, ChaosUI.Ink, "ticket", 14, 28);
             else if (!owned) DepotUi.Chip(card, DepotCatalog.FormatTickets(wagon.Cost), 10, chipY, ChaosUI.Slate, ChaosUI.Paper, "key", 12, 28);
             else DepotUi.Chip(card, "Koppel", 10, chipY, ChaosUI.Paper, ChaosUI.Ink, null, 14, 28);
+            string load = wagon.Seats > 0 ? $"{wagon.Seats} zitplaatsen" : wagon.Crates > 0 ? $"{wagon.Crates} kratvakken"
+                : wagon.Animals > 0 ? $"{wagon.Animals} dieren" : wagon.Tanks > 0 ? $"{wagon.Tanks} tank" : "";
+            DepotUi.Txt(card, load, w - 160, chipY, 148, 28, 14, ChaosUI.Muted, false, TextAnchor.MiddleRight);
             if (DepotSync.TryGetSuggestion(DepotSync.SuggestWagon, (byte)wagon.Kind, out _))
                 DepotUi.Chip(card, "Voorstel", w - 8, 8, ChaosUI.Paper, ChaosUI.Ink, "player", 12, 26, true);
             var target = wagon;
@@ -853,26 +862,28 @@ namespace ConductorChaos.UI.Depot
             }
             var train = DepotCatalog.Train(loadout.Train);
             sprites.Add((train.Sprite, "Loc · " + train.Name));
-            float height = 100f, gap = 4f, total = 0f;
+            // Eén schaal voor het hele treinstel (ware verhoudingen), zo groot als past; spoor en namen verticaal gecentreerd.
+            float gap = 6f, total = 0f;
             var sizes = new List<float>();
             foreach (var (name, _) in sprites)
             {
                 var sprite = Resources.Load<Sprite>("Depot/" + name);
-                float width = sprite ? height * sprite.rect.width / sprite.rect.height : height * 2.4f;
+                float width = sprite ? sprite.rect.width : DepotUi.RenderWidth * .8f;
                 sizes.Add(width);
-                total += width + gap;
+                total += width;
             }
-            float scale = Mathf.Min(1f, (w - 40f) / Mathf.Max(1f, total));
-            float x = (w - total * scale) / 2f;
-            float trackY = 30f + height * scale + 2f;
+            float scale = Mathf.Min((w - 48f - gap * (sprites.Count - 1)) / Mathf.Max(1f, total), DepotUi.VehicleScale(w, h - 96f));
+            float vehicleHeight = DepotUi.RenderHeight * scale;
+            float x = (w - total * scale - gap * (sprites.Count - 1)) / 2f;
+            float trackY = (h - vehicleHeight - 50f) / 2f + vehicleHeight;
             DepotUi.Track(parent, 0, trackY, w);
             for (int i = 0; i < sprites.Count; i++)
             {
                 float width = sizes[i] * scale;
-                DepotUi.Vehicle(parent, sprites[i].sprite, x, 30f, width, height * scale);
-                var label = DepotUi.Txt(parent, sprites[i].label, x - 6, trackY + 16, width + 12, 40, 13, i == sprites.Count - 1 ? ChaosUI.Paper : ChaosUI.Muted, true, TextAnchor.UpperCenter);
+                DepotUi.Vehicle(parent, sprites[i].sprite, x, trackY - vehicleHeight, width, vehicleHeight, false, scale);
+                var label = DepotUi.Txt(parent, sprites[i].label, x - 6, trackY + 18, width + 12, 40, 14, i == sprites.Count - 1 ? ChaosUI.Paper : ChaosUI.Muted, true, TextAnchor.UpperCenter);
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
-                x += width + gap * scale;
+                x += width + gap;
             }
         }
 
