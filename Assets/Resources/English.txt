@@ -116,7 +116,6 @@ Druk in de cabine op de startknop.	Press the start button in the cab.
 Druk op de startknop in de cabine.	Press the start button in the cab.
 Druk op de vertrekbel.	Ring the departure bell.
 Duw de wisselhendel naar rechtdoor.	Push the switch lever to set the track straight ahead.
-Duw de wisselhendel om.	Push the switch lever over.
 Een verkeerd kaartje knippen kost {0} seconden. Open de perrondeur voor de reizigers.	Punching the wrong ticket costs {0} seconds. Open the platform-side door so passengers can board.
 Eerste dienst	First service
 Emplacement met kraan	Rail yard with a crane
@@ -334,7 +333,7 @@ SAMEN OP REIS	ALL ABOARD TOGETHER
 Schep kolen in de vuurkist.	Shovel coal into the firebox.
 Schuif de deur weer dicht.	Slide the door shut again.
 Schuif de wagondeuren dicht.	Slide the coach doors shut.
-Sla de gele bout bij de brug vast.	Drive in the yellow bolt by the bridge.
+Pak de moersleutel, kijk omlaag en tik met de kop op de gele bout.	Pick up the wrench, look down and strike the yellow bolt with the head.
 Sneeuw op het spoor	Snow on the tracks
 Sneeuwgrens	Snow line
 Sneeuwlawines	Avalanches
@@ -435,7 +434,6 @@ Wachten tot de host het volgende level kiest…	Waiting for the host to choose t
 Wagons kopen	Buy wagons
 Wagons koppelen	Couple wagons
 Wissel kan kapot	A switch may break
-Wissel verderop staat verkeerd	Switch set incorrectly ahead
 Zakenreiziger	Business traveller
 Zandstorm	Sandstorm
 Zet de koffer in het groene vak op het perron.	Put the suitcase in the green area on the platform.

@@ -8,8 +8,6 @@
 //     zou zijn. Remt de machinist, dan is de stroom binnen een paar seconden voorbij. Komt de trein te hard aan, dan
 //     bevriezen de dieren die op de rails staan (koppig): duw ze opzij of lok ze weg met hooi. Opgelost als er niemand
 //     meer op of richting het spoor loopt. Er komt bewust geen HUD-melding: je ziet ze aankomen of niet.
-//   * Wisselwaarschuwing (level 3): nadert de trein een wissel die naar het zijspoor staat, dan zegt de HUD het. Puur
-//     weergave; de stand van de wissel zelf is server-autoritatief (TrackSwitch).
 // De server kiest bij het begin welke incidenten deze run gebeuren, start ze en ziet wanneer ze opgelost zijn.
 // Clients krijgen alleen de status (bitmaskers) en tonen een waarschuwing in de HUD.
 using System;
@@ -76,19 +74,18 @@ namespace ConductorChaos.Stations
             // geen HUD-melding: de kudde zelf (galop, stofwolk) is de waarschuwing
         }
 
+        // Existing levels still serialize these approach volumes.
         [Serializable]
-        public sealed class SwitchWarning
+        private sealed class SwitchWarning
         {
-            [Tooltip("Rijdt de trein (railpositie) hierin terwijl de wissel verkeerd staat, dan waarschuwt de HUD.")]
             public BoxCollider approach;
             public TrackSwitch junction;
-            [Tooltip("De hoofdroute loopt over de afbuigende tak.")]
             public bool mainDiverges;
         }
 
         [SerializeField] private Rockfall[] rockfalls = Array.Empty<Rockfall>();
         [SerializeField] private TrackDamage[] damages = Array.Empty<TrackDamage>();
-        [SerializeField] private SwitchWarning[] switchWarnings = Array.Empty<SwitchWarning>();
+        [SerializeField, HideInInspector] private SwitchWarning[] switchWarnings = Array.Empty<SwitchWarning>();
         [Tooltip("Kuddes die het spoor oversteken (woestijn). Telt samen met de steenlawines mee tot 16.")]
         [SerializeField] private Herd[] herds = Array.Empty<Herd>();
         [Tooltip("Minstens zoveel incidenten per run (willekeurig gekozen als het lot er te weinig gaf).")]
@@ -110,7 +107,7 @@ namespace ConductorChaos.Stations
 
         public static ServiceIncidents Active { get; private set; }
 
-        public void Configure(Rockfall[] rockfallSites, TrackDamage[] damageSites, int minimum, SwitchWarning[] warnings = null, bool randomRail = false,
+        public void Configure(Rockfall[] rockfallSites, TrackDamage[] damageSites, int minimum, bool randomRail = false,
             Herd[] herdSites = null)
         {
             herds = herdSites ?? Array.Empty<Herd>();
@@ -118,7 +115,6 @@ namespace ConductorChaos.Stations
             damages = damageSites ?? Array.Empty<TrackDamage>();
             minimumIncidents = minimum;
             oneRandomRailFailure = randomRail;
-            switchWarnings = warnings ?? Array.Empty<SwitchWarning>();
         }
 
         public override void OnNetworkSpawn()
@@ -159,7 +155,7 @@ namespace ConductorChaos.Stations
                 for (int i = 0; i < rockfalls.Length; i++)
                     if ((open & RockBit(i)) != 0)
                         return GameLanguage.Text(string.IsNullOrEmpty(rockfalls[i]?.warning) ? "Rotsen op het spoor" : rockfalls[i].warning);
-                return WrongSwitchAhead() ? GameLanguage.Text("Wissel verderop staat verkeerd") : null;
+                return null;
             }
         }
 
@@ -172,19 +168,6 @@ namespace ConductorChaos.Stations
                 for (; open != 0; open &= open - 1) n++;
                 return n;
             }
-        }
-
-        // Alleen weergave: trein (gesynchroniseerde transform) in de naderingszone en wissel (NetworkVariable) verkeerd.
-        private bool WrongSwitchAhead()
-        {
-            var run = ServiceRun.Active;
-            if (switchWarnings.Length == 0 || !run || !run.Train) return false;
-            Vector3 rail = run.Train.ServiceRailPosition;
-            foreach (var w in switchWarnings)
-                if (w?.junction && w.approach && !CampaignShortcut.IsRouteChoice(w.junction) &&
-                    w.junction.IsDiverging != w.mainDiverges && ServiceStation.Contains(w.approach, rail))
-                    return true;
-            return false;
         }
 
         private static int RockBit(int i) => 1 << i;

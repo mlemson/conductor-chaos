@@ -122,7 +122,8 @@ namespace ConductorChaos.Stations
         internal int WaterPercent => waterPercent.Value;
         private float breakdownDelay;
         private Vector2 breakdownInterval;
-        private double resultReadyAt;
+        private double resultReadyAt, derailResultAt;
+        private const double DerailResultDelay = 3.5;
         private BoxCollider bellButton;
         private AudioClip bellSound;
         private readonly Collider[] bellContacts = new Collider[12];
@@ -586,10 +587,16 @@ namespace ConductorChaos.Stations
             doorsClosed.Value = train.ServiceDoorsClosed;
             powerOn.Value = train.ServicePowerOn;
             CheckBell();
-            if (train.ServiceDerailed)
+            if (train.ServiceDerailed || OffTrack)
             {
-                offTrack.Value = true;
-                Finish(false);
+                double now = NetworkManager.ServerTime.Time;
+                if (!OffTrack)
+                {
+                    offTrack.Value = true;
+                    derailResultAt = now + DerailResultDelay;
+                }
+                else if (now >= derailResultAt)
+                    Finish(false);
                 return;
             }
 

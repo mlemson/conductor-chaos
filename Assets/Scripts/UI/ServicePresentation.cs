@@ -443,11 +443,9 @@ namespace ConductorChaos.UI
                     return repair.IsBroken ? GameLanguage.Text("Tik met de moersleutel op de gele bout van de wissel.") + Count(repair.Hits, repair.RequiredHits)
                         : GameLanguage.Text("Duw de wisselhendel naar rechtdoor.");
                 if (objective is ServiceTrackRepair rail && !Done(run, objective) && rail.IsBroken)
-                    return GameLanguage.Text("Sla de gele bout bij de brug vast.") + Count(rail.Hits, rail.RequiredHits);
+                    return GameLanguage.Text("Pak de moersleutel, kijk omlaag en tik met de kop op de gele bout.") + Count(rail.Hits, rail.RequiredHits);
                 if (objective is ServiceWaterDelivery && run.WaterPercent < 40)
                     return GameLanguage.Text("Vul de ketelwagon bij de watertoren in de beukenlaan.");
-                if (objective is ServiceSwitchRoute && !Done(run, objective))
-                    return GameLanguage.Text("Duw de wisselhendel om.") + Count(run.ProgressOf(objective), objective.Target);
             }
             return GameLanguage.Format($"Stop langs het perron van {run.Arrival.StationName}.");
         }

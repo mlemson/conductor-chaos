@@ -1743,22 +1743,17 @@ namespace ConductorChaos.EditorTools
                             repair = repair, chance = 0.3f,
                         });
                     }
-                var warnings = junctions.Select(j => new ServiceIncidents.SwitchWarning
-                {
-                    approach = Trigger(incidentsGo.transform, "Nadering wissel " + j.tag, j.arc - 24f, 40f),
-                    junction = j.sw, mainDiverges = j.mainDiverges,
-                }).ToArray();
                 foreach (var drop in spec.drops ?? Array.Empty<DropSpec>())
                 {
                     var rf = MakeDrop(incidentsGo.transform, drop);
                     if (rf != null) rockfalls.Add(rf);
                 }
                 var herds = (spec.herds ?? Array.Empty<HerdSpec>()).Select(h => MakeHerd(incidentsGo.transform, h)).Where(h => h != null).ToArray();
-                incidents.Configure(rockfalls.ToArray(), damages.ToArray(), spec.minimumIncidents, warnings, spec.rotateDepartureObjectives, herds);
+                incidents.Configure(rockfalls.ToArray(), damages.ToArray(), spec.minimumIncidents, spec.rotateDepartureObjectives, herds);
                 if (herds.Length > 0) log.AppendLine($"Kuddes: {herds.Length} ({herds.Sum(h => h.animals.Length)} dieren).");
                 EditorUtility.SetDirty(incidents);
                 log.AppendLine($"Incidenten: {rockfalls.Count} steenlawines, {damages.Count} spoorschade/wisselstoringen " +
-                               $"(minstens {spec.minimumIncidents} per rit), {warnings.Length} wisselwaarschuwingen.");
+                               $"(minstens {spec.minimumIncidents} per rit).");
             }
 
             void PlaceSign(string tag, string name)

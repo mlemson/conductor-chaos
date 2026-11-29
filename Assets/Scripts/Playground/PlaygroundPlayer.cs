@@ -1168,7 +1168,9 @@ namespace ConductorChaos.Playground
                 Vector3 lookDirection = aim * Vector3.forward;
                 float upwardReach = Mathf.InverseLerp(cabinView ? -0.18f : 0.25f, cabinView ? 0.65f : 0.9f, lookDirection.y);
                 float cabinReach = cabinView ? Mathf.Sqrt(upwardReach) : upwardReach;
-                float targetStretch = heldWrench ? Mathf.Lerp(1.15f, 1.65f, cabinReach) : holdingAimedTool ? 0.75f : holdingPunch ? 1.45f : stretch ? GripStretch : 1f;
+                float wrenchDownReach = heldWrench ? Mathf.InverseLerp(.45f, .88f, -lookDirection.y) : 0f;
+                float wrenchStretch = Mathf.Lerp(Mathf.Lerp(1.15f, 1.65f, cabinReach), 2.6f, wrenchDownReach);
+                float targetStretch = heldWrench ? wrenchStretch : holdingAimedTool ? 0.75f : holdingPunch ? 1.45f : stretch ? GripStretch : 1f;
                 if (!hasGrip) targetStretch = Mathf.Max(targetStretch, Mathf.Lerp(1f, cabinView ? 2.6f : 1.9f, cabinReach));
                 if (retracting) targetStretch = .75f;
                 bool pressingPunch = false;
@@ -1192,6 +1194,7 @@ namespace ConductorChaos.Playground
                 if (!held) raisedAim = (raisedAim + Vector3.up * 0.20f).normalized;
                 Vector3 restDirection = rest * Vector3.down;
                 float outwardAim = Mathf.Lerp(0.55f, cabinView ? -0.25f : 0.30f, cabinView ? cabinReach : upwardAim);
+                outwardAim = Mathf.Lerp(outwardAim, .15f, wrenchDownReach);
                 float handSide = Mathf.Sign(restDirection.x);
                 outwardAim = holdingPunch ? -0.55f : Mathf.Lerp(outwardAim, -0.35f, poseHandFocus);
                 Quaternion gripAim = PlaygroundControls.HandGripAim(aim, handSide, handFocus);
