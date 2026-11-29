@@ -220,6 +220,46 @@ namespace ConductorChaos.EditorTools
             Pile(small, 6.3f, 4.6f, .65f, 94f, false);
         }
 
+        /// <summary>Stenen voet onder een deel van het perron (lateraal l0..l1, langs a0..a1, in m t.o.v. de spoorhartlijn),
+        /// van net in het perron tot 30 cm onder het laagste grondpunt. Niets als de grond overal tot het perron komt.</summary>
+        private static void Foundation(Transform station, string name, Vector3 rail, Vector3 along, Vector3 right, Terrain terrain,
+            float baseY, float l0, float l1, float a0, float a1, Material stone)
+        {
+            float low = float.PositiveInfinity;
+            for (float a = a0; a <= a1 + .01f; a += 1f)
+                for (float l = l0; l <= l1 + .01f; l += .55f)
+                    low = Mathf.Min(low, Ground(terrain, rail + along * a + right * l, baseY));
+            if (low > baseY - .03f) return;
+            float bottom = low - .3f, top = baseY + .02f;
+            Vector3 middle = rail + right * ((l0 + l1) * .5f) + along * ((a0 + a1) * .5f);
+            middle.y = (bottom + top) * .5f;
+            StoneBlock(station, name, middle, Quaternion.LookRotation(along), new Vector3(l1 - l0, top - bottom, a1 - a0), stone);
+        }
+
+        /// <summary>Blok met de mesh in echte meters (schaal 1): het celpatroon van StylizedRamp ligt in objectruimte en zou
+        /// op een opgeschaalde kubus uitrekken tot een egaal vlak.</summary>
+        private static GameObject StoneBlock(Transform parent, string name, Vector3 center, Quaternion rotation, Vector3 size, Material material)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            block.transform.SetParent(parent, false);
+            block.transform.SetPositionAndRotation(center, rotation);
+            var filter = block.GetComponent<MeshFilter>();
+            var mesh = Object.Instantiate(filter.sharedMesh);
+            mesh.name = name;
+            var vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = Vector3.Scale(vertices[i], size);
+            mesh.vertices = vertices;
+            var uv = mesh.uv;
+            for (int i = 0; i < uv.Length; i++) uv[i] = Vector2.Scale(uv[i], new Vector2(Mathf.Max(size.x, size.z), size.y));
+            mesh.uv = uv;
+            mesh.RecalculateBounds();
+            filter.sharedMesh = mesh;
+            block.GetComponent<BoxCollider>().size = size;
+            block.GetComponent<Renderer>().sharedMaterial = material;
+            return block;
+        }
+
         private static void BuildStop(Transform container, string name, Vector3 rail, Vector3 forward, float side, Terrain terrain, bool winter)
         {
             var station = new GameObject(name).transform;
@@ -227,7 +267,6 @@ namespace ConductorChaos.EditorTools
             station.SetPositionAndRotation(rail, Quaternion.LookRotation(forward * side));
             Vector3 right = station.right, along = station.forward;
             const float deckY = .59f;
-            var dark = AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_Dark.mat");
             // Perron uit de stationskit (zelfde stukken als de grote stations): vloer 1,05 m boven de voet, rand op 1,65 m
             // van de spoorhartlijn. Kit-Z wijst naar de perronkant; elk stuk wordt op zijn echte
             // maten langs het spoor gelegd (de FBX spiegelt X, dus geen aangenomen oorsprong).
@@ -258,14 +297,12 @@ namespace ConductorChaos.EditorTools
             Kit("Platform_Straight_6m", -4.5f);       // along -4,5 .. 1,5
             Kit("Platform_Straight_6m", 1.5f);        // along 1,5 .. 7,5
             Kit("Platform_EndCap_End", 7.5f);         // eindkap: along 7,5 .. 9,85 (kraankant)
-            foreach (float post in new[] { -6f, -2f, 2f, 6f })
-            {
-                var footing = rail + right * 4.6f + along * post;
-                float ground = Ground(terrain, footing, rail.y - .5f);
-                float height = Mathf.Max(.2f, rail.y + deckY - .22f - ground);
-                footing.y = ground + height * .5f;
-                Box(station, "Perronsteun", footing, station.rotation, new Vector3(.30f, height, .30f), dark, true);
-            }
+            // Fundering: het kitperron is 1,05 m hoog; ligt de grond lager, dan loopt de stenen voet door tot onder het
+            // maaiveld (geen zwevend perron). 4 cm ingesprongen t.o.v. de kitzijkant: geen dubbele vlakken.
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(Materials + "M_Stn_Stone.mat");
+            float baseY = foot.y;
+            Foundation(station, "Perronfundering", rail, along, right, terrain, baseY, 1.69f, 5.11f, -9.55f, 7.5f, stone);
+            Foundation(station, "Perronfundering · eindkap", rail, along, right, terrain, baseY, 2.2f, 4.6f, 7.5f, 9.2f, stone);
 
             // winter: abri met sneeuwdak (WinterStationRoofs), zoals de stationsgebouwen in de sneeuw
             var shelter = AssetDatabase.LoadAssetAtPath<GameObject>(StationAssets + (winter ? "Props/Prop_Shelter_Snow.prefab" : "Props/Prop_Shelter.prefab"));
@@ -333,8 +370,8 @@ namespace ConductorChaos.EditorTools
                 float far = Vector3.Dot(center - rail, station.forward) + half;
                 Vector3 middle = rail + station.right * lateral + station.forward * ((platformEnd + far) * .5f);
                 middle.y = (low - .2f + center.y) * .5f;
-                Box(station, "Kraanbordes", middle, station.rotation, new Vector3(2f * half, center.y - low + .2f, far - platformEnd),
-                    stone, true);       // zelfde steen als de zijkant van het kitperron
+                StoneBlock(station, "Kraanbordes", middle, station.rotation, new Vector3(2f * half, center.y - low + .2f, far - platformEnd),
+                    stone);             // zelfde steen als de zijkant van het kitperron
             }
             var spot = new GameObject("Kraan · plek").transform;
             spot.SetParent(station, false);
