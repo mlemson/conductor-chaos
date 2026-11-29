@@ -446,6 +446,21 @@ def mine_entrance(rng, W=4.4, H=4.6, D=2.2):
     for side in (-1, 1):
         b = blob(2.2, 2.6, 1.9, rng, 0.07, seg=7, rings=4, mat="M_Env_DesertCliff")
         parts.append(b.transform(t=(side * (W / 2 + 2.6), 0.9, -1.6)))
+    # rotsheuvel achter de ingang: de gang verdwijnt in een gesloten rotsmassa die ~10 m naar achteren doorloopt,
+    # naar achteren en opzij lager (geen open achterkant meer). Blokken overlappen; alles in de woestijnklif-lagen.
+    # één rustige rotskern (leest als één rots, niet als een hoop blokken); voorkant achter de gang (z < -D - 0.35)
+    parts.append(blob(5.6, 4.9, 5.2, rng, 0.05, seg=9, rings=5, mat="M_Env_DesertCliff").transform(t=(0, 1.2, -D - 5.6)))
+    for z, half, top in ((-4.7, 4.4, H + 1.7), (-6.9, 5.0, H + 1.3), (-9.1, 4.4, H + 0.3), (-11.1, 3.2, H - 1.3)):
+        for x in np.linspace(-half, half, 4):
+            h = top * (1.0 - 0.42 * (abs(x) / half) ** 2) * rng.uniform(0.92, 1.06)
+            b = blob(rng.uniform(2.1, 2.6), h * 0.58, 2.0, rng, 0.08, seg=7, rings=4, mat="M_Env_DesertCliff")
+            parts.append(b.transform(t=(x + rng.uniform(-0.3, 0.3), h * 0.42 - 0.55, z + rng.uniform(-0.3, 0.3))))
+    for x in (-2.4, -0.2, 2.1):                                       # dak boven de gang: sluit de kier tussen boog en kern
+        r = rng.uniform(1.5, 1.8)
+        parts.append(blob(r, 1.25, 1.6, rng, 0.07, seg=7, rings=4, mat="M_Env_DesertCliff").transform(t=(x, H + 1.35, -3.0)))
+    for x, z in ((-1.6, -4.6), (1.9, -6.6), (-0.4, -8.6)):          # losse koppen voor een levendige bovenrand
+        r = rng.uniform(1.0, 1.4)
+        parts.append(blob(r, r * 0.8, r, rng, 0.1, seg=6, rings=3, mat="M_Env_DesertCliff").transform(t=(x, H + 1.2 + z * 0.12, z)))
     m = mk.merge(*parts)
     return m
 
