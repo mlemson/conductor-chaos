@@ -1,14 +1,14 @@
 # Xbox & PC crossplay — ontwikkel- en releaseplan
 
-Status: uitgesteld tot na PC-polish en expliciet akkoord van eigenaar; geen implementatie of console-test uitgevoerd. Bijgewerkt 2026-11-29.
+Status: gratis Xbox-voorbereiding en Developer Mode-proef actief gepland; officiële ID@Xbox-aanmelding uitgesteld tot na polish en eigenaarakkoord. Geen implementatie of console-test uitgevoerd. Bijgewerkt 2026-11-29.
 Tracking: [epic #248](https://github.com/mlemson/conductor-chaos/issues/248).
 Dit is een overkoepelend plan; maak afgebakende uitvoerissues volgens AGENTS.md. Geen tweede gameplay-, input- of netwerksysteem.
 
 ## Doel en platformkeuze
 
-- Voorkeur: ID@Xbox → native Xbox GDK-build → besloten Xbox Playtest in Partner Center → eventueel officiële Xbox Store-release.
+- Nu: gratis controller/consolevoorbereiding en retail Developer Mode/UWP-proef op eigen Xbox; later: ID@Xbox → native GDK → besloten retail Playtest → eventueel officiële Xbox Store-release.
 - Eerste doelplatformen: Windows x64 en Xbox Series X|S. Xbox One pas na prestatie- en supportbesluit; niet nodig voor de eerste alfa.
-- Optionele tussenstap: retail Xbox Developer Mode/UWP voor een lokale technische proef indien ondersteund door de gebruikte Unity-versie en packages. Geen vereiste voor vrienden en geen vervanging voor native GDK of certificering.
+- Actieve eerste Xbox-mijlpaal: retail Xbox Developer Mode/UWP voor een lokale technische proef indien ondersteund door de gebruikte Unity-versie en packages. Geen vereiste voor vrienden en geen vervanging voor native GDK of certificering.
 - Vier spelers (bijv. twee pc's, twee Xbox-consoles) via internet vanuit verschillende huizen, met één gedeelde lobbycode; geen routerpoorten of eigen server nodig indien Relay geschikt blijkt. Zes spelers als apart schaaldoel. Solo blijft werken.
 - Eén codebasis en scenes, afzonderlijke buildprofielen, platformadapters voor identiteit, privileges, uitnodigingen, lifecycle en distributie. Xbox Play Anywhere/cross-save zijn optionele latere doelen, niet hetzelfde als crossplay.
 
@@ -19,21 +19,25 @@ Dit is een overkoepelend plan; maak afgebakende uitvoerissues volgens AGENTS.md.
 - Zie bestaande issues #3 (netwerkkeuze), #79 (lobbyspelers), #91 (joincode/uitnodiging), #217 (eerste dienst). Controleer huidige implementatie en open PR's vóór uitbreidingen; aanwezigheid van packages is geen bewijs van werkende Relay of Xbox-compatibiliteit.
 - Serverautoriteit over trein, passagiers, deuren, grip, bagage, botsingen en echte ontsporing blijft verplicht. Zie PHYSICS_MOVEMENT.md, DERAILMENT_PHYSICS.md en TESTPLAN.md.
 
-## Voorfase — eerst PC-polish, geen externe kosten
+## Voorfase — gratis Xbox-voorbereiding naast PC-polish (actief)
 
-Besluit eigenaar 2026-11-29: eerst een gepolijste, stabiele en leuke PC-game. Geen ID@Xbox-aanmelding, pitch, gameplayvideo voor de aanvraag, betaalde licenties, devkit of betaalde diensten in deze fase. Xbox-aanmelding is geen blocker voor PC-ontwikkeling.
+Eigenaar verduidelijkt 2026-11-29: niet wachten met Xbox-ontwikkeling. Nu gratis voorbereiden en liefst op eigen Xbox testen, zonder pitch of ID@Xbox-aanvraag. PC-polish loopt parallel. Extern budget €0; geen betaalde tools, diensten of hardware aanschaffen. Geen officiële ID@Xbox-aanmelding of pitch/video tot eigenaar na polish akkoord geeft.
 
-- Prioriteit: stabiele multiplayer op PC (trein, spelers en objecten), goede controls en gamefeel, complete levels/objectives, consistente UI/art/audio, prestaties en vriendentests op PC.
-- Houd consoleportabiliteit in het achterhoofd: hergebruik Input System, platformneutrale gameplay en netwerkinterfaces. Controllerondersteuning op PC mag als reguliere gameplayverbetering worden opgepakt; geen console-specifieke implementatie zonder apart besluit.
-- Gate: eigenaar beoordeelt een gepolijste PC-build en geeft expliciet groen licht voordat M0 of console-specifieke taken starten. Extern budget blijft €0 totdat eigenaar anders besluit.
-- Registratiepoging gaf Access denied (1003); exacte oorzaak niet vastgesteld. Later opnieuw starten via [officiële Xbox-partnerpagina](https://developer.microsoft.com/en-US/games/partner/) en [registratiehandleiding](https://learn.microsoft.com/en-us/gaming/game-publishing/onboarding/onboarding-register). Microsoft adviseert een apart persoonlijk Microsoft-account voor de studio; eventueel privévenster gebruiken. Geen account nu nodig.
+- [ ] Inventariseer bestaande Input System-actions, hardcoded keyboard/mouse en menu's; hergebruik bestaande systemen. Voer het platformneutrale deel van M2 nu uit: controller op PC, fysieke grip, treinbediening, UI-focus en glyphs. Geen tweede input-/gameplaysysteem; mapping/gamefeel afstemmen met eigenaar.
+- [ ] Eigenaar registreert indien nodig een gratis Microsoft Store ontwikkelaarsaccount via https://storedeveloper.microsoft.com (individuele registratie waar passend; identiteitsverificatie, geen gamepitch). Eerder Access denied 1003 bij Xbox-portaal; oorzaak onbekend. Gebruik de nieuwe registratieflow, niet de directe ID@Xbox-link. Bij blijvende blokkade: https://learn.microsoft.com/nl-nl/windows/apps/publish/whats-new-individual-developer en officiële support. Geen betaling accepteren.
+- [ ] Installeer Xbox Dev Mode op eigen retail Xbox, activeer via https://partner.microsoft.com/xboxconfig/devices; zie https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/devkit-activation (oudere officiële handleiding; controleer actuele app-instructies). 
+- [ ] Maak afzonderlijke UWP x64/IL2CPP-buildspike met de huidige Unity 6000.6-editor, UWP Build Support en Visual Studio Community/Windows SDK; verifieer packagecompatibiliteit, capabilities en licenties. Eerst eenvoudige scene, vervolgens bestaande eerste dienst. Deploy via Visual Studio of Device Portal; zet console zo nodig terug naar Retail Mode. Behoud Windows-build.
+- [ ] Test echte Xbox: boot, controller, menu, laden, audio, treinrit, fysieke grip, framerate/geheugen; documenteer build-ID, hardware, resultaten en blockers. UWP heeft hardware-/servicebeperkingen en wordt niet geaccepteerd als Xbox Store-game: https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions. Geen native GDK-compatibiliteit claimen.
+- [ ] Onderzoek en test waar gratis en compatibel het bestaande NGO/UGS sessiepad op PC + UWP-Xbox (eerst lokaal, daarna internet/Relay binnen gratis limieten). Hergebruik M3/M4; eventuele verplichte Xbox-native identiteit/privileges horen bij latere GDK-route. Geen crossplayclaim zonder echte test. Vrienden met Dev Mode alleen optioneel; eenvoudige retail-distributie blijft later via ID@Xbox.
+- [ ] Maak kleine uitvoerissues voor bovenstaande stappen, controleer bestaande taken en vermijd dubbele implementatie. Geen accountgegevens of buildgeheimen in Git.
+- Exit: eerste gratis Xbox-testbuild daadwerkelijk op eigen console gestart en bestuurd, of concrete technische/registratieblocker gedocumenteerd; PC-controller en game blijven werken. Native GDK, officiële aanvraag en publicatie blijven aparte go/no-go.
 
-## M0 — ID@Xbox en budget (pas na groen licht voor Xbox)
+## M0 — ID@Xbox en budget (pas na PC-polish en groen licht voor officiële aanvraag)
 
 - [ ] Eigenaar registreert als Xbox-partner en dient ID@Xbox-aanvraag in; pitch, korte gameplayvideo, screenshots, doelgroep, platforms, co-op en planning voorbereiden. Vraag naar geschiktheid van individuele ontwikkelaar, overeenkomsten en eventuele bedrijfs-/belastinggegevens.
 - [ ] Conceptgoedkeuring, NDA, titel-/GDK-overeenkomsten, Partner Center en toegang tot Unity Xbox-module regelen. Vraag Microsoft expliciet naar ontwikkelhardware (prijzen/leenmogelijkheden), Unity Preferred Platform-licentie, certificering en commerciële voorwaarden. Geen aanschaf of contract zonder expliciet akkoord.
 - [ ] Controleer of huidige Unity-editor, NGO, Transport, UGS en eventuele native plugins ondersteund zijn voor GDK. Kies een ondersteunde editorversie alleen na impactanalyse; PC-build mag niet breken.
-- [ ] Optioneel: persoonlijke Developer Mode activeren via gratis individuele registratie indien beschikbaar; maak minimale UWP x64/IL2CPP-proef, controleer packaging, input, graphics, netwerk en geheugen. Stop als de route te veel extra onderhoud vraagt. Deel geen GDK/NDA-materiaal of sleutels in de openbare repo.
+- [ ] Gebruik resultaten van de eerdere gratis Developer Mode-proef; geen tweede UWP-implementatie. Deel geen GDK/NDA-materiaal of sleutels in de openbare repo.
 - Exit: schriftelijk overzicht van toegang, licenties, benodigde hardware, kosten en gekozen route; eventuele blockers bekend.
 
 ## M1 — Native Xbox technische spike
@@ -43,14 +47,14 @@ Besluit eigenaar 2026-11-29: eerst een gepolijste, stabiele en leuke PC-game. Ge
 - [ ] Maak reproduceerbare buildinstructies en versie-/protocolidentificatie, met private artifacts waar vereist. Onderzoek memory, CPU/GPU en framepacing op Series S en X; 60 fps is een streefdoel, geen bewezen resultaat.
 - Exit: Windows-regressiecheck en een native Xbox-build daadwerkelijk gestart op hardware, of concrete blocker. Optionele UWP-build apart labelen.
 
-## M2 — Controller en platform UX
+## M2 — Controller en platform UX (platformneutrale onderdelen nu; native lifecycle later)
 
 - [ ] Hergebruik Input System actions voor beweging, camera, springen, grijpen links/rechts, klimmen, fysiek objectgebruik en treinbediening. Voorstel LT/RT grip, A springen, sticks bewegen/kijken; exacte mapping en feel met eigenaar afstemmen. Geen contextknop die verplichte fysieke handinteractie vervangt.
 - [ ] Controller ook op PC; dynamische knopglyphs, deadzone/sensitivity, menu focus/navigatie, terugknop, tekstinvoer voor lobbycode, controllerdisconnect en toegankelijkheid. UI-stijlgids en bestaande componenten volgen.
 - [ ] Console lifecycle: profiel aanmelden/wisselen/afmelden, suspend/resume/Quick Resume, reconnect, opslag, veilige foutmeldingen en terug naar menu.
 - Exit: hele eerste dienst en menu's zonder toetsenbord/muis speelbaar, geen regressie voor PC-input.
 
-## M3 — Crossplay en online services
+## M3 — Crossplay en online services (gratis PC/UWP-proef nu; native vereisten later)
 
 - [ ] Inspecteer bestaande sessies/lobby/transport; hergebruik NGO en Multiplayer Services. UGS Sessions/Relay kandidaat, geen verplichting: verifieer transport, platformondersteuning en Xbox-certificering met Unity en Microsoft. Indien ongeschikt, kies een goedgekeurd alternatief (Xbox-services + passend transport/backend); geen tweede netwerksimulatie.
 - [ ] Platformidentiteit koppelen en Xbox network services/privileges toepassen waar vereist (multiplayer, cross-network play, communicatie, uitnodigingen, privacy/parental controls). Lobbycode mag geen blokkades omzeilen. Geen anonieme identiteit als vervanging voor verplichte Xbox-authenticatie.
