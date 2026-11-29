@@ -163,7 +163,8 @@ namespace ConductorChaos.Stations
         }
         public Lesson CurrentLesson => lesson.Value;
         public bool CombinesObjectives => combineObjectives && !introduction;
-        internal bool RotatesDepartureObjectives => CombinesObjectives && rotateDepartureObjectives;
+        // Level 3 kiest net als level 2 een deel van de vertrekopdrachten (zachtere opbouw); vanaf level 4 alles.
+        internal bool RotatesDepartureObjectives => CombinesObjectives && (rotateDepartureObjectives || gameObject.scene.name == ThirdLevelScene);
         public string LevelLabel => string.IsNullOrWhiteSpace(levelLabel) ? "LEVEL 1" : levelLabel;
         internal TrainDrive Train => train;
 
@@ -500,7 +501,8 @@ namespace ConductorChaos.Stations
                 if (!Usable(objective)) continue;
                 if (objective is ServiceTickets or ServiceEscort || objective is ServiceCargo && objective.Target > 1)
                     pool.Add(i);
-                else if (objective is not (ServiceCargo or ServiceRepair or ServiceTrackRepair))
+                // Railherstel is in level 2 een willekeurig incident; waar het een vaste opdracht is (level 3), blijft het staan.
+                else if (objective is not (ServiceCargo or ServiceRepair) && (objective is not ServiceTrackRepair || !rotateDepartureObjectives))
                     mask |= 1 << i;
             }
 

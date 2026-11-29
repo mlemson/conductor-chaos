@@ -20,7 +20,8 @@ using UnityEngine;
 internal sealed class LevelSmoke : MonoBehaviour
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-    private const float Cruise = .13f;                 // hendel ≈ 68%: onder de oververhitting van de stoomloc en de bochtregel
+    // Stoom: hendel ≈ 68%, onder de oververhitting van de ketel. Andere treinen: 95%, net onder de bochtregel (96%).
+    private const float SteamCruise = .13f, PowerCruise = .18f;
     private readonly List<string> errors = new();
     private readonly List<string> summary = new();
     private int failures;
@@ -152,7 +153,7 @@ internal sealed class LevelSmoke : MonoBehaviour
             fuel.Value = 3f;
             float distance = Vector3.Distance(train.ServiceRailPosition, stop);
             bool inside = ServiceStation.Contains(run.Arrival.TrainStop, train.ServiceRailPosition);
-            Set(train, "leverOffset", inside ? 0f : distance < 30f ? .05f : Cruise);
+            Set(train, "leverOffset", inside ? 0f : distance < 15f + train.ServiceSpeed * 3f ? .05f : train.HasCoalFurnace ? SteamCruise : PowerCruise);
             cruise = Mathf.Max(cruise, train.ServiceSpeed);
             // Staat de trein met hendel open stil, dan noteren wat hem tegenhoudt en dat weghalen (max. 6 keer).
             stillSince = !inside && train.ServiceSpeed < .05f ? stillSince < 0f ? Time.time : stillSince : -1f;
@@ -174,7 +175,7 @@ internal sealed class LevelSmoke : MonoBehaviour
         string why = arrived ? "aangekomen" : run.OffTrack ? "ONTSPOORD" : run.LostForForbiddenFreight ? "AFGEBROKEN: verboden vracht aan boord" :
             $"niet aangekomen ({run.Phase}, {Vector3.Distance(train.ServiceRailPosition, stop):F0} m van de halte, tijd over {run.TimeLeft} s)";
         Report(scene, arrived && errors.Count == 0 && !breakdown.StartsWith("FOUT"),
-            $"{why}; rijtijd {drive:F0} s van {limit} s solo ({drive / limit:P0}); topsnelheid {cruise:F1} m/s; " +
+            $"{why}; {DepotLoadout.ForScene(scene).Train}; rijtijd {drive:F0} s van {limit} s solo ({drive / limit:P0}); topsnelheid {cruise:F1} m/s; " +
             $"opdrachten: {objectives}; incidenten gepland {incidents}; sneeuw/stammen geruimd {cleared}; " +
             $"vast: {(blockers.Count == 0 ? "nooit" : string.Join(" | ", blockers))}; storing: {breakdown}; fouten {errors.Count}" +
             (errors.Count > 0 ? $" (eerste: {errors[0]})" : ""));

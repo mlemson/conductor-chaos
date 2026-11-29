@@ -60,9 +60,9 @@ namespace ConductorChaos.Depot
             new TrainInfo
             {
                 Kind = TrainKind.Diesel, Name = "Diesel '60", Era = "Jaren 60 · loc met dieselrijtuig", Short = "Jaren 60",
-                Description = "Geen kolen scheppen meer, wel tanken. Nauwelijks sneller dan stoom, wel rustiger rijden.",
+                Description = "Geen kolen scheppen meer, wel tanken. Iets sneller dan stoom en zonder oververhitte ketel.",
                 SpecialTitle = "Dieseltank", SpecialText = "De tank raakt leeg: neem jerrycans mee of tank bij aan de pomp op het perron.", SpecialIcon = "speed-gauge",
-                Speed = 3, Acceleration = 3, MaxWagons = 4, Cost = 1000, MaximumSpeed = 7f, AccelerationRate = 2.4f,
+                Speed = 3, Acceleration = 3, MaxWagons = 4, Cost = 1000, MaximumSpeed = 8f, AccelerationRate = 2.4f,
                 Breakdowns = new[] { "Dakventilator", "Motorluik", "Aspot", "Remslang" }, Sprite = "diesel", SetCoach = WagonKind.DieselCoachDoors
             },
             new TrainInfo
@@ -70,7 +70,7 @@ namespace ConductorChaos.Depot
                 Kind = TrainKind.Modern, Name = "Modern Express", Era = "2020 · stuurstand met modern rijtuig", Short = "2020",
                 Description = "Snel en elektrisch, met brede schuifdeuren. Geen brandstof, maar vaker storingen onderweg.",
                 SpecialTitle = "Stroomafnemer", SpecialText = "Valt de stroomafnemer uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
-                Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, UnlockLevel = 4, MaximumSpeed = 8f, AccelerationRate = 2.8f,
+                Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, UnlockLevel = 4, MaximumSpeed = 10f, AccelerationRate = 2.8f,
                 Breakdowns = new[] { "Stroomafnemer", "Omvormer", "Aspot", "Remslang" }, Sprite = "modern", SetCoach = WagonKind.ModernCoach
             },
             new TrainInfo
@@ -78,7 +78,7 @@ namespace ConductorChaos.Depot
                 Kind = TrainKind.Futuristic, Name = "Futuristic Express", Era = "2040 · stuurstand met futuristisch rijtuig", Short = "2040",
                 Description = "Het snelste wat het depot heeft. Geen brandstof, wel de meeste storingen.",
                 SpecialTitle = "Energiecel", SpecialText = "Valt de energiecel uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
-                Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, UnlockLevel = 6, MaximumSpeed = 9f, AccelerationRate = 3.2f,
+                Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, UnlockLevel = 6, MaximumSpeed = 12f, AccelerationRate = 3.2f,
                 Breakdowns = new[] { "Stroomafnemer", "Energiecel", "Aspot", "Remslang" }, Sprite = "futur", SetCoach = WagonKind.FuturisticCoach
             },
         };
