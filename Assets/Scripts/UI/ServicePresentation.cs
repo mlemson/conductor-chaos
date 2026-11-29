@@ -255,7 +255,7 @@ namespace ConductorChaos.UI
                 : $"{stop.name} · vracht";
         }
 
-        // Winter (#243): alleen melden dat het koud is of dat iemand bevroren is, niet wat je moet doen.
+        // Winter (#243): dezelfde melding voor oma en de overige reizigers.
         private static readonly System.Collections.Generic.List<PlaygroundPassenger> passengers = new();
         private static float nextPassengerScan;
 
@@ -272,7 +272,7 @@ namespace ConductorChaos.UI
             foreach (var passenger in passengers)
             {
                 if (!passenger || !passenger.IsSpawned) continue;
-                if (passenger.IsFrozen) return "Reiziger bevroren";
+                if (passenger.IsFrozen) return "Reiziger bevroren · houd vast om te ontdooien";
                 chilly |= passenger.Cold >= .7f;
             }
             return chilly ? "Reizigers krijgen het koud" : null;
@@ -368,7 +368,7 @@ namespace ConductorChaos.UI
             {
                 ServiceRun.SecondLevelScene => "\nLet op de gele waarschuwingsborden voor steenslag en spoorschade.",
                 ServiceRun.ThirdLevelScene => "\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug.",
-                ServiceRun.FourthLevelScene => "\nPak de gratis sneeuwschep op het vertrekperron of rijd stapvoets met de gekochte sneeuwploeg.",
+                ServiceRun.FourthLevelScene => "\nPak de sneeuwschuiver op het vertrekperron. Kijk omlaag en duw de sneeuw met het blad opzij. Met de gekochte sneeuwploeg kun je stapvoets door de sneeuw rijden. Pak een bevroren reiziger vast en houd die vast tot het ijs verdwijnt.",
                 ServiceRun.FifthLevelScene => "\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot.",
                 ServiceRun.SixthLevelScene => "\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je.",
                 ServiceRun.SeventhLevelScene => "\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden.",

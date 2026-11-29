@@ -41,8 +41,9 @@ namespace ConductorChaos.Playground
         private float nextPose;
         private float fallenSince = -1f;
         private const float GetUpDelay = 1.2f;
+        private const float HandWarmthPerSecond = 1f / 6f;
 
-        /// <summary>Bevroren: staat stijf als een blok ijs, stapt niet in en moet eerst naar de warmte.</summary>
+        /// <summary>Bevroren: staat stijf als een blok ijs en stapt pas in nadat de reiziger is opgewarmd.</summary>
         internal bool IsFrozen => IsSpawned && frozen.Value;
         /// <summary>Hoe koud (0..1), zoals de server het doorgeeft.</summary>
         internal float Cold => coldPercent.Value / 100f;
@@ -214,7 +215,8 @@ namespace ConductorChaos.Playground
             var winter = WinterLevel.Active;
             if (!winter || !body) return;
             float rate;
-            if (WarmZone.Contains(body.position)) rate = -1f / winter.ThawSeconds;
+            if (frozen.Value && IsHeld()) rate = -HandWarmthPerSecond;
+            else if (WarmZone.Contains(body.position)) rate = -1f / winter.ThawSeconds;
             else
             {
                 var floor = ShelteredVehicle();

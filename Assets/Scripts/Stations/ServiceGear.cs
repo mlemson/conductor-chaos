@@ -2,7 +2,7 @@
 // net als de moersleutel; je pakt ze met je handen). De prefabs bouwt Tools > Conductor Chaos > Service Gear (ServiceGearPrefabs).
 //   Jerrycan        20 liter diesel. Houd hem vast met de tuit boven de gele vuldop van de diesel: dan loopt hij leeg in de tank.
 //   Pompslang       spuitmond aan een dieselpomp op het perron (slang van 10 m). Vasthouden boven de vuldop = tanken.
-//   Sneeuwschuiver  breed blad: wat je ermee raakt terwijl je hem vasthoudt, schuift extra hard weg (sneeuw, stammen, rotsen).
+//   Sneeuwschuiver  breed blad: duwt lage obstakels van het spoor terwijl je hem vasthoudt.
 using ConductorChaos.Playground;
 using ConductorChaos.Yard;
 using Unity.Netcode;
@@ -20,7 +20,9 @@ namespace ConductorChaos.Stations
         public const string PusherResource = "ServiceGear_SnowPusher";
         public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource };
 
-        private const float JerrycanLiters = 20f, HoseLength = 10f, PushAcceleration = 4f, MaxPushedMass = 300f;
+        private const float JerrycanLiters = 20f, HoseLength = 10f;
+        private const float PushAcceleration = 22f, MaxPushSpeed = 2.7f;
+        private static readonly float[] PusherPlatformOffsets = { 5.5f, -5.5f, 3.5f, -3.5f, 7.5f, -7.5f, 1.5f, -1.5f, 0f };
 
         [SerializeField] private GearKind kind;
         [Tooltip("Jerrycan en spuitmond: de straal diesel.")]
@@ -38,6 +40,8 @@ namespace ConductorChaos.Stations
 
         private Rigidbody body;
         private GameObject pump;
+        private BoxCollider pusherBlade;
+        private Collider[] bladeHits;
 
         internal GearKind Kind => kind;
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
@@ -52,7 +56,13 @@ namespace ConductorChaos.Stations
             hoseMaterial = hoseLook;
         }
 
-        private void Awake() => body = GetComponent<Rigidbody>();
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            if (kind != GearKind.SnowPusher) return;
+            pusherBlade = transform.Find("Blad")?.GetComponent<BoxCollider>();
+            bladeHits = new Collider[24];
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -82,8 +92,15 @@ namespace ConductorChaos.Stations
 
         private void FixedUpdate()
         {
-            if (!IsServer || !IsSpawned || !spout) return;
-            bool open = (kind != GearKind.Jerrycan || liters.Value > 0f) && IsHeld() && AboveFiller();
+            if (!IsServer || !IsSpawned) return;
+            if (kind == GearKind.SnowPusher)
+            {
+                var holder = FindHolder();
+                if (holder && pusherBlade) PushTrackObstacles(holder.transform.position);
+                return;
+            }
+            if (!spout) return;
+            bool open = (kind != GearKind.Jerrycan || liters.Value > 0f) && FindHolder() && AboveFiller();
             if (pouring.Value != open) pouring.Value = open;
             if (open && kind == GearKind.Jerrycan)
                 liters.Value = Mathf.Max(0f, liters.Value - spout.LitersPerSecond * Time.fixedDeltaTime);
@@ -94,23 +111,31 @@ namespace ConductorChaos.Stations
             if (spout) spout.Open = IsSpawned && pouring.Value;
         }
 
-        private void OnCollisionStay(Collision collision)
+        private void PushTrackObstacles(Vector3 holderPosition)
         {
-            if (kind != GearKind.SnowPusher || !IsServer || !IsSpawned) return;
-            var other = collision.rigidbody;
-            if (!other || other.isKinematic || other.mass > MaxPushedMass || other.GetComponentInParent<PlaygroundPlayer>() || !IsHeld())
-                return;
-            Vector3 push = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
-            if (push.sqrMagnitude < .04f) push = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-            if (push.sqrMagnitude < 1e-4f) return;
-            other.AddForce(push.normalized * PushAcceleration, ForceMode.Acceleration);
+            var blade = pusherBlade.transform;
+            Vector3 center = blade.TransformPoint(pusherBlade.center);
+            Vector3 away = Vector3.ProjectOnPlane(center - holderPosition, Vector3.up);
+            if (away.sqrMagnitude < .01f) return;
+            away.Normalize();
+            // Low piles can sit just below or beside the thin solid blade even when it visibly meets the snow.
+            Vector3 half = Vector3.Scale(pusherBlade.size * .5f, blade.lossyScale) + new Vector3(.10f, .13f, .18f);
+            int count = Physics.OverlapBoxNonAlloc(center, half, bladeHits, blade.rotation, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var obstacle = bladeHits[i].attachedRigidbody;
+                if (!obstacle || obstacle.isKinematic || !obstacle.TryGetComponent<LowTrackObstacle>(out _)) continue;
+                float velocityGain = MaxPushSpeed - Vector3.Dot(obstacle.linearVelocity, away);
+                if (velocityGain > 0f)
+                    obstacle.AddForce(away * Mathf.Min(velocityGain, PushAcceleration * Time.fixedDeltaTime), ForceMode.VelocityChange);
+            }
         }
 
-        private bool IsHeld()
+        private PlaygroundPlayer FindHolder()
         {
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
-                if (player && player.TryGetControlHand(body, out _, out _, out _)) return true;
-            return false;
+                if (player && player.TryGetControlHand(body, out _, out _, out _)) return player;
+            return null;
         }
 
         /// <summary>De tuit hangt boven een open vulopening (vuldop van de diesel of de ketelwagon).</summary>
@@ -154,17 +179,31 @@ namespace ConductorChaos.Stations
                     if (TryFloor(platform, edge + inward * 1.4f + along * d, out var floor))
                         Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
             }
-            if (snow && TryFloor(platform, edge + inward * 1.6f + along * 2.6f, out var pusherFloor))
-                Spawn(PusherResource, pusherFloor + Vector3.up * .15f, Quaternion.LookRotation(along, Vector3.up), null);
+            if (snow) SpawnPusher(platform, edge + inward * 1.6f, along);
         }
 
-        private static bool TryFloor(BoxCollider platform, Vector3 point, out Vector3 floor)
+        private static void SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)
+        {
+            var rotation = Quaternion.LookRotation(along, Vector3.up);
+            foreach (float offset in PusherPlatformOffsets)
+            {
+                if (!TryFloor(platform, start + along * offset, out var floor, warn: false)) continue;
+                // Leave room for the blade, the handle and the people already waiting on the platform.
+                if (Physics.CheckBox(floor + Vector3.up * .68f - along * .15f, new Vector3(.55f, .57f, .65f),
+                    rotation, ~0, QueryTriggerInteraction.Ignore)) continue;
+                Spawn(PusherResource, floor + Vector3.up * .08f, rotation, null);
+                return;
+            }
+            Debug.LogWarning("ServiceGear: geen vrije plek voor de sneeuwschuiver op het vertrekperron.", platform);
+        }
+
+        private static bool TryFloor(BoxCollider platform, Vector3 point, out Vector3 floor, bool warn = true)
         {
             floor = default;
             if (!Physics.Raycast(point + Vector3.up * 2f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore) ||
                 hit.rigidbody || hit.normal.y < .8f || !ServiceStation.Contains(platform, hit.point + Vector3.up * .3f))
             {
-                Debug.LogWarning($"ServiceGear: geen vrije perronvloer bij {point}; dit voorwerp blijft weg.", platform);
+                if (warn) Debug.LogWarning($"ServiceGear: geen vrije perronvloer bij {point}; dit voorwerp blijft weg.", platform);
                 return false;
             }
             floor = hit.point;
