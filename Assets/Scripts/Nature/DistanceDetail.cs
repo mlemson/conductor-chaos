@@ -10,12 +10,19 @@ namespace ConductorChaos.Nature
 {
     internal sealed class DistanceDetail : MonoBehaviour
     {
-        private const string Preference = "ChaosUI.DistanceDetail";
+        private const string Preference = "ChaosUI.DetailDistance";
+        private const string PreviousPreference = "ChaosUI.DistanceDetail";
+        private const int DefaultDistance = 110;
+        private const int Step = 10;
+        internal const int MinimumDistance = 40;
+        internal const int FullDetail = 260;
+        private const float TrackReferenceDistance = 44f;
         private const float TanHalfReferenceFov = .5773503f;
-        private readonly List<LODGroup> groups = new();
+        private readonly List<(LODGroup Group, float ProjectedSize, float[] Distances, LOD[] Lods)> groups = new();
         private readonly List<Mesh> trackMeshes = new();
         private Material trackMaterial;
-        internal static bool Enabled => PlayerPrefs.GetInt(Preference, 1) != 0;
+        internal static int Distance => Mathf.Clamp(PlayerPrefs.GetInt(Preference,
+            PlayerPrefs.GetInt(PreviousPreference, 1) == 0 ? FullDetail : DefaultDistance), MinimumDistance, FullDetail);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
@@ -24,12 +31,16 @@ namespace ConductorChaos.Nature
             SceneManager.sceneLoaded += SceneLoaded;
         }
 
-        internal static void SetEnabled(bool enabled)
+        internal static int SetSliderValue(float value)
         {
-            PlayerPrefs.SetInt(Preference, enabled ? 1 : 0);
+            int distance = Step * Mathf.RoundToInt(Mathf.Lerp(MinimumDistance, FullDetail, value) / Step);
+            if (distance == Distance) return distance;
+
+            PlayerPrefs.SetInt(Preference, distance);
             foreach (var detail in FindObjectsByType<DistanceDetail>())
-                foreach (var group in detail.groups)
-                    if (group) group.ForceLOD(enabled ? -1 : 0);
+                foreach (var (group, projectedSize, distances, lods) in detail.groups)
+                    if (group) ApplyDistance(group, projectedSize, distances, lods, distance);
+            return distance;
         }
 
         private static void SceneLoaded(Scene scene, LoadSceneMode mode)
@@ -94,7 +105,7 @@ namespace ConductorChaos.Nature
                 !TrackDistanceMesh.TryBuild(owner, originals, out var middle, out var far))
                 return;
 
-            AddGroup(owner.gameObject, (44f, originals),
+            AddGroup(owner.gameObject, (TrackReferenceDistance, originals),
                 (125f, new Renderer[] { CreateTrackRenderer(owner, "Track LOD 1", middle) }),
                 (0f, new Renderer[] { CreateTrackRenderer(owner, "Track LOD 2", far) }));
         }
@@ -127,20 +138,34 @@ namespace ConductorChaos.Nature
             float scale = Mathf.Max(Mathf.Abs(owner.transform.lossyScale.x), Mathf.Abs(owner.transform.lossyScale.y),
                 Mathf.Abs(owner.transform.lossyScale.z));
             float projectedSize = group.size * scale * QualitySettings.lodBias / (2f * TanHalfReferenceFov);
+            var distances = levels.Select(level => level.Distance).ToArray();
+            ApplyDistance(group, projectedSize, distances, lods, Distance);
+            groups.Add((group, projectedSize, distances, lods));
+        }
+
+        private static void ApplyDistance(LODGroup group, float projectedSize, float[] distances, LOD[] lods, int distance)
+        {
+            if (distance == FullDetail)
+            {
+                group.ForceLOD(0);
+                return;
+            }
+
+            // The slider is calibrated to the first track transition. Preserve the relative spacing for other LODs.
+            float distanceScale = distance / TrackReferenceDistance;
             float previousHeight = 1f;
             for (int i = 0; i < lods.Length; i++)
             {
-                float distance = levels[i].Distance;
-                float height = distance > 0f ? Mathf.Min(.95f, previousHeight - .001f, projectedSize / distance) : 0f;
+                float cutoff = distances[i] * distanceScale;
+                float height = cutoff > 0f ? Mathf.Min(Mathf.Min(.95f, previousHeight - .001f), projectedSize / cutoff) : 0f;
                 // Convert a fade that starts at 80% of the switch distance to Unity's screen-height range.
-                float fadeStart = distance > 0f ? Mathf.Min(previousHeight, projectedSize / (.8f * distance)) : height;
+                float fadeStart = cutoff > 0f ? Mathf.Min(previousHeight, projectedSize / (.8f * cutoff)) : height;
                 lods[i].screenRelativeTransitionHeight = height;
                 lods[i].fadeTransitionWidth = Mathf.Clamp01((fadeStart - height) / (previousHeight - height));
                 previousHeight = height;
             }
             group.SetLODs(lods);
-            group.ForceLOD(Enabled ? -1 : 0);
-            groups.Add(group);
+            group.ForceLOD(-1);
         }
 
         private void OnDestroy()

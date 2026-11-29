@@ -20,7 +20,7 @@ namespace ConductorChaos.Playground
         private Screen screen;
         private Canvas canvas;
         private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel;
-        private Text volumeText, musicVolumeText, viewDistanceText;
+        private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
         private Button playButton, resumeButton, settingsBack, routesBack;
         private RectTransform routesPanel;
@@ -110,8 +110,10 @@ namespace ConductorChaos.Playground
             viewDistanceText = SettingsSlider("Zichtafstand", .31f,
                 Mathf.InverseLerp(AtmosphericPerspective.MinimumViewDistance, AtmosphericPerspective.MaximumViewDistance, viewDistance),
                 SetViewDistance, $"{viewDistance} m");
-            ChaosUI.Switch(SettingsRow("Minder detail op afstand", .237f), "Minder detail op afstand aan", V(.36f, .2f), V(.45f, .8f),
-                DistanceDetail.Enabled, DistanceDetail.SetEnabled);
+            int detailDistance = DistanceDetail.Distance;
+            detailDistanceText = SettingsSlider("Detailafstand", .237f,
+                Mathf.InverseLerp(DistanceDetail.MinimumDistance, DistanceDetail.FullDetail, detailDistance),
+                SetDetailDistance, DetailDistanceLabel(detailDistance));
             ChaosUI.Switch(SettingsRow("Atmosferische mist", .164f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
                 AtmosphericPerspective.Enabled, AtmosphericPerspective.SetEnabled);
             settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
@@ -370,6 +372,12 @@ namespace ConductorChaos.Playground
             AtmosphericPerspective.SetViewDistance(viewDistance);
             viewDistanceText.text = $"{viewDistance} m";
         }
+
+        private void SetDetailDistance(float value) =>
+            detailDistanceText.text = DetailDistanceLabel(DistanceDetail.SetSliderValue(value));
+
+        private static string DetailDistanceLabel(int distance) =>
+            distance == DistanceDetail.FullDetail ? "Volledig" : $"{distance} m";
 
         private void Unstuck()
         {
