@@ -16,6 +16,7 @@ namespace ConductorChaos.Stations
         private const float MusicGain = .7f;
         private const string Theme = "RustynailExpress2";
         private const string Results = "ChugChugAlong";
+        private const float MenuTempo = .92f;
         private const float StartDelay = .65f, StartTempo = .87f, EndTempo = 1.18f;
         // Matching phrases in the source recording. The last minute is outside the loop.
         private const float LoopFrom = 42.690f, LoopAt = 147.841f, FadeLength = .64f;
@@ -66,7 +67,7 @@ namespace ConductorChaos.Stations
             if (!run || run.Introduction || !run.TimerRunning || !run.IsSpawned || !network || !network.IsListening ||
                 run.MusicDuration <= 0)
             {
-                PlayFull(ReadyClip(Theme), volume);
+                PlayFull(ReadyClip(Theme), volume, MenuTempo);
                 return;
             }
             if (run.Phase is ServiceRun.RunPhase.Won or ServiceRun.RunPhase.Failed)
@@ -136,14 +137,14 @@ namespace ConductorChaos.Stations
             ? (float)position
             : LoopFrom + (float)((position - LoopAt) % (LoopAt - LoopFrom));
 
-        private void PlayFull(AudioClip clip, float volume)
+        private void PlayFull(AudioClip clip, float volume, float tempo = 1f)
         {
             if (!clip) return;
             if (currentRun || source.clip != clip || !source.loop || Stalled)
             {
                 voiceStarted = Time.unscaledTime;
                 StopVoices();
-                StartVoice(source, clip, 0f, 1f, volume, true);
+                StartVoice(source, clip, 0f, tempo, volume, true);
             }
             currentRun = null;
             wasPaused = false;

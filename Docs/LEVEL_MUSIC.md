@@ -4,7 +4,7 @@ Issues #221 (getimede levelmuziek) en #225 (menu/intro en vervolgnummer).
 
 ## Afspeelvolgorde
 
-1. **Startmenu, lobby, introductie/training en briefing:** `RustynailExpress2.mp3` speelt **volledig en in een loop**. Er is geen automatische fade-out na 9 seconden. Bij een overgang tussen deze scènes blijft de muziek doorspelen via de bestaande persistente `PlaygroundMenu` met één `ServiceMusic`-component.
+1. **Startmenu, lobby, introductie/training en briefing:** `RustynailExpress2.mp3` speelt **volledig en in een loop op 0,92× snelheid**. Er is geen automatische fade-out na 9 seconden. Bij een overgang tussen deze scènes blijft de muziek doorspelen via de bestaande persistente `PlaygroundMenu` met één `ServiceMusic`-component.
 2. **Tijdens de dienst:** de originele track begint kort na de diensttimer. Het tempo stijgt van 0,87× naar 1,18× naarmate de resterende tijd afneemt. Bij 2:27,84 mengt de speler in 0,64 seconde over naar de muzikaal vergelijkbare passage op 0:42,69.
 3. **Op het resultatenscherm:** `ChugChugAlong.mp3` speelt door in een loop.
 4. **Bij terugkeer naar het menu of de introductie:** de menu-/intro-track begint opnieuw. Bij verlaten van de relevante scènes stopt de soundtrack.
