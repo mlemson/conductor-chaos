@@ -35,7 +35,7 @@ namespace ConductorChaos.Stations
             new[] { 660, 615, 580, 545 },
             new[] { 645, 600, 565, 530 },
             new[] { 465, 435, 405, 380 },  // kortste route maar krapste marge
-            new[] { 460, 430, 400, 375 },  // woestijn (± 650 m): stormloop, steenlawine en schraagbrug
+            new[] { 425, 395, 365, 340 },  // woestijn (± 650 m): stormloop, steenlawine en schraagbrug; krapper dan L5 per meter
             new[] { 505, 470, 440, 410 }   // goudmijnkloof (± 850 m): twee kuddes, twee bruggen, zandstorm en mijnkarretje
         };
         public static bool IsServiceScene(string scene) => System.Array.IndexOf(ServiceScenes, scene) >= 0;
@@ -89,6 +89,10 @@ namespace ConductorChaos.Stations
         private readonly NetworkVariable<int> ticketAboard = new();
         private readonly NetworkVariable<int> bonusPassengers = new();
         internal const int WrongTicketPenaltySeconds = 10;
+        // Level 2 leert het dienstbord: verboden vracht kost daar tijd; vanaf level 3 eindigt de rit.
+        internal const int ForbiddenFreightPenaltySeconds = 30;
+        internal bool ForbiddenFreightEndsRun => gameObject.scene.name != SecondLevelScene;
+        private bool[] forbiddenPenalised = System.Array.Empty<bool>();
         private readonly NetworkVariable<double> deadline = new();
         private readonly NetworkVariable<int> ticketPenalty = new();
         // The server freezes the crew's selected soundtrack duration when the timer starts.
@@ -312,6 +316,7 @@ namespace ConductorChaos.Stations
                 foreach (var root in gameObject.scene.GetRootGameObjects())
                     found.AddRange(root.GetComponentsInChildren<ServiceStop>());
                 stops = found.ToArray();
+                forbiddenPenalised = new bool[stops.Length];
                 stopTickets = System.Array.Find(objectives, objective => objective is ServiceTickets) as ServiceTickets;
                 if (HasStops && !noticeboard) noticeboard = ServiceNoticeboard.Place(this);
             }
@@ -361,13 +366,16 @@ namespace ConductorChaos.Stations
         internal bool BeginOnServer()
         {
             if (!IsServer || !IsSpawned || !IsConfigured || Phase != RunPhase.Loading) return false;
-            if (HasStops && !Manifest.IsReady) manifestCard.Value = ServiceManifest.Roll(stops.Length);
+            if (HasStops && !Manifest.IsReady)
+                manifestCard.Value = ServiceManifest.Roll(stops.Length, gameObject.scene.name == SecondLevelScene);
             for (int i = 0; i < stops.Length; i++) stops[i].PrepareOnServer(i == Manifest.PickupStop);
             if (!introduction)
                 foreach (var objective in objectives)
                     if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);
             bool depot = !introduction && Depot.DepotVehicles.AppliesToScene(gameObject.scene.name);
             var loadout = depot ? Depot.DepotLoadout.ForScene(gameObject.scene.name) : null;
+            // Elektrische treinen hebben geen kolen of brandstof; ze gaan vaker stuk.
+            if (loadout != null && loadout.Train is Depot.TrainKind.Modern or Depot.TrainKind.Futuristic) breakdownsRemaining += 2;
             var plan = depot ? new List<Depot.WagonKind>(loadout.Wagons) : null;
             bool needsTank = depot && waterDelivery;
             if (needsTank && !plan.Contains(Depot.WagonKind.Tank))
@@ -401,6 +409,9 @@ namespace ConductorChaos.Stations
             {
                 var eligible = System.Array.FindAll(objectives, Usable);
                 var objective = eligible[Random.Range(0, eligible.Length)];
+                // De allereerste dienst (profiel van de host) begint altijd met kaartjes knippen, de makkelijkste opdracht.
+                if (gameObject.scene.name == FirstLevelScene && !Depot.DepotProgress.LevelEverWon(1))
+                    objective = System.Array.Find(eligible, o => o is ServiceTickets) ?? objective;
                 selected.Value = System.Array.IndexOf(objectives, objective);
             }
             if (!introduction)
@@ -676,6 +687,12 @@ namespace ConductorChaos.Stations
                     for (int i = 0; i < stops.Length; i++)
                         if (stops[i].UpdateOnServer(train, stopTickets, arrival.Platform, Manifest, i == Manifest.PickupStop))
                         {
+                            if (!ForbiddenFreightEndsRun)
+                            {
+                                if (!forbiddenPenalised[i]) ticketPenalty.Value += ForbiddenFreightPenaltySeconds;
+                                forbiddenPenalised[i] = true;
+                                continue;
+                            }
                             forbiddenFreight.Value = true;
                             Finish(false);
                             return;

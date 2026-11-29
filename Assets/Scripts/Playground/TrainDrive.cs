@@ -458,6 +458,9 @@ namespace ConductorChaos.Playground
         private readonly Collider[] lowRailObstacleHits = new Collider[32];
         private readonly Dictionary<Rigidbody, LooseWagon> looseWagons = new();
         private readonly List<Rigidbody> coupledWagons = new();
+        // Server: onderhoudspunten van loc en wagons, één keer per seconde opnieuw verzameld (het depot wisselt modellen).
+        private readonly List<RepairPoint> breakdownPoints = new();
+        private float breakdownScanAt, breakdownFactor = 1f;
         private readonly NetworkVariable<bool> serviceCoachVisible = new(true);
         private Rigidbody serviceCoach;
         private readonly List<Renderer> hiddenCoachRenderers = new();
@@ -907,7 +910,8 @@ namespace ConductorChaos.Playground
             bool needsFuel = (canStoke || HasDieselTank) && !training;
             bool canDrive = powered.Value && (!needsFuel || fuel.Value > 0f) && (!service || service.AllowsMotion(this));
             float demand = canDrive ? throttle.Value : 0f;
-            float requestedSpeed = SteamTargetSpeed(demand, !training);
+            breakdownFactor = training ? 1f : ScanBreakdowns();
+            float requestedSpeed = SteamTargetSpeed(demand, !training) * breakdownFactor;
             if (canDrive && needsFuel && !steamPipeBroken.Value)
                 fuel.Value = Mathf.Max(0f, fuel.Value - Mathf.Abs(requestedSpeed / Mathf.Max(maximumSpeed, .01f)) * Time.fixedDeltaTime /
                     (secondsPerFuelUnit * (dieselTank ? DieselBurnFactor : 1f)));
@@ -980,10 +984,23 @@ namespace ConductorChaos.Playground
 
         private bool DangerousSpeed(TrackPiece piece, float requestedSpeed)
         {
-            if (!piece || Mathf.Abs(throttle.Value) < .96f || Mathf.Abs(requestedSpeed) < .01f ||
+            if (!piece || Mathf.Abs(throttle.Value) * breakdownFactor < .96f || Mathf.Abs(requestedSpeed) < .01f ||
                 Mathf.Abs(speed) < Mathf.Abs(requestedSpeed) * .98f) return false;
             return piece.DangerousCurve || ((gameObject.scene.name == ServiceRun.FifthLevelScene || ServiceRun.IsDesertScene(gameObject.scene.name)) &&
                 Mathf.Abs(piece.TurnDegrees) >= 25f);
+        }
+
+        private float ScanBreakdowns()
+        {
+            if (Time.time >= breakdownScanAt)
+            {
+                breakdownScanAt = Time.time + 1f;
+                breakdownPoints.Clear();
+                if (body) breakdownPoints.AddRange(body.GetComponentsInChildren<RepairPoint>(true));
+                foreach (var wagon in coupledWagons)
+                    if (wagon) breakdownPoints.AddRange(wagon.GetComponentsInChildren<RepairPoint>(true));
+            }
+            return TrainBreakdowns.SpeedFactor(breakdownPoints);
         }
 
         private bool IsLogImpact(Rigidbody obstacle) => gameObject.scene.name == ServiceRun.FifthLevelScene &&

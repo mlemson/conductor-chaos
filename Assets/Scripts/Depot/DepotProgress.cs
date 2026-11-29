@@ -17,7 +17,10 @@ namespace ConductorChaos.Depot
     public static class DepotProgress
     {
         private const string Prefix = "Depot.";
-        public const int TicketsPerWin = 300, TicketsPerIntro = 100, TicketsPerSecond = 2, TicketsPerObjective = 20, TicketsForRepairs = 40;
+        // Basis loopt op per level (L1 260 … L7 620); de tijdbonus is een deel van TimeBonusMax naar rato van de tijd over,
+        // zodat crewgrootte en levellengte niet uitmaken. Een herhaling levert de helft, de intro alleen de eerste keer.
+        public const int TicketsPerIntro = 100, TimeBonusMax = 300, TicketsPerObjective = 20, TicketsForRepairs = 40;
+        public static int BaseFor(int level) => 200 + 60 * level;
         public const int TicketsPerExtraPassenger = 15, TicketsPerPost = 25;
         public const int SnowPlowCost = 400;
         private const string SnowPlowKey = Prefix + "SnowPlow";
@@ -58,10 +61,16 @@ namespace ConductorChaos.Depot
 
         public static bool CanAfford(int cost) => Tickets >= cost;
 
+        public static bool IsUnlocked(TrainKind train)
+        {
+            int level = DepotCatalog.Train(train).UnlockLevel;
+            return level <= 0 || LevelEverWon(level);
+        }
+
         public static bool Buy(TrainKind train)
         {
             var info = DepotCatalog.Train(train);
-            if (Owns(train) || !CanAfford(info.Cost)) return false;
+            if (Owns(train) || !IsUnlocked(train) || !CanAfford(info.Cost)) return false;
             PlayerPrefs.SetInt(Prefix + "Train." + train, 1);
             Tickets -= info.Cost;
             return true;
@@ -77,40 +86,49 @@ namespace ConductorChaos.Depot
         }
 
         /// <summary>Kaartjes voor een gehaalde dienst. Per run één keer aanroepen (op elke client voor zijn eigen profiel).</summary>
-        public static RunReward AwardWin(int level, int secondsLeft, int objectivesDone, bool allRepaired, int extraPassengers = 0, int deliveredPost = 0)
+        /// <param name="timeLimit">De tijdslimiet van deze run (s), voor het aandeel tijd over.</param>
+        public static RunReward AwardWin(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
+            int extraPassengers = 0, int deliveredPost = 0)
         {
-            var reward = new RunReward
-            {
-                SecondsLeft = Mathf.Max(0, secondsLeft),
-                ObjectivesDone = Mathf.Max(0, objectivesDone),
-                BalanceBefore = Tickets,
-                FirstWin = !LevelEverWon(level)
-            };
-            if (level <= 0)
-            {
-                reward.Base = TicketsPerIntro;
-                reward.ObjectiveBonus = reward.ObjectivesDone * TicketsPerObjective;
-            }
-            else
-            {
-                reward.Base = TicketsPerWin;
-                reward.TimeBonus = reward.SecondsLeft * TicketsPerSecond;
-                reward.ObjectiveBonus = reward.ObjectivesDone * TicketsPerObjective;
-                reward.RepairBonus = allRepaired ? TicketsForRepairs : 0;
-                reward.ExtraPassengers = Mathf.Max(0, extraPassengers);
-                reward.PassengerBonus = reward.ExtraPassengers * TicketsPerExtraPassenger;
-                reward.DeliveredPost = Mathf.Max(0, deliveredPost);
-                reward.PostBonus = reward.DeliveredPost * TicketsPerPost;
-            }
-
-            if (level > 0)
-            {
-                PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
-                if (reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
-            }
+            var reward = Compute(level, secondsLeft, timeLimit, objectivesDone, allRepaired, extraPassengers, deliveredPost,
+                !LevelEverWon(level));
+            reward.BalanceBefore = Tickets;
+            PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
+            if (level > 0 && reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
 
             Tickets = reward.BalanceBefore + reward.Total;
             reward.BalanceAfter = Tickets;
+            return reward;
+        }
+
+        /// <summary>De beloning zelf, zonder profiel: zelfde invoer, zelfde kaartjes.</summary>
+        public static RunReward Compute(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
+            int extraPassengers, int deliveredPost, bool firstWin)
+        {
+            var reward = new RunReward
+            {
+                SecondsLeft = System.Math.Max(0, secondsLeft),
+                ObjectivesDone = System.Math.Max(0, objectivesDone),
+                FirstWin = firstWin
+            };
+            if (level <= 0)
+            {
+                reward.Base = firstWin ? TicketsPerIntro : 0;
+                return reward;
+            }
+            reward.Base = BaseFor(level);
+            reward.TimeBonus = timeLimit > 0 ? (int)System.Math.Round(TimeBonusMax * System.Math.Min(1.0, reward.SecondsLeft / (double)timeLimit)) : 0;
+            reward.ObjectiveBonus = reward.ObjectivesDone * TicketsPerObjective;
+            reward.RepairBonus = allRepaired ? TicketsForRepairs : 0;
+            reward.ExtraPassengers = System.Math.Max(0, extraPassengers);
+            reward.PassengerBonus = reward.ExtraPassengers * TicketsPerExtraPassenger;
+            reward.DeliveredPost = System.Math.Max(0, deliveredPost);
+            reward.PostBonus = reward.DeliveredPost * TicketsPerPost;
+            if (!firstWin)
+            {
+                reward.Base /= 2; reward.TimeBonus /= 2; reward.ObjectiveBonus /= 2;
+                reward.RepairBonus /= 2; reward.PassengerBonus /= 2; reward.PostBonus /= 2;
+            }
             return reward;
         }
 
@@ -140,7 +158,7 @@ namespace ConductorChaos.Depot
             foreach (var train in DepotCatalog.Trains)
                 PlayerPrefs.DeleteKey(Prefix + "Train." + train.Kind);
             foreach (var wagon in DepotCatalog.Wagons) PlayerPrefs.DeleteKey(Prefix + "Wagon." + wagon.Kind);
-            for (int level = 1; level < DepotCatalog.Levels.Length; level++)
+            for (int level = 0; level < DepotCatalog.Levels.Length; level++)
             {
                 PlayerPrefs.DeleteKey(Prefix + "Won." + level);
                 PlayerPrefs.DeleteKey(Prefix + "Best." + level);

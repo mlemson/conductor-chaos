@@ -334,7 +334,7 @@ namespace ConductorChaos.UI.Depot
             if (best >= 0 && index > 0)
             {
                 DepotUi.Icon(card, "speed-gauge", 22, h - 54, 30);
-                DepotUi.Txt(card, $"Record · {DepotUi.Time(best)} over", 60, h - 54, inner - 40, 30, 16, ChaosUI.Muted);
+                DepotUi.Txt(card, $"Beste · {DepotUi.Time(best)} over", 60, h - 54, inner - 40, 30, 16, ChaosUI.Muted);
             }
         }
 
@@ -354,7 +354,7 @@ namespace ConductorChaos.UI.Depot
             LevelStatus(tile, index, next, available, tx, h - 40, 12, 26, false);
             int best = DepotProgress.BestSecondsLeft(index);
             if (index > 0 && best >= 0)
-                DepotUi.Txt(tile, $"Record {DepotUi.Time(best)}", w - 130, h - 40, 116, 26, 13, ChaosUI.Paper, false, TextAnchor.MiddleRight);
+                DepotUi.Txt(tile, $"Beste {DepotUi.Time(best)} over", w - 164, h - 40, 150, 26, 13, ChaosUI.Paper, false, TextAnchor.MiddleRight);
             if (available) DepotUi.Hit(tile, () => { selectedLevel = index; Render(); });
         }
 
@@ -483,6 +483,8 @@ namespace ConductorChaos.UI.Depot
                         suggested ? ChaosUI.Green : ChaosUI.Paper,
                         () => DepotSync.Suggest(suggested ? DepotSync.SuggestNone : DepotSync.SuggestTrain, (byte)kind), 16);
                 }
+                else if (!mine && !DepotProgress.IsUnlocked(train.Kind))
+                    DepotUi.Chip(card, $"Na level {train.UnlockLevel}", 362, imageHeight + 12, ChaosUI.Slate, ChaosUI.Paper, "key", 13, 30, true);
                 else if (!mine && DepotProgress.CanAfford(train.Cost))
                     DepotUi.Chip(card, DepotCatalog.FormatTickets(train.Cost), 362, imageHeight + 12, ChaosUI.Paper, ChaosUI.Ink, "ticket", 13, 30, true);
                 else if (!mine)
@@ -507,6 +509,8 @@ namespace ConductorChaos.UI.Depot
                 DepotUi.Btn(bottom, trainShop ? "Mijn treinen" : "Treinen kopen", 34, 18, 250, 58, ChaosUI.Paper, () => ShowTrainShop(!trainShop), 20);
             if (!trainShop)
                 DepotUi.Btn(bottom, "Wagons koppelen", 1286, 18, 300, 58, ChaosUI.Gold, () => SetMode(Mode.Wagons), 24);
+            else if (!DepotProgress.IsUnlocked(info.Kind))
+                DepotUi.Btn(bottom, $"Te koop na level {info.UnlockLevel}", 1286, 18, 300, 58, ChaosUI.Gold, null, 18, false);
             else if (DepotProgress.CanAfford(info.Cost))
                 DepotUi.Btn(bottom, "Kopen", 1286, 18, 300, 58, ChaosUI.Gold, () => ConfirmTrain(info.Kind), 24, true, "ticket");
             else
@@ -649,11 +653,11 @@ namespace ConductorChaos.UI.Depot
             // Samenvatting
             var summary = DepotUi.Panel(stage, "Deze dienst", 1076, catalogTop, 500, 246, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Txt(summary, "Laadruimte", 20, 12, 300, 32, 23, ChaosUI.Paper, true);
-            int seats = 0, crates = 0, animals = 0, tanks = 0, weight = 0;
+            int seats = 0, crates = 0, animals = 0, tanks = 0;
             foreach (var kind in loadout.Wagons)
             {
                 var w = DepotCatalog.Wagon(kind);
-                seats += w.Seats; crates += w.Crates; animals += w.Animals; tanks += w.Tanks; weight += w.Weight;
+                seats += w.Seats; crates += w.Crates; animals += w.Animals; tanks += w.Tanks;
             }
             int coachIndex = DepotCatalog.PassengerCoachIndex(loadout.Wagons);
             bool coach = coachIndex >= 0;
@@ -669,11 +673,9 @@ namespace ConductorChaos.UI.Depot
                 DepotUi.Txt(box, values[i].ToString(), 0, 4, 109, 34, 26, ChaosUI.Paper, true, TextAnchor.MiddleCenter);
                 DepotUi.Txt(box, labels[i], 0, 38, 109, 22, 12, ChaosUI.Muted, false, TextAnchor.MiddleCenter);
             }
-            int effective = Mathf.Max(1, train.Acceleration - weight / 3);
+            // Wagongewicht doet in het spel niets, dus geen 'zwaar'-balk; optrekken is die van de loc.
             DepotUi.Txt(summary, "Optrekken", 20, 194, 120, 26, 15, ChaosUI.Paper, true);
-            DepotUi.Segments(summary, 140, 201, 220, 13, effective, 5, train.Acceleration - effective);
-            if (effective < train.Acceleration)
-                DepotUi.Txt(summary, $"{train.Acceleration} → {effective} (zwaar)", 364, 194, 116, 26, 13, ChaosUI.Muted, false, TextAnchor.MiddleRight);
+            DepotUi.Segments(summary, 140, 201, 220, 13, train.Acceleration, 5);
             var bottom = BottomBar();
             if (crew) { CrewReady(bottom); return; }
             if (wagonShop || hasOffers)

@@ -37,10 +37,15 @@ namespace ConductorChaos.UI.Depot
             {
                 var point = points[i];
                 if (!point || !point.IsSpawned || !point.IsBroken) continue;
-                string key = point.name.StartsWith("RepairPoint_", System.StringComparison.Ordinal) ? point.name.Substring(12) : point.name;
+                string key = Playground.TrainBreakdowns.PartKey(point.name);
                 string part = PartNames.TryGetValue(key, out string label) ? label : key;
                 warning = owners[i] == 0 ? $"Storing: {part.ToLowerInvariant()} van de loc" : $"Storing: {part.ToLowerInvariant()} van wagon {owners[i]}";
                 break;
+            }
+            if (warning != null)
+            {
+                float left = Playground.TrainBreakdowns.SpeedFactor(points);
+                warning += left <= 0f ? " · trein staat stil" : left < 1f ? $" · topsnelheid {Mathf.RoundToInt(left * 100f)}%" : "";
             }
             return warning;
         }

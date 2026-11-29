@@ -42,8 +42,9 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Txt(left, $"{level.Label} · {level.Name} · crew van {crew} · {train}", 32, 92, 660, 28, 17, ChaosUI.Muted);
 
             float y = 140;
-            Line(left, ref y, "route", reward.FirstWin && level.Index > 0 ? "Dienst gehaald · eerste keer" : "Dienst gehaald", null, reward.Base);
-            if (level.Index > 0) Line(left, ref y, "speed-gauge", $"Tijd over: {DepotUi.Time(reward.SecondsLeft)}", $"{DepotProgress.TicketsPerSecond} per seconde", reward.TimeBonus);
+            string repeat = reward.FirstWin ? null : level.Index > 0 ? "herhaling: de helft" : "al eerder gehaald";
+            Line(left, ref y, "route", reward.FirstWin && level.Index > 0 ? "Dienst gehaald · eerste keer" : "Dienst gehaald", repeat, reward.Base);
+            if (level.Index > 0) Line(left, ref y, "speed-gauge", $"Tijd over: {DepotUi.Time(reward.SecondsLeft)}", $"tot {DepotProgress.TimeBonusMax} bij veel tijd over", reward.TimeBonus);
             Line(left, ref y, "ticket", $"Opdrachten gehaald: {reward.ObjectivesDone}", $"{DepotProgress.TicketsPerObjective} per opdracht", reward.ObjectiveBonus);
             if (level.Index > 0) Line(left, ref y, "wrench", reward.RepairBonus > 0 ? "Alle storingen gerepareerd" : "Nog iets kapot bij aankomst", null, reward.RepairBonus);
             if (reward.ExtraPassengers > 0)

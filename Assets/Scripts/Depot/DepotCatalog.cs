@@ -14,6 +14,7 @@ namespace ConductorChaos.Depot
         public TrainKind Kind;
         public string Name, Era, Short, Description, SpecialTitle, SpecialText, SpecialIcon, Sprite;
         public int Speed, Acceleration, MaxWagons, Cost;
+        public int UnlockLevel;   // te koop zodra dit level één keer gehaald is (0 = meteen)
         public float MaximumSpeed, AccelerationRate;
         public string[] Breakdowns;
         public WagonKind SetCoach;
@@ -59,7 +60,7 @@ namespace ConductorChaos.Depot
             new TrainInfo
             {
                 Kind = TrainKind.Diesel, Name = "Diesel '60", Era = "Jaren 60 · loc met dieselrijtuig", Short = "Jaren 60",
-                Description = "Geen kolen meer, wel een motor die warm draait. Cabinedeur aan beide kanten.",
+                Description = "Geen kolen scheppen meer, wel tanken. Nauwelijks sneller dan stoom, wel rustiger rijden.",
                 SpecialTitle = "Dieseltank", SpecialText = "De tank raakt leeg: neem jerrycans mee of tank bij aan de pomp op het perron.", SpecialIcon = "speed-gauge",
                 Speed = 3, Acceleration = 3, MaxWagons = 4, Cost = 1000, MaximumSpeed = 7f, AccelerationRate = 2.4f,
                 Breakdowns = new[] { "Dakventilator", "Motorluik", "Aspot", "Remslang" }, Sprite = "diesel", SetCoach = WagonKind.DieselCoachDoors
@@ -67,17 +68,17 @@ namespace ConductorChaos.Depot
             new TrainInfo
             {
                 Kind = TrainKind.Modern, Name = "Modern Express", Era = "2020 · stuurstand met modern rijtuig", Short = "2020",
-                Description = "Snel en elektrisch, met brede schuifdeuren. Meer wagons, meer om in de gaten te houden.",
-                SpecialTitle = "Stroomafnemer", SpecialText = "Valt de pantograaf uit, dan rol je uit.", SpecialIcon = "speed-gauge",
-                Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, MaximumSpeed = 8f, AccelerationRate = 2.8f,
+                Description = "Snel en elektrisch, met brede schuifdeuren. Geen brandstof, maar vaker storingen onderweg.",
+                SpecialTitle = "Stroomafnemer", SpecialText = "Valt de stroomafnemer uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
+                Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, UnlockLevel = 4, MaximumSpeed = 8f, AccelerationRate = 2.8f,
                 Breakdowns = new[] { "Stroomafnemer", "Omvormer", "Aspot", "Remslang" }, Sprite = "modern", SetCoach = WagonKind.ModernCoach
             },
             new TrainInfo
             {
                 Kind = TrainKind.Futuristic, Name = "Futuristic Express", Era = "2040 · stuurstand met futuristisch rijtuig", Short = "2040",
-                Description = "Het snelste wat het depot heeft. Automatische deuren en een gloeiende energiecel.",
-                SpecialTitle = "Energiecel", SpecialText = "Laat de energiecel niet oververhitten.", SpecialIcon = "speed-gauge",
-                Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, MaximumSpeed = 9f, AccelerationRate = 3.2f,
+                Description = "Het snelste wat het depot heeft. Geen brandstof, wel de meeste storingen.",
+                SpecialTitle = "Energiecel", SpecialText = "Valt de energiecel uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
+                Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, UnlockLevel = 6, MaximumSpeed = 9f, AccelerationRate = 3.2f,
                 Breakdowns = new[] { "Stroomafnemer", "Energiecel", "Aspot", "Remslang" }, Sprite = "futur", SetCoach = WagonKind.FuturisticCoach
             },
         };
@@ -89,10 +90,10 @@ namespace ConductorChaos.Depot
             new WagonInfo { Kind = WagonKind.Flatbed, Name = "Open goederenwagon", Capacity = "Kratten in de open bak", Category = CategoryGoods,
                 Crates = 4, Sprite = "flatbed", Weight = 1, Breakdowns = new string[0] },
             new WagonInfo { Kind = WagonKind.Cargo, Name = "Gesloten goederenwagon", Capacity = "Kratten binnen, doorloopbaar", Category = CategoryGoods,
-                Crates = 4, Sprite = "cargo", Cost = 400, Weight = 1, Breakdowns = new[] { "Grendelkast", "Aspot", "Remslang" } },
-            new WagonInfo { Kind = WagonKind.Cattle, Name = "Veewagen", Capacity = "Hooi en ruimte voor dieren", Category = CategoryAnimals,
+                Crates = 4, Sprite = "cargo", Weight = 1, Breakdowns = new[] { "Grendelkast", "Aspot", "Remslang" } },
+            new WagonInfo { Kind = WagonKind.Cattle, Name = "Veewagen", Hidden = true, Capacity = "Hooi en ruimte voor dieren", Category = CategoryAnimals,
                 Animals = 2, Sprite = "cattle", Cost = 600, Weight = 1, Breakdowns = new string[0] },
-            new WagonInfo { Kind = WagonKind.Tank, Name = "Ketelwagon", Capacity = "Eén tank voor water of olie", Category = CategoryLiquid,
+            new WagonInfo { Kind = WagonKind.Tank, Name = "Ketelwagon", Hidden = true, Capacity = "Eén tank voor water of olie", Category = CategoryLiquid,
                 Tanks = 1, Sprite = "tank", Cost = 1200, Weight = 2, Breakdowns = new[] { "Afsluiter", "Aspot", "Remslang" } },
             new WagonInfo { Kind = WagonKind.DieselCoach, Name = "Dieselrijtuig zonder deuren", Hidden = true, Capacity = "Extra zitplaatsen", Category = CategoryPassengers,
                 Seats = 10, Sprite = "diesel_coach", HasSet = true, Set = TrainKind.Diesel, Weight = 1, Breakdowns = new[] { "Dakventilator", "Aspot", "Remslang" } },

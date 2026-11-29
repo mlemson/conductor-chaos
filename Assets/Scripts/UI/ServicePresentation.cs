@@ -139,7 +139,8 @@ namespace ConductorChaos.UI
                     if (wagon)
                         foreach (var point in wagon.GetComponentsInChildren<Track.RepairPoint>())
                             if (point.IsSpawned && point.IsBroken) repaired = false;
-            reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, done, repaired, run.BonusPassengers, run.BonusPost);
+            reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, run.MusicDuration, done, repaired,
+                run.BonusPassengers, run.BonusPost);
         }
 
         private void ShowResults(PlaygroundHost host, ServiceRun run)
@@ -358,21 +359,24 @@ namespace ConductorChaos.UI
             }
             bool switches = false;
             foreach (var objective in run.ActiveObjectives) switches |= objective is ServiceSwitchRoute;
+            var trainKind = DepotLoadout.ForScene(run.gameObject.scene.name).Train;
+            string fuel = trainKind == TrainKind.Steam ? ", kolen die opraken" : trainKind == TrainKind.Diesel ? ", een lege dieseltank" : "";
             text.Append(switches
-                ? ".\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade en kolen die opraken."
-                : ".\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade en kolen die opraken.");
+                ? $".\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten."
+                : $".\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten.");
             text.Append(run.gameObject.scene.name switch
             {
                 ServiceRun.SecondLevelScene => "\nLet op de gele waarschuwingsborden voor steenslag en spoorschade.",
                 ServiceRun.ThirdLevelScene => "\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug.",
                 ServiceRun.FourthLevelScene => "\nPak de gratis sneeuwschep op het vertrekperron of rijd stapvoets met de gekochte sneeuwploeg.",
-                ServiceRun.FifthLevelScene => "\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten.",
-                ServiceRun.SixthLevelScene => "\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen.",
+                ServiceRun.FifthLevelScene => "\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot.",
+                ServiceRun.SixthLevelScene => "\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je.",
                 ServiceRun.SeventhLevelScene => "\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden.",
                 _ => string.Empty
             });
             if (run.HasStops)
-                text.Append($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. Met verboden vracht eindigt de rit.");
+                text.Append($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. " + (run.ForbiddenFreightEndsRun
+                    ? "Met verboden vracht eindigt de rit." : $"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden."));
             else if (checksTickets)
                 text.AppendLine().Append(TicketInstructions);
             return text.ToString();

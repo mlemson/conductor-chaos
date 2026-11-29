@@ -2,7 +2,7 @@
 // luik, aspot, remslang) en moet iemand het met de moersleutel repareren (RepairPoint, issue #215).
 // Zet dit op een voertuig van de nieuwe treinsets (Tools > Conductor Chaos > Train Sets doet dat). Alleen de server kiest een
 // storing. RepairPoint synchroniseert de staat.
-// Nog geen gevolgen voor het rijden (snelheid, licht): dat is een aparte stap.
+// Een kapot punt remt de trein af (SpeedFactor); zonder stroom of met drie storingen tegelijk staat hij stil.
 using System.Collections.Generic;
 using ConductorChaos.Stations;
 using ConductorChaos.Track;
@@ -46,6 +46,35 @@ namespace ConductorChaos.Playground
             points = GetComponentsInChildren<RepairPoint>(true);
             serviceVehicle = ServiceRun.IsServiceScene(gameObject.scene.name);
             next = Time.time + firstAfter + Random.Range(0f, Mathf.Max(0f, interval.x));
+        }
+
+        // Topsnelheid die overblijft per kapot onderdeel (naam RepairPoint_<sleutel>); 0 = de trein staat stil.
+        private static readonly Dictionary<string, float> Severity = new()
+        {
+            { "Pantograph", 0f }, { "PowerCell", 0f },              // geen stroom: de trein rolt uit
+            { "BrakeHose", .5f },                                     // slepende remmen
+            { "EngineHatch", .65f }, { "Converter", .65f },
+            { "AxleBox", .75f },
+            { "Fan", .9f }, { "Vent", .9f }, { "Aircon", .9f }, { "Cooler", .9f }, { "DoorLatch", .9f }, { "Valve", .9f },
+        };
+        internal const int StandstillCount = 3;
+
+        internal static string PartKey(string name) =>
+            name.StartsWith("RepairPoint_", System.StringComparison.Ordinal) ? name.Substring(12) : name;
+
+        /// <summary>Deel van de topsnelheid dat de kapotte treinonderdelen overlaten: elke storing knijpt af, drie tegelijk
+        /// of een stroomstoring zet de trein stil. Onbekende punten tellen niet mee.</summary>
+        internal static float SpeedFactor(IReadOnlyList<RepairPoint> points)
+        {
+            float factor = 1f;
+            int broken = 0;
+            foreach (var point in points)
+            {
+                if (!point || !point.IsSpawned || !point.IsBroken || !Severity.TryGetValue(PartKey(point.name), out float left)) continue;
+                factor *= left;
+                broken++;
+            }
+            return broken >= StandstillCount ? 0f : factor;
         }
 
         public static bool HasMovingDoors(GameObject vehicle) =>
