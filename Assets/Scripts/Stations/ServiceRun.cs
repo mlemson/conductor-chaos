@@ -278,28 +278,11 @@ namespace ConductorChaos.Stations
             return true;
         }
 
-        // Only the campaign's train is subject to the departure checklist.
+        // The training exercises gate motion. Campaign objectives are evaluated separately at arrival.
         internal bool AllowsMotion(TrainDrive candidate) => candidate != train ||
             (doorsClosed.Value && (introduction
                 ? Phase == RunPhase.Training && CurrentLesson == Lesson.Drive
-                : (Phase is RunPhase.Departure or RunPhase.Travelling or RunPhase.Arrival) &&
-                  TimerRunning && bellRung.Value &&
-                  // Loading is a departure checklist item, not a mid-journey
-                  // brake. Cargo can move or be unloaded after departure.
-                  (Phase != RunPhase.Departure || ReadyToDepart)));
-
-        // Server: alle opdrachten van deze dienst klaar om te vertrekken (kaartjes geknipt, vracht en oma aan boord).
-        private bool ReadyToDepart
-        {
-            get
-            {
-                if (!CombinesObjectives) return Objective?.ReadyToDepart ?? false;
-                foreach (var objective in ActiveObjectives)
-                    if (!objective.ReadyToDepart)
-                        return false;
-                return ActiveObjectives.Count > 0;
-            }
-        }
+                : Phase is RunPhase.Departure or RunPhase.Travelling or RunPhase.Arrival));
         internal bool IsTrainingTrain(TrainDrive candidate) => introduction && candidate == train;
 
         public bool IsConfigured => departure && departure.Role == ServiceStation.StationRole.Vertrek &&
@@ -309,7 +292,11 @@ namespace ConductorChaos.Stations
                 arrival && arrival.Role == ServiceStation.StationRole.Aankomst &&
                 arrival.TrainStop && objectives != null && System.Array.Exists(objectives, o => o && o.IsConfigured));
 
-        private void Start() => ServiceStation.ApplyRouteSigns(departure, arrival);
+        private void Start()
+        {
+            ServiceStation.RepairCraggletonPlatformFloors(gameObject.scene);
+            ServiceStation.ApplyRouteSigns(departure, arrival);
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -612,6 +599,9 @@ namespace ConductorChaos.Stations
                 return;
             }
 
+            if (!TimerRunning && (CrewAt(departure.Platform) || Mathf.Abs(train.ServiceSpeed) >= .22f))
+                StartTimer();
+
             if (Phase == RunPhase.Travelling) UpdateTrainBreakdowns();
 
             if (CombinesObjectives)
@@ -630,10 +620,6 @@ namespace ConductorChaos.Stations
 
             if (!TimerRunning)
             {
-                if (CrewAt(departure.Platform))
-                {
-                    StartTimer();
-                }
                 progress.Value = Mathf.Clamp(Objective.ReadProgress(false), 0, Objective.Target);
                 return;
             }
@@ -711,11 +697,6 @@ namespace ConductorChaos.Stations
                     foreach (var objective in active) objective.ObserveTravelOnServer();
                 if (firstCargo) cargoTravelled.Value = firstCargo.TravelledCount;
             }
-            else if (CrewAt(departure.Platform))
-            {
-                StartTimer();
-            }
-
             int total = 0;
             bool complete = active.Count > 0;
             foreach (var objective in active)

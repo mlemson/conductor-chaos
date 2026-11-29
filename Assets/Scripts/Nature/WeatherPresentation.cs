@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -63,6 +64,7 @@ namespace ConductorChaos.Nature
         private readonly Lighting baseline;
         private readonly GameObject root;
         private readonly Material sky, rainMaterial, splashMaterial, boltMaterial;
+        private readonly List<MeshRenderer> fairWeatherClouds = new();
         private readonly ParticleSystem rain, splashes;
         private readonly AudioSource rainAudio, thunder;
         private readonly AudioClip rainClip, thunderClip;
@@ -72,6 +74,9 @@ namespace ConductorChaos.Nature
         private float nextCoverCheck, nextSplash, nextCameraCheck;
         private float flash;
         private Camera camera;
+        private CameraClearFlags originalClearFlags;
+        private Color originalBackground;
+        private Skybox cameraSkybox;
         private bool sheltered, visibleStrike;
         private int lastCycle = -1;
         private const float StormCycle = 29f, FlashLength = .75f;
@@ -85,7 +90,7 @@ namespace ConductorChaos.Nature
 
             bool storm = weather.IsStorm, wet = weather.IsWet, dusk = weather.Dusk;
             Color top = Tint(storm ? 0x252743 : wet ? 0x506783 : 0x433765);
-            Color horizon = Tint(storm ? 0x747C9C : wet ? 0x9AAFC1 : 0xF1A484);
+            Color horizon = Tint(storm ? 0x666E87 : wet ? 0x8E9EAB : 0xF1A484);
             Color ground = Tint(storm ? 0x52596D : wet ? 0x6E8295 : 0x885F83);
             if (dusk && wet)
             {
@@ -110,7 +115,7 @@ namespace ConductorChaos.Nature
             }
 
             var skyShader = Resources.Load<Shader>("WeatherSky");
-            if (skyShader)
+            if (skyShader && skyShader.isSupported)
             {
                 sky = new Material(skyShader) { name = "Route weather · sky" };
                 sky.SetColor("_Zenith", top);
@@ -125,6 +130,7 @@ namespace ConductorChaos.Nature
             }
 
             if (!wet) return;
+            HideFairWeatherClouds();
             var fxShader = Resources.Load<Shader>("WeatherParticles");
             if (fxShader)
             {
@@ -158,7 +164,7 @@ namespace ConductorChaos.Nature
             float now = Time.unscaledTime;
             if (now >= nextCameraCheck)
             {
-                camera = Camera.main;
+                UseCamera(Camera.main);
                 nextCameraCheck = now + .35f;
             }
             if (!camera || !weather.IsWet) return;
@@ -191,6 +197,46 @@ namespace ConductorChaos.Nature
             }
             if (rainAudio) rainAudio.volume = Mathf.Lerp(rainAudio.volume, .20f * strength, Time.unscaledDeltaTime * 3f);
             if (weather.IsStorm) TickThunder(time);
+        }
+
+        private void UseCamera(Camera next)
+        {
+            if (camera == next) return;
+            if (camera)
+            {
+                camera.clearFlags = originalClearFlags;
+                camera.backgroundColor = originalBackground;
+                if (cameraSkybox) cameraSkybox.enabled = true;
+            }
+
+            camera = next;
+            cameraSkybox = null;
+            if (!camera) return;
+            originalClearFlags = camera.clearFlags;
+            originalBackground = camera.backgroundColor;
+            camera.clearFlags = sky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            camera.backgroundColor = RenderSettings.fogColor;
+            if (camera.TryGetComponent<Skybox>(out var localSky) && localSky.enabled)
+            {
+                cameraSkybox = localSky;
+                localSky.enabled = false;
+            }
+        }
+
+        private void HideFairWeatherClouds()
+        {
+            foreach (var sceneRoot in weather.gameObject.scene.GetRootGameObjects())
+            {
+                if (sceneRoot.name != "PaintedProps") continue;
+                var clouds = sceneRoot.transform.Find("Sky");
+                if (!clouds) continue;
+                foreach (var renderer in clouds.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (!renderer.enabled) continue;
+                    renderer.enabled = false;
+                    fairWeatherClouds.Add(renderer);
+                }
+            }
         }
 
         private void TickThunder(double time)
@@ -384,6 +430,9 @@ namespace ConductorChaos.Nature
 
         internal void Close(bool activeScene)
         {
+            UseCamera(null);
+            foreach (var cloud in fairWeatherClouds)
+                if (cloud) cloud.enabled = true;
             baseline.Restore(activeScene);
             root.SetActive(false);
             Object.Destroy(root);

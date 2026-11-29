@@ -467,8 +467,7 @@ Zitplaatsen	Seats
 {0} · reizigers en vracht	{0} · passengers and freight
 {0} · vracht	{0} · freight
 {0} · {1} · crew van {2} · {3}	{0} · {1} · crew of {2} · {3}
-{0}\n\nTijdslimiet {1}. De klok start op het vertrekperron.	{0}\n\nTime limit {1}. The clock starts on the departure platform.
-{0}\n\nTijdslimiet {1}. De klok start zodra een teamgenoot het vertrekperron bereikt.	{0}\n\nTime limit {1}. The clock starts when a crew member reaches the departure platform.
+{0}\n\nTijdslimiet {1}. De klok start op het vertrekperron of zodra de trein rijdt.	{0}\n\nTime limit {1}. The clock starts when a crew member reaches the platform or the train starts moving.
 {0}× gekoppeld	{0}× coupled
 ± 1,7 km	Approx. 1.7 km
 ± 1,9 km	Approx. 1.9 km
@@ -476,3 +475,4 @@ Zitplaatsen	Seats
 Onweer · rem eerder op nat spoor	Thunderstorm · brake earlier on wet rails
 Natte rails · rem eerder	Wet rails · brake earlier
 \nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.	\nThe train accelerates more slowly on wet rails and takes longer to stop. Brake early, especially before bends and switches.
+\nJe mag vertrekken met openstaande opdrachten.	\nYou can depart with unfinished objectives.

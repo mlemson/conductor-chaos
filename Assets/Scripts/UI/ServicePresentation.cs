@@ -26,6 +26,8 @@ namespace ConductorChaos.UI
         private readonly Text kicker, heading, detail, route, actionText, waitText;
         private readonly Button advance, leave;
         private float nextUpdate;
+        private ServiceRun weatherWarningRun;
+        private float weatherWarningUntil;
 
         private static Vector2 V(float x, float y) => new(x, y);
 
@@ -177,15 +179,17 @@ namespace ConductorChaos.UI
                 $"{run.Departure.StationName}   →   {run.Arrival.StationName}";
             detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") : briefing
                 ? intro ? GameLanguage.Text("Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.")
-                    : run.CombinesObjectives
-                        ? GameLanguage.Format($"{CombinedBriefing(run)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start op het vertrekperron.")
-                        : GameLanguage.Format($"{(run.Objective is ServiceTickets ? TicketInstructions : run.Objective?.Instructions)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start zodra een teamgenoot het vertrekperron bereikt.")
+                    : GameLanguage.Format($"{(run.CombinesObjectives ? CombinedBriefing(run) : run.Objective is ServiceTickets ? TicketInstructions : run.Objective?.Instructions)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start op het vertrekperron of zodra de trein rijdt.")
                 : intro ? won ? GameLanguage.Text("De training is afgerond. Jullie eerste dienst kan beginnen.") : GameLanguage.Text("Start de training opnieuw.")
                 : run.CombinesObjectives
                     ? GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}")
                     : GameLanguage.Format($"{run.Objective?.Title}   {run.Progress}/{run.Objective?.Target}\nTijd over  {FormatTime(run.TimeLeft)}");
-            if (!loading && briefing && !intro && LevelWeather.Active is { AffectsRails: true })
-                detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
+            if (!loading && briefing && !intro)
+            {
+                detail.text += GameLanguage.Text("\nJe mag vertrekken met openstaande opdrachten.");
+                if (LevelWeather.Active is { AffectsRails: true })
+                    detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
+            }
             advance.gameObject.SetActive(!loading && host.IsHost);
             advance.interactable = !loading && run.CanContinue;
             string next = won ? ServiceRun.NextScene(run.gameObject.scene.name) : null;
@@ -236,7 +240,7 @@ namespace ConductorChaos.UI
             }
 
             string warning = run.SteamWarning ?? (ServiceIncidents.Active ? ServiceIncidents.Active.Warning : null) ?? SuitcaseWarning(run) ??
-                             ColdWarning() ?? BreakdownNotice.For(run) ?? StopNotice(run) ?? WeatherWarning();
+                             ColdWarning() ?? BreakdownNotice.For(run) ?? WeatherWarning(run) ?? StopNotice(run);
             if (warningPanel.activeSelf != (warning != null)) warningPanel.SetActive(warning != null);
             if (warning != null) warningText.text = warning;
             foreach (var objective in run.ActiveObjectives)
@@ -249,10 +253,16 @@ namespace ConductorChaos.UI
                 run.TimerRunning && run.TimeLeft <= 30, step, rows);
         }
 
-        private static string WeatherWarning()
+        private string WeatherWarning(ServiceRun run)
         {
             var weather = LevelWeather.Active;
             if (!weather || !weather.AffectsRails) return null;
+            if (weatherWarningRun != run)
+            {
+                weatherWarningRun = run;
+                weatherWarningUntil = Time.unscaledTime + 5f;
+            }
+            if (Time.unscaledTime >= weatherWarningUntil) return null;
             return weather.IsStorm ? GameLanguage.Text("Onweer · rem eerder op nat spoor")
                 : GameLanguage.Text("Natte rails · rem eerder");
         }
@@ -330,7 +340,6 @@ namespace ConductorChaos.UI
                     return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(tickets), tickets.BoardingTarget);
                 if (objective is ServiceCargo && run.CargoLoaded < objective.Target) return LoadCargo(objective, run.CargoLoaded);
                 if (objective is ServiceEscort && run.Progress == 0) return BoardEscort(run);
-                if (!run.BellRung) return GameLanguage.Text("Druk op de vertrekbel.");
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
             {
@@ -414,7 +423,6 @@ namespace ConductorChaos.UI
                         return LoadCargo(objective, run.AboardOf(objective));
                     if (objective is ServiceEscort && run.ProgressOf(objective) == 0) return BoardEscort(run);
                 }
-                if (!run.BellRung) return GameLanguage.Text("Alles aan boord? Druk op de vertrekbel.");
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
                 foreach (var objective in objectives)

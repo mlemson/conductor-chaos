@@ -19,7 +19,6 @@ namespace ConductorChaos.Stations
         }
         public abstract int Target { get; }
         public abstract bool IsConfigured { get; }
-        public virtual bool ReadyToDepart => true;
         public virtual void BeginOnServer() { }
         public virtual void ObserveTravelOnServer() { }
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ConductorChaos.Stations
 {
@@ -22,6 +23,25 @@ namespace ConductorChaos.Stations
         public BoxCollider TrainStop => trainStop;
         public BoxCollider Platform => platform;
         public Transform DepartureBell => departureBell;
+
+        internal static void RepairCraggletonPlatformFloors(Scene scene)
+        {
+            if (scene.name != ServiceRun.ThirdLevelScene) return;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name != "Platform_Straight_6m_NoStripe" &&
+                    root.name != "Platform_Straight_6m_NoStripe (1)") continue;
+                var shape = root.transform.Find("Col_Main");
+                if (!shape || !shape.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
+                if (shape.TryGetComponent<Collider>(out var existing) && existing.enabled && !existing.isTrigger) continue;
+
+                // These two level instances reference the raw model. Its authored floor hull is a box.
+                Bounds floor = filter.sharedMesh.bounds;
+                var collider = shape.gameObject.AddComponent<BoxCollider>();
+                collider.center = floor.center;
+                collider.size = floor.size;
+            }
+        }
 
         internal static void ApplyRouteSigns(ServiceStation departure, ServiceStation arrival)
         {

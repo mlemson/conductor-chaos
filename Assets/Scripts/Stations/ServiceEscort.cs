@@ -18,7 +18,6 @@ namespace ConductorChaos.Stations
         public override int Target => 2;
         public override bool IsConfigured => passenger && outside && doorway && seat && destination;
         public Transform Doorway => doorway;
-        public override bool ReadyToDepart => aboard;
 
         private void Start()
         {
