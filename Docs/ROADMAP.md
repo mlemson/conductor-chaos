@@ -32,6 +32,10 @@
 - [ ] **P2-derailment-productie:** meerdere aangekoppelde wagons kunnen afzonderlijk kantelen/ontsporen of een koppeling breken; crashes bij bruggen, grote obstakels en beschadigd spoor; synchroniseer speler-/bagagephysics en test tot 6 spelers. Niet animatie-only. Zie [DERAILMENT_PHYSICS.md](DERAILMENT_PHYSICS.md).
 - [ ] Routes, omgeving, UI, audio, VFX en assets volgens [checklist](ASSET_CHECKLIST.md); prestaties en accessibility beoordelen.
 
+## P1/P2 — Xbox & PC crossplay en distributie
+
+- [ ] [Xbox & PC crossplay-plan](XBOX_CROSSPLAY_PLAN.md) — [epic #248](https://github.com/mlemson/conductor-chaos/issues/248): ID@Xbox als voorkeursroute, optionele Developer Mode-proef, native Xbox-build, controller, gemengde online co-op, besloten retail Playtest en uiteindelijk mogelijke Xbox Store-release. Maak kleine uitvoerissues; geen kosten of publieke release zonder eigenaarbesluit.
+
 ## Volgende agent
 
 Kies één kleine, niet-toegewezen [GitHub Issue](https://github.com/mlemson/conductor-chaos/issues), begin bij de [issue-index](AI/SMALL_TASK_INDEX.md) en volg de [kleine-taakregels](AI/SMALL_TASK_PLAYBOOK.md). Controleer actuele scripts, scène en eerdere PR's vóór je iets opnieuw implementeert. Aan grote epics niet in één PR beginnen. Vraag alleen naar wezenlijke ontwerpbesluiten; laat gewone Play-/feel-tests waar passend aan de gebruiker.
