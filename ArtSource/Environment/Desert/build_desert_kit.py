@@ -13,7 +13,8 @@ Pivot midden-onder, Y omhoog, +Z voor, 1 unit = 1 m.
            Mesa_Back_01..03 (verre tafelbergen), Skull_Bull_01, Tumbleweed_01,
            Windmill_01 (knoop 'Rotor' draait om lokale Z), Mine_Entrance_01, MineCart_Gold_01, Mine_Crane_01,
            Sign_BisonCrossing_01, Sign_Chevron_01, Flag_Pennant_01,
-           Sign_Rockfall_01, Sign_Snow_01, Sign_TrackDamage_01, Sign_WaterStop_01 (symboolborden langs het spoor, alle levels)
+           Sign_Rockfall_01, Sign_Snow_01, Sign_TrackDamage_01, Sign_WaterStop_01, Sign_Curve_01
+           (symboolborden langs het spoor, alle levels; Sign_Curve_01 = klein bochtbord vóór de bocht)
 
 Gebruik:  python ArtSource/Environment/Desert/build_desert_kit.py [naamfilter ...]
 """
@@ -550,7 +551,8 @@ def _blob(cx, cy, r, rng, n=6):
 def symbol_sign(shapes, square=False, S=0.62, fronts=None, board_mat="M_Env_SignYellow", symbol_mat="M_Env_SignBlack"):
     """Bord op een paal met de gegeven silhouetten (lijst polygonen, bordcoördinaten in m rond het midden)."""
     board_y = 2.15
-    parts = [box(-0.08, 0.08, -0.4, board_y + (S if not square else S * 0.75) - 0.05, -0.18, -0.02, "M_Env_Timber")]
+    # paal stopt ruim onder de bovenrand: van voren nergens zichtbaar boven of naast het bord
+    parts = [box(-0.08, 0.08, -0.4, board_y + 0.30, -0.18, -0.02, "M_Env_Timber")]
     if square:
         h = S * 0.78
         board = [(-h, -h), (h, -h), (h, h), (-h, h)]
@@ -563,8 +565,11 @@ def symbol_sign(shapes, square=False, S=0.62, fronts=None, board_mat="M_Env_Sign
     for k, shape in enumerate(shapes):
         front = fronts[k] if fronts else 0.075 + 0.002 * k
         parts.append(mk.prism(shape, 0.055, front, c=0.004, mat=symbol_mat).transform(t=(0, board_y, 0)))
-    parts.append(box(-0.1, 0.1, board_y + (S if not square else S * 0.78 + 0.07) - 0.02,
-                     board_y + (S if not square else S * 0.78 + 0.07) + 0.06, -0.05, 0.0, "M_Env_IronBand", 0.01))
+    # twee bevestigingsbouten op de voorkant, boven en onder het symbool (voorvlak 8 mm boven het bord)
+    bolt = [(math.cos(k * math.pi / 3) * 0.032, math.sin(k * math.pi / 3) * 0.032) for k in range(6)]
+    for y in ((0.45, -0.45) if not square else (S * 0.78 - 0.08, -S * 0.78 + 0.08)):
+        parts.append(mk.prism([(x, y + yy) for x, yy in bolt], 0.045, 0.068, c=0.006, mat="M_Env_IronBand")
+                     .transform(t=(0, board_y, 0)))
     return mk.merge(*parts)
 
 
@@ -591,10 +596,32 @@ def sign_snow(rng):
 
 def sign_track_damage(rng):
     """Spoorschade: moersleutel (het reparatiesymbool van de HUD), schuin over het bord."""
-    wrench = [(-0.31, -0.045), (0.09, -0.045), (0.13, -0.095), (0.20, -0.115), (0.27, -0.095), (0.305, -0.06),
-              (0.305, -0.04), (0.19, -0.04), (0.19, 0.04), (0.305, 0.04), (0.305, 0.06), (0.27, 0.095), (0.20, 0.115),
-              (0.13, 0.095), (0.09, 0.045), (-0.31, 0.045), (-0.335, 0.0)]
-    return symbol_sign([_rot(wrench, math.pi / 4)])
+    wrench = [(-0.31, -0.058), (0.09, -0.058), (0.13, -0.10), (0.20, -0.12), (0.27, -0.10), (0.305, -0.065),
+              (0.305, -0.042), (0.19, -0.042), (0.19, 0.042), (0.305, 0.042), (0.305, 0.065), (0.27, 0.10), (0.20, 0.12),
+              (0.13, 0.10), (0.09, 0.058), (-0.31, 0.058), (-0.34, 0.0)]
+    return symbol_sign([[(x * 1.12, y * 1.12) for x, y in _rot(wrench, math.pi / 4)]])
+
+
+def _band(centre, half):
+    """Dikke lijn langs een middellijn als één polygoon (linkerrand heen, rechterrand terug)."""
+    left, right = [], []
+    for i, (x, y) in enumerate(centre):
+        a = centre[max(i - 1, 0)]
+        b = centre[min(i + 1, len(centre) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / n, dx / n
+        left.append((x + nx * half, y + ny * half))
+        right.append((x - nx * half, y - ny * half))
+    return left + right[::-1]
+
+
+def sign_curve(rng):
+    """Scherpe bocht: dikke pijl die omhoog gaat en naar rechts afbuigt (gespiegeld voor links)."""
+    centre = [(-0.06, -0.32), (-0.06, -0.08), (-0.05, 0.02), (-0.01, 0.10), (0.05, 0.155), (0.13, 0.185)]
+    head = [(0.12, 0.335), (0.32, 0.185), (0.12, 0.035)]
+    # de pijlkop overlapt het einde van de steel: voorvlakken 7,5 en 8,1 cm (>= 6 mm uit elkaar, zfight.py)
+    return symbol_sign([_band(centre, 0.058), head], fronts=[0.075, 0.081])
 
 
 def sign_water_stop(rng):
@@ -689,6 +716,7 @@ def build(rng_for):
     A["Sign_Snow_01"] = (sign_snow(r), 1500, 0.10)
     A["Sign_TrackDamage_01"] = (sign_track_damage(r), 1500, 0.10)
     A["Sign_WaterStop_01"] = (sign_water_stop(r), 1500, 0.10)
+    A["Sign_Curve_01"] = (sign_curve(r), 1500, 0.10)
     A["Flag_Pennant_01"] = (flag_pennant(r), 1500, 0.10)
     return A
 

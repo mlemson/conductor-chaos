@@ -505,7 +505,7 @@
     },
     "Sign_Rockfall_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/Sign_Rockfall_01.fbx",
-      "tris": 440,
+      "tris": 420,
       "min": [
         -0.69,
         -0.4,
@@ -525,7 +525,7 @@
     },
     "Sign_Snow_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/Sign_Snow_01.fbx",
-      "tris": 692,
+      "tris": 672,
       "min": [
         -0.69,
         -0.4,
@@ -545,7 +545,7 @@
     },
     "Sign_TrackDamage_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/Sign_TrackDamage_01.fbx",
-      "tris": 404,
+      "tris": 384,
       "min": [
         -0.69,
         -0.4,
@@ -565,7 +565,7 @@
     },
     "Sign_WaterStop_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/Sign_WaterStop_01.fbx",
-      "tris": 364,
+      "tris": 344,
       "min": [
         -0.554,
         -0.4,
@@ -573,7 +573,7 @@
       ],
       "max": [
         0.554,
-        2.764,
+        2.704,
         0.075
       ],
       "materials": [
@@ -581,6 +581,26 @@
         "M_Env_SignBlack",
         "M_Env_SignNavy",
         "M_Env_SignWater",
+        "M_Env_Timber"
+      ]
+    },
+    "Sign_Curve_01": {
+      "fbx": "Assets/Art/Models/Environment/Desert/Sign_Curve_01.fbx",
+      "tris": 364,
+      "min": [
+        -0.69,
+        -0.4,
+        -0.18
+      ],
+      "max": [
+        0.69,
+        2.84,
+        0.081
+      ],
+      "materials": [
+        "M_Env_IronBand",
+        "M_Env_SignBlack",
+        "M_Env_SignYellow",
         "M_Env_Timber"
       ]
     }

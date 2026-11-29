@@ -46,10 +46,10 @@ namespace ConductorChaos.EditorTools
                     foreach (var piece in pieces.Where(x => Mathf.Abs(x.TurnDegrees) >= 25f &&
                         !pieces.Any(before => before.next == x && Mathf.Abs(before.TurnDegrees) >= 25f)))
                     {
-                        // Bochtborden uit de woestijnkit (alleen pijlpunten): vóór de bocht en halverwege, aan de buitenkant.
+                        // Vóór de bocht het kleine bochtbord (ruit met bochtpijl), halverwege het brede chevronbord; buitenkant.
                         piece.Evaluate(.5f, out var middle, out var middleDirection);
-                        CurveSign(root.transform, terrain, piece.StartPosition - piece.StartDirection * 12f, piece.StartDirection, piece.TurnDegrees > 0f);
-                        CurveSign(root.transform, terrain, middle, middleDirection, piece.TurnDegrees > 0f);
+                        CurveSign(root.transform, terrain, piece.StartPosition - piece.StartDirection * 12f, piece.StartDirection, piece.TurnDegrees > 0f, true);
+                        CurveSign(root.transform, terrain, middle, middleDirection, piece.TurnDegrees > 0f, false);
                     }
                     break;
             }
@@ -570,14 +570,16 @@ namespace ConductorChaos.EditorTools
 
         internal const string ChevronModel = "Assets/Art/Models/Environment/Desert/Sign_Chevron_01.fbx";
 
-        /// <summary>Geel bochtbord met drie pijlpunten (Sign_Chevron_01) aan de buitenkant van de bocht.</summary>
-        internal static void CurveSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, bool rightTurn)
+        /// <summary>Bochtbord aan de buitenkant van de bocht: klein (Sign_Curve_01, ruit met bochtpijl) vóór de bocht, of het
+        /// brede chevronbord (Sign_Chevron_01) in de bocht.</summary>
+        internal static void CurveSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, bool rightTurn, bool small)
         {
             Vector3 outside = Vector3.Cross(Vector3.up, Vector3.ProjectOnPlane(forward, Vector3.up).normalized) * (rightTurn ? -1f : 1f);
-            var sign = PlaceSign(root, terrain, rail, forward, outside, 3.9f, false, ChevronModel,
-                rightTurn ? "Bochtbord · rechts" : "Bochtbord · links");
-            // de pijlen wijzen in het model naar links (gezien vanuit de trein; de FBX spiegelt X): spiegelen voor rechts
-            if (sign && rightTurn) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
+            string side = rightTurn ? "rechts" : "links";
+            var sign = PlaceSign(root, terrain, rail, forward, outside, 3.9f, false, small ? $"{SignModels}/Sign_Curve_01.fbx" : ChevronModel,
+                small ? $"Bord · bocht {side}" : $"Bochtbord · {side}");
+            // Gezien vanuit de trein (de FBX spiegelt X) wijzen de chevrons naar links en de bochtpijl naar rechts.
+            if (sign && (small ? !rightTurn : rightTurn)) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
         }
 
         internal static GameObject Box(Transform root, string name, Vector3 position, Quaternion rotation,
