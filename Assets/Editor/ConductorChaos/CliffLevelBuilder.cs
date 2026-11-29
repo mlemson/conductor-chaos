@@ -1672,7 +1672,8 @@ namespace ConductorChaos.EditorTools
                     var objective = go.AddComponent<ServiceSwitchRoute>();
                     objective.Configure(junctions.Select(j => j.sw).ToArray(), junctions.Select(j => j.mainDiverges).ToArray());
                     Describe(objective, "Zet de wissels goed",
-                        $"Er liggen {junctions.Count} wissels op de route en ze staan allemaal naar een zijspoor. Stop ervoor, " +
+                        (junctions.Count == 1 ? "Er ligt 1 wissel op de route en die staat naar een zijspoor. Stop ervoor, "
+                            : $"Er liggen {junctions.Count} wissels op de route en ze staan allemaal naar een zijspoor. Stop ervoor, ") +
                         "loop naar de hendel en duw hem met je hand naar de andere kant. Rijd je toch het zijspoor op: " +
                         "achteruit terug tot vóór de wissel.", "route");
                     AddObjective(objective);
