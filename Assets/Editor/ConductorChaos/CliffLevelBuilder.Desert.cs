@@ -407,8 +407,8 @@ namespace ConductorChaos.EditorTools
                         p.y = GroundAt(p);
                         var go = Place(model, "Props", p - Vector3.up * 0.05f, Quaternion.LookRotation(-forward).eulerAngles.y, 1f, 1f, -0.05f, true);
                         if (!go) continue;
-                        // de pijlen wijzen in het model naar rechts (gezien vanuit de trein); spiegelen voor een bocht naar links
-                        if (!rightTurn) go.transform.localScale = new Vector3(-1f, 1f, 1f);
+                        // de pijlen wijzen in het model naar links (gezien vanuit de trein; de FBX spiegelt X): spiegelen voor rechts
+                        if (rightTurn) go.transform.localScale = new Vector3(-1f, 1f, 1f);
                         go.name = rightTurn ? "Bochtbord · rechts" : "Bochtbord · links";
                         go.transform.SetParent(root, true);
                         made++;

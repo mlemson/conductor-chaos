@@ -45,7 +45,12 @@ namespace ConductorChaos.EditorTools
                     MoveWaterTower(scene, pieces, root.transform, terrain, BypassedTrack(scene));
                     foreach (var piece in pieces.Where(x => Mathf.Abs(x.TurnDegrees) >= 25f &&
                         !pieces.Any(before => before.next == x && Mathf.Abs(before.TurnDegrees) >= 25f)))
-                        Sign(root.transform, terrain, piece.StartPosition - piece.StartDirection * 14f, piece.StartDirection, "SCHERPE BOCHT\nGAS TERUG");
+                    {
+                        // Bochtborden uit de woestijnkit (alleen pijlpunten): vóór de bocht en halverwege, aan de buitenkant.
+                        piece.Evaluate(.5f, out var middle, out var middleDirection);
+                        CurveSign(root.transform, terrain, piece.StartPosition - piece.StartDirection * 12f, piece.StartDirection, piece.TurnDegrees > 0f);
+                        CurveSign(root.transform, terrain, middle, middleDirection, piece.TurnDegrees > 0f);
+                    }
                     break;
             }
         }
@@ -494,26 +499,26 @@ namespace ConductorChaos.EditorTools
             return sign;
         }
 
-        internal static void Sign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, string message)
+        /// <summary>Waarschuwing langs het spoor op het stationsbord met bordletters (geen losse kubus met standaardfont).</summary>
+        internal static void Sign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, string message) =>
+            RouteBoard(root, terrain, rail, forward, message.Replace('\n', ' '));
+
+        internal const string ChevronModel = "Assets/Art/Models/Environment/Desert/Sign_Chevron_01.fbx";
+
+        /// <summary>Geel bochtbord met drie pijlpunten (Sign_Chevron_01), net als in de woestijnlevels.</summary>
+        internal static void CurveSign(Transform root, Terrain terrain, Vector3 rail, Vector3 forward, bool rightTurn)
         {
             forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
-            if (forward.sqrMagnitude < .5f) return;
-            Vector3 place = rail + Vector3.Cross(Vector3.up, forward) * 3.2f;
-            place.y = Ground(terrain, place, rail.y - .5f);
-            var rotation = Quaternion.LookRotation(forward);
-            var boardMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Environment/Station/M_Stn_Yellow.mat");
-            var postMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Environment/Station/M_Stn_Dark.mat");
-            Box(root, "Seinpaal", place + Vector3.up, rotation, new Vector3(.14f, 2f, .14f), postMat, false);
-            var board = Box(root, message.Replace('\n', ' '), place + Vector3.up * 2f, rotation, new Vector3(2.5f, .82f, .09f), boardMat, false);
-            var label = new GameObject("Seintekst").AddComponent<TextMesh>();
-            label.transform.SetParent(root, false);
-            label.transform.SetPositionAndRotation(board.transform.position - forward * .052f, rotation);
-            label.text = message;
-            label.anchor = TextAnchor.MiddleCenter;
-            label.alignment = TextAlignment.Center;
-            label.fontSize = 80;
-            label.characterSize = .035f;
-            label.color = new Color(.11f, .07f, .045f);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ChevronModel);
+            if (!model || forward.sqrMagnitude < .5f) return;
+            Vector3 outside = Vector3.Cross(Vector3.up, forward) * (rightTurn ? -1f : 1f);
+            Vector3 place = rail + outside * 3.9f;
+            place.y = Ground(terrain, place, rail.y - .5f) - .05f;
+            var sign = (GameObject)PrefabUtility.InstantiatePrefab(model, root);
+            sign.name = rightTurn ? "Bochtbord · rechts" : "Bochtbord · links";
+            sign.transform.SetPositionAndRotation(place, Quaternion.LookRotation(-forward));
+            // de pijlen wijzen in het model naar links (gezien vanuit de trein; de FBX spiegelt X): spiegelen voor rechts
+            if (rightTurn) sign.transform.localScale = new Vector3(-1f, 1f, 1f);
         }
 
         internal static GameObject Box(Transform root, string name, Vector3 position, Quaternion rotation,
