@@ -53,6 +53,7 @@ Shader "ConductorChaos/StylizedRamp"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Ramp0, _Ramp1, _Ramp2, _Ramp3, _Ramp4;
@@ -65,6 +66,12 @@ Shader "ConductorChaos/StylizedRamp"
             float _Strata;
             half _ReceiveShadowsF, _SrcBlend, _DstBlend, _ZWrite, _Cull;
         CBUFFER_END
+
+        struct DepthVaryings
+        {
+            float4 positionCS : SV_POSITION;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
 
         // Schuim/mist laten borrelen (issue #125): een zachte, plaatsafhankelijke verschuiving per vertex. Afhankelijk van
         // alleen de positie, dus vertices op dezelfde plek (harde facetten) bewegen samen: geen scheuren.
@@ -95,6 +102,7 @@ Shader "ConductorChaos/StylizedRamp"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -175,6 +183,9 @@ Shader "ConductorChaos/StylizedRamp"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.positionCS);
+                #endif
                 float3 N = normalize(i.normalWS);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
 
@@ -258,6 +269,7 @@ Shader "ConductorChaos/StylizedRamp"
             #pragma fragment fragShadow
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
@@ -271,9 +283,11 @@ Shader "ConductorChaos/StylizedRamp"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            float4 vertShadow(AttributesS v) : SV_POSITION
+            DepthVaryings vertShadow(AttributesS v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
+                DepthVaryings output;
+                UNITY_TRANSFER_INSTANCE_ID(v, output);
                 float3 positionWS = TransformObjectToWorld(CC_Bubble(v.positionOS.xyz));
                 float3 normalWS = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -287,13 +301,18 @@ Shader "ConductorChaos/StylizedRamp"
             #else
                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
             #endif
-                return positionCS;
+                output.positionCS = positionCS;
+                return output;
             }
 
-            half4 fragShadow() : SV_Target
+            half4 fragShadow(DepthVaryings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 // glas (doorzichtig) werpt geen schaduw
                 clip(_Opacity - 0.999);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(input.positionCS);
+                #endif
                 return 0;
             }
             ENDHLSL
@@ -312,6 +331,7 @@ Shader "ConductorChaos/StylizedRamp"
             #pragma vertex vertDepth
             #pragma fragment fragDepth
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
 
             struct AttributesD
             {
@@ -319,16 +339,23 @@ Shader "ConductorChaos/StylizedRamp"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            float4 vertDepth(AttributesD v) : SV_POSITION
+            DepthVaryings vertDepth(AttributesD v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                return TransformObjectToHClip(CC_Bubble(v.positionOS.xyz));
+                DepthVaryings output;
+                UNITY_TRANSFER_INSTANCE_ID(v, output);
+                output.positionCS = TransformObjectToHClip(CC_Bubble(v.positionOS.xyz));
+                return output;
             }
 
-            half fragDepth(float4 positionCS : SV_POSITION) : SV_Target
+            half fragDepth(DepthVaryings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 clip(_Opacity - 0.999);
-                return positionCS.z;
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(input.positionCS);
+                #endif
+                return input.positionCS.z;
             }
             ENDHLSL
         }

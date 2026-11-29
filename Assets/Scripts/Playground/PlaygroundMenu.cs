@@ -1,4 +1,5 @@
 using ConductorChaos.Depot;
+using ConductorChaos.Nature;
 using ConductorChaos.UI;
 using ConductorChaos.UI.Depot;
 using ConductorChaos.Stations;
@@ -14,17 +15,12 @@ namespace ConductorChaos.Playground
     public sealed class PlaygroundMenu : MonoBehaviour
     {
         private enum Screen { Main, Routes, Game, Pause, Service }
-        private const string ViewDistanceKey = "ChaosUI.ViewDistance";
-        private const int MinimumViewDistance = 400;
-        private const int DefaultViewDistance = 1500;
-        private const int MaximumViewDistance = 2200;
 
         private static PlaygroundMenu instance;
         private Screen screen;
         private Canvas canvas;
         private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel;
         private Text volumeText, musicVolumeText, viewDistanceText;
-        private int viewDistance;
         private bool muted, musicEnabled;
         private Button playButton, resumeButton, settingsBack, routesBack;
         private RectTransform routesPanel;
@@ -62,8 +58,6 @@ namespace ConductorChaos.Playground
             muted = PlayerPrefs.GetInt("ChaosUI.Muted", 0) != 0;
             AudioListener.pause = muted;
             musicEnabled = PlayerPrefs.GetInt(ServiceMusic.MusicEnabledKey, 1) != 0;
-            viewDistance = Mathf.Clamp(PlayerPrefs.GetInt(ViewDistanceKey, DefaultViewDistance), MinimumViewDistance, MaximumViewDistance);
-            ApplyViewDistance();
             gameObject.AddComponent<ServiceMusic>();
             gameObject.AddComponent<TrainAnnouncer>();
             networkHost = FindAnyObjectByType<PlaygroundHost>();
@@ -100,20 +94,26 @@ namespace ConductorChaos.Playground
             BuildLobby(root);
             BuildRoutes(root);
 
-            settingsPanel = ChaosUI.MenuPanel(root, "Settings", V(.36f, .07f), V(.96f, .90f));
+            settingsPanel = ChaosUI.MenuPanel(root, "Settings", V(.36f, .04f), V(.96f, .96f));
             // Kop en twee secties met rijen (label · bediening · waarde). Geen nep-tabbladen meer voor besturing/toegankelijkheid.
-            ChaosUI.Label(settingsPanel, "Heading", "Instellingen", 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .875f), V(.7f, .975f));
-            SettingsSection("Geluid", "audio", .805f);
-            volumeText = SettingsSlider("Mastervolume", .715f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
+            ChaosUI.Label(settingsPanel, "Heading", "Instellingen", 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
+            SettingsSection("Geluid", "audio", .83f);
+            volumeText = SettingsSlider("Mastervolume", .755f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
             float musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ServiceMusic.MusicVolumeKey, ServiceMusic.DefaultMusicVolume));
-            musicVolumeText = SettingsSlider("Muziekvolume", .625f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
-            ChaosUI.Switch(SettingsRow("Muziek", .535f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
-            ChaosUI.Switch(SettingsRow("Alle geluid", .445f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
-            SettingsSection("Beeld", "lantern", .345f);
-            ChaosUI.Switch(SettingsRow("Camerabeweging", .255f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
+            musicVolumeText = SettingsSlider("Muziekvolume", .682f, musicVolume, SetMusicVolume, Mathf.RoundToInt(musicVolume * 100) + "%");
+            ChaosUI.Switch(SettingsRow("Muziek", .609f), "Muziek aan", V(.36f, .2f), V(.45f, .8f), musicEnabled, SetMusic);
+            ChaosUI.Switch(SettingsRow("Alle geluid", .536f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
+            SettingsSection("Beeld", "lantern", .456f);
+            ChaosUI.Switch(SettingsRow("Camerabeweging", .383f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
                 PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
-            viewDistanceText = SettingsSlider("Zichtafstand", .165f, Mathf.InverseLerp(MinimumViewDistance, MaximumViewDistance, viewDistance),
+            int viewDistance = AtmosphericPerspective.ViewDistance;
+            viewDistanceText = SettingsSlider("Zichtafstand", .31f,
+                Mathf.InverseLerp(AtmosphericPerspective.MinimumViewDistance, AtmosphericPerspective.MaximumViewDistance, viewDistance),
                 SetViewDistance, $"{viewDistance} m");
+            ChaosUI.Switch(SettingsRow("Minder detail op afstand", .237f), "Minder detail op afstand aan", V(.36f, .2f), V(.45f, .8f),
+                DistanceDetail.Enabled, DistanceDetail.SetEnabled);
+            ChaosUI.Switch(SettingsRow("Atmosferische mist", .164f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
+                AtmosphericPerspective.Enabled, AtmosphericPerspective.SetEnabled);
             settingsBack = ChaosUI.Action(settingsPanel, "Back", "Terug", V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
@@ -187,7 +187,7 @@ namespace ConductorChaos.Playground
 
         private RectTransform SettingsRow(string caption, float bottom)
         {
-            RectTransform row = ChaosUI.Panel(settingsPanel, caption, V(.035f, bottom), V(.965f, bottom + .078f), Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
+            RectTransform row = ChaosUI.Panel(settingsPanel, caption, V(.035f, bottom), V(.965f, bottom + .066f), Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
             ChaosUI.Label(row, "Label", caption, 20, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.02f, 0f), V(.34f, 1f));
             return row;
         }
@@ -365,25 +365,10 @@ namespace ConductorChaos.Playground
         private void SetMuted(bool value) { muted = value; AudioListener.pause = value; PlayerPrefs.SetInt("ChaosUI.Muted", value ? 1 : 0); }
         private void SetViewDistance(float value)
         {
-            viewDistance = 25 * Mathf.RoundToInt(Mathf.Lerp(MinimumViewDistance, MaximumViewDistance, value) / 25f);
-            PlayerPrefs.SetInt(ViewDistanceKey, viewDistance);
+            int viewDistance = 25 * Mathf.RoundToInt(Mathf.Lerp(AtmosphericPerspective.MinimumViewDistance,
+                AtmosphericPerspective.MaximumViewDistance, value) / 25f);
+            AtmosphericPerspective.SetViewDistance(viewDistance);
             viewDistanceText.text = $"{viewDistance} m";
-            ApplyViewDistance();
-        }
-
-        private void OnEnable() => SceneManager.activeSceneChanged += OnActiveSceneChanged;
-        private void OnDisable() => SceneManager.activeSceneChanged -= OnActiveSceneChanged;
-        private void OnActiveSceneChanged(Scene previous, Scene current) => ApplyViewDistance();
-
-        private void ApplyViewDistance()
-        {
-            Camera camera = Camera.main;
-            if (camera) camera.farClipPlane = viewDistance;
-            if (RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear)
-            {
-                RenderSettings.fogStartDistance = viewDistance * .24f;
-                RenderSettings.fogEndDistance = viewDistance * (14f / 15f);
-            }
         }
 
         private void Unstuck()

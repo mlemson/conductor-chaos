@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using ConductorChaos.Stations;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace ConductorChaos.Nature
 {
@@ -11,51 +9,28 @@ namespace ConductorChaos.Nature
     {
         private const float CellSize = 32f;
         private const float DetailDistance = 100f;
-        private const float TanHalfDefaultFov = .5773503f;
         private const int Sides = 6;
         private static readonly int MidRamp = Shader.PropertyToID("_Ramp2");
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private readonly List<Mesh> meshes = new();
         private Material material;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void Register()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (scene.name != ServiceRun.FifthLevelScene || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
-            foreach (var root in scene.GetRootGameObjects())
-            {
-                if (root.name != "PaintedProps") continue;
-                var trees = root.transform.Find("Trees");
-                if (trees && !trees.GetComponent<ForestDistanceDetail>())
-                {
-                    var shader = Resources.Load<Shader>("ForestDistance");
-                    if (shader && shader.isSupported) trees.gameObject.AddComponent<ForestDistanceDetail>().Build(shader);
-                }
-                return;
-            }
-        }
-
-        private void Build(Shader shader)
+        internal void Build(Shader shader, DistanceDetail detail)
         {
             material = new Material(shader) { name = "Forest distance material" };
             var cells = new Dictionary<Vector2Int, List<Transform>>();
             foreach (Transform tree in transform)
             {
+                if (!tree.gameObject.activeSelf) continue;
                 Vector3 position = tree.localPosition;
                 var key = new Vector2Int(Mathf.FloorToInt(position.x / CellSize), Mathf.FloorToInt(position.z / CellSize));
                 if (!cells.TryGetValue(key, out var trees)) cells.Add(key, trees = new List<Transform>());
                 trees.Add(tree);
             }
-            foreach (var cell in cells) BuildCell(cell.Key, cell.Value);
+            foreach (var cell in cells) BuildCell(cell.Key, cell.Value, detail);
         }
 
-        private void BuildCell(Vector2Int key, List<Transform> trees)
+        private void BuildCell(Vector2Int key, List<Transform> trees, DistanceDetail detail)
         {
             var cell = new GameObject($"Forest LOD {key.x}, {key.y}");
             cell.transform.SetParent(transform, false);
@@ -116,7 +91,8 @@ namespace ConductorChaos.Nature
                 AddShape(baseOfCrown, bounds.extents, crownHeight, pine ? .25f : .42f, pine ? .12f : .66f,
                     crown.a != 0 ? crown : bark, toCell, vertices, colors, triangles, dead ? .42f : 1f);
                 tree.SetParent(cell.transform, true);
-                originals.AddRange(renderers);
+                foreach (var renderer in renderers)
+                    if (renderer.enabled) originals.Add(renderer);
             }
             if (originals.Count == 0) { Destroy(cell); return; }
 
@@ -133,12 +109,7 @@ namespace ConductorChaos.Nature
             proxy.shadowCastingMode = ShadowCastingMode.Off;
             proxy.receiveShadows = false;
 
-            var lod = cell.AddComponent<LODGroup>();
-            lod.SetLODs(new[] { new LOD(.5f, originals.ToArray()), new LOD(0f, new Renderer[] { proxy }) });
-            lod.RecalculateBounds();
-            var levels = lod.GetLODs();
-            levels[0].screenRelativeTransitionHeight = Mathf.Min(.95f, lod.size / (2f * TanHalfDefaultFov * DetailDistance));
-            lod.SetLODs(levels);
+            detail.AddGroup(cell, (DetailDistance, originals.ToArray()), (0f, new Renderer[] { proxy }));
         }
 
         private static void AddShape(Vector3 foot, Vector3 radii, float height, float widestAt, float topRadius,
