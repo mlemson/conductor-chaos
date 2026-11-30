@@ -67,15 +67,38 @@ def shell_front(x, y, outer):
 
 
 def hat():
-    # A soft waxed-cloth brim, tilted so the oversized eyes and false moustache still read.
-    crown = mk.lathe([(0, 0), (.85, -.003), (1.01, .018), (1, .039),
-        (.93, .081), (.80, .136), (.64, .165), (.43, .171), (0, .170)],
-        34, .239, .211, 2.55, mat=P + "Canvas")
-    brim = mk.lathe([(0, -.023), (.56, -.028), (.94, -.057), (1, -.055), (1.005, -.039),
-        (.95, -.029), (.73, -.018), (.52, -.013), (0, -.016)], 36, .348, .275, 2.24, mat=P + "Canvas")
-    band = mk.lathe([(.99, .02), (1.04, .024), (1.035, .052), (.96, .063), (.94, .052)],
-        34, .239, .211, 2.55, closed=True, mat=P + "Lining")
-    return mk.merge(crown, brim, band).transform(R=mk.rot_z(-10 * DEG) @ mk.rot_x(-12 * DEG), t=(.015, 1.033, .005))
+    # Waxed sou'wester: short peak above the eyes, longer brim over the back of the neck.
+    crown = mk.lathe([(0, -.012), (.84, -.011), (1, .012), (1.005, .040),
+        (.96, .078), (.87, .125), (.75, .148), (.65, .162), (.38, .168), (0, .160)],
+        36, .236, .212, 2.38, mat=P + "Canvas")
+    brim = mk.lathe([(0, -.028), (.60, -.027), (.82, -.040), (.97, -.065),
+        (1.0, -.063), (1.014, -.051), (1.0, -.039), (.92, -.030), (.71, -.010), (0, -.011)],
+        36, .321, .327, 2.14, mat=P + "Canvas")
+    face_centers = np.array([brim.V[list(face)].mean(axis=0) for face in brim.F])
+    brim.M = [P + ("Lining" if y < -.035 and np.hypot(x / .321, z / .327) < .94 else
+                   "Folds" if np.hypot(x / .321, z / .327) > .94 else "Canvas")
+              for x, y, z in face_centers]
+    sweep = np.clip(-brim.V[:, 2] / .327, 0, 1)
+    brim.V[:, 1] -= .062 * sweep ** 1.7
+    brim.V[:, 2] *= np.where(brim.V[:, 2] > 0, .88, 1.14)
+    band = mk.lathe([(1.0, .013), (1.026, .020), (1.026, .047), (.975, .053), (.974, .045)],
+        36, .236, .212, 2.38, closed=True, mat=P + "Lining")
+    stitch = mk.lathe([(.827, .134), (.832, .136), (.830, .141), (.806, .141)],
+        36, .236, .212, 2.38, closed=True, mat=P + "Folds")
+    studs = [mk.ellipsoid(.010, .009, .011, 10, 6, mat=P + "Buttons")
+             .transform(t=(side * .224, .035, .093)) for side in (-1, 1)]
+    bow = mk.merge(crown, brim, band, stitch, *studs)
+    return bow.transform(R=mk.rot_z(-7 * DEG) @ mk.rot_x(-7 * DEG), t=(.012, 1.043, .005))
+
+
+def suspicious_brows():
+    brows = []
+    for side, lift in [(-1, .014), (1, -.003)]:
+        arc = [(side * x, y + lift, .008) for x, y in
+               [(.041, .951), (.081, .968), (.130, .974), (.175, .954)]]
+        brows.append(ck.tube([ck.front_point(*point)[0] for point in arc],
+                             .013, P + "Hair", n=12, seg=8))
+    return mk.merge(*brows)
 
 
 def moustache():
@@ -120,12 +143,13 @@ def asset():
     materials(worn)
     ck.add_body(worn, [(None, .09, P + "Leather"), (.09, .26, P + "Lining"),
                        (.26, bc.Y_COLLAR, P + "Canvas"), (bc.Y_COLLAR, None, P + "Skin")])
-    ck.add_face(worn, P, extra_mouths=("Smile",), lids=True, lid_drop=.25, default_mouth="Smile")
+    ck.add_face(worn, P, extra_mouths=("Smile",), default_mouth="Smile")
+    ck.add_detail(worn, "SuspiciousBrows", suspicious_brows())
     ck.add_detail(worn, "TailoredCoat", coat())
     ck.add_detail(worn, "Hat", hat())
     ck.add_detail(worn, "FalseMoustache", moustache())
     ck.add_arms(worn, ck.build_arm(P + "Canvas", P + "Skin", sleeve_bulge=1.12),
-                {"L": ck.arm_pose(17, 8, side=1), "R": ck.arm_pose(30, 78, side=-1)})
+                {"L": ck.arm_pose(47, 6, side=1), "R": ck.arm_pose(30, 78, side=-1)})
     hand_l = worn.world_matrix(worn.get("Hand_L"))[:3, 3]
     hand_r = worn.world_matrix(worn.get("Hand_R"))[:3, 3]
     worn.bake_shading(density=2000, radius=.084, noise_freq=4.5, edge_range=(12, 42))
@@ -145,9 +169,10 @@ def asset():
     result.add(mk.Part("TailoredModel", mk.merge(*parts), parent="WornRaincoat"))
     grip = stretch(np.array([hand_r]))[0] + np.array([-.011, .009, .088])
     result.add(mk.Part("TicketGrip", None, tuple(grip), "WornRaincoat"))
-    case = stretch(np.array([hand_l]))[0] + np.array([.01, -.15, .015])
-    result.add(mk.Part("Briefcase", briefcase(), tuple(case), "WornRaincoat",
-                       mk.rot_z(-11 * DEG) @ mk.rot_y(47 * DEG)))
+    case_rotation = mk.rot_z(8 * DEG) @ mk.rot_y(86 * DEG)
+    palm = stretch(np.array([hand_l]))[0] + np.array([.026, -.064, .012])
+    case = palm - case_rotation @ np.array([0, .151, 0])
+    result.add(mk.Part("Briefcase", briefcase(), tuple(case), "WornRaincoat", case_rotation))
     result.add(mk.Part("Camera", camera(), (.10, .755, .304), "WornRaincoat", mk.rot_z(-14 * DEG)))
 
     empty = coat().transform(s=(.93, 1.47, .72), t=(0, -.48, 0))
