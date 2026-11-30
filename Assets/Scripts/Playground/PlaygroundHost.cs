@@ -234,6 +234,17 @@ namespace ConductorChaos.Playground
             return false;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>QA (ontwikkelbuild): rechtstreeks verbinden met een host op dit adres, zonder Relay. Zie ChaosRemoteCheck.</summary>
+        internal void JoinDirect(string address, ushort port)
+        {
+            if (!CanStart) return;
+            transport.SetConnectionData(address, port);
+            Phase = SessionPhase.Connecting;
+            StartGuest();
+        }
+#endif
+
         private void StartGuest()
         {
             Message = "Verbinden met de host…";
