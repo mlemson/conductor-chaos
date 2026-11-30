@@ -498,7 +498,7 @@ namespace ConductorChaos.EditorTools
                     bool decor = n.StartsWith("Tree_") || n.StartsWith("Hill_Grass") || n.StartsWith("Farm_") || n == "Grasland" ||
                                  n.StartsWith("Bush_") || n.StartsWith("Rock_") || n == "PaintedProps" || n.StartsWith("Landroute") ||
                                  n.StartsWith("Cloud_") || n.StartsWith("Mountain_") || n.StartsWith("Grass_") || n.StartsWith("Flower_") ||
-                                 n == NatureDresser.RootName || n == WinterRoot || n == DesertRoot ||
+                                 n == NatureDresser.RootName || n == BackdropDresser.RootName || n == WinterRoot || n == DesertRoot ||
                                  (spec.arrivalName == "Eaglecrest" && n.StartsWith("Country Run · ")) ||
                                  (spec.desert && n == "Country Run · Heuvels aan de horizon") ||
                                  root.GetComponentInChildren<Terrain>(true);

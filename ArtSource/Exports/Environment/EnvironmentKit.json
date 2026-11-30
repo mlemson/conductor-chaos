@@ -1928,6 +1928,437 @@
         "M_Env_Tulip",
         "M_Env_TulipYellow"
       ]
+    },
+    "Mountain_Peak_01": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Mountain_Peak_01.fbx",
+      "tris": 90,
+      "min": [
+        -21.647,
+        -2.0,
+        -12.28
+      ],
+      "max": [
+        21.518,
+        38.25,
+        9.711
+      ],
+      "materials": [
+        "M_Env_Mountain",
+        "M_Env_Snow"
+      ]
+    },
+    "Mountain_Range_Far_01": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Mountain_Range_Far_01.fbx",
+      "tris": 240,
+      "min": [
+        -63.501,
+        -2.0,
+        -22.736
+      ],
+      "max": [
+        58.885,
+        26.25,
+        21.871
+      ],
+      "materials": [
+        "M_Env_MountainFar",
+        "M_Env_SnowFar"
+      ]
+    },
+    "Mountain_Range_Far_02": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Mountain_Range_Far_02.fbx",
+      "tris": 180,
+      "min": [
+        -37.433,
+        -2.0,
+        -18.228
+      ],
+      "max": [
+        49.95,
+        32.25,
+        19.3
+      ],
+      "materials": [
+        "M_Env_MountainFar",
+        "M_Env_SnowFar"
+      ]
+    },
+    "Mountain_Ridge_Rock_01": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Mountain_Ridge_Rock_01.fbx",
+      "tris": 989,
+      "min": [
+        -35.155,
+        -2.0,
+        -8.847
+      ],
+      "max": [
+        35.84,
+        15.436,
+        9.028
+      ],
+      "materials": [
+        "M_Env_HillMid",
+        "M_Env_PineFar",
+        "M_Env_RidgeRock"
+      ]
+    },
+    "Mountain_Green_01": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Mountain_Green_01.fbx",
+      "tris": 1301,
+      "min": [
+        -23.879,
+        -2.0,
+        -16.299
+      ],
+      "max": [
+        25.0,
+        24.0,
+        15.747
+      ],
+      "materials": [
+        "M_Env_HillFar",
+        "M_Env_PineFar"
+      ]
+    },
+    "Hill_Rolling_01": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Hill_Rolling_01.fbx",
+      "tris": 1024,
+      "min": [
+        -22.055,
+        -1.0,
+        -8.172
+      ],
+      "max": [
+        22.109,
+        8.723,
+        8.178
+      ],
+      "materials": [
+        "M_Env_HillMid",
+        "M_Env_LeafBeech",
+        "M_Env_LeafOak"
+      ]
+    },
+    "Hill_Rolling_02": {
+      "category": "Mountains",
+      "fbx": "Assets/Art/Models/Environment/Mountains/Hill_Rolling_02.fbx",
+      "tris": 706,
+      "min": [
+        -15.038,
+        -1.0,
+        -6.129
+      ],
+      "max": [
+        15.0,
+        6.917,
+        6.133
+      ],
+      "materials": [
+        "M_Env_HillMid",
+        "M_Env_LeafBeech",
+        "M_Env_LeafOak"
+      ]
+    },
+    "Cloud_Cumulus_01": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Cloud_Cumulus_01.fbx",
+      "tris": 1152,
+      "min": [
+        -5.99,
+        0.0,
+        -2.323
+      ],
+      "max": [
+        5.699,
+        5.001,
+        2.066
+      ],
+      "materials": [
+        "M_Env_Cloud"
+      ]
+    },
+    "Cloud_Cumulus_02": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Cloud_Cumulus_02.fbx",
+      "tris": 1440,
+      "min": [
+        -7.983,
+        0.0,
+        -3.637
+      ],
+      "max": [
+        8.511,
+        8.936,
+        2.611
+      ],
+      "materials": [
+        "M_Env_Cloud"
+      ]
+    },
+    "Cloud_Bank_01": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Cloud_Bank_01.fbx",
+      "tris": 1296,
+      "min": [
+        -13.838,
+        0.0,
+        -1.681
+      ],
+      "max": [
+        13.928,
+        2.011,
+        1.562
+      ],
+      "materials": [
+        "M_Env_Cloud"
+      ]
+    },
+    "Cloud_Wisp_01": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Cloud_Wisp_01.fbx",
+      "tris": 576,
+      "min": [
+        -5.491,
+        0.0,
+        -0.859
+      ],
+      "max": [
+        6.153,
+        1.205,
+        1.086
+      ],
+      "materials": [
+        "M_Env_Cloud"
+      ]
+    },
+    "Ruin_Tower_01": {
+      "category": "Ruins",
+      "fbx": "Assets/Art/Models/Environment/Ruins/Ruin_Tower_01.fbx",
+      "tris": 1092,
+      "min": [
+        -4.28,
+        -0.3,
+        -4.36
+      ],
+      "max": [
+        2.806,
+        9.663,
+        3.444
+      ],
+      "materials": [
+        "M_Env_Moss",
+        "M_Env_Opening",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "Ruin_Wall_01": {
+      "category": "Ruins",
+      "fbx": "Assets/Art/Models/Environment/Ruins/Ruin_Wall_01.fbx",
+      "tris": 880,
+      "min": [
+        -5.0,
+        -0.3,
+        -3.373
+      ],
+      "max": [
+        5.0,
+        4.6,
+        3.943
+      ],
+      "materials": [
+        "M_Env_Moss",
+        "M_Env_Opening",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "Ruin_Gate_01": {
+      "category": "Ruins",
+      "fbx": "Assets/Art/Models/Environment/Ruins/Ruin_Gate_01.fbx",
+      "tris": 1064,
+      "min": [
+        -6.35,
+        -0.332,
+        -2.452
+      ],
+      "max": [
+        6.35,
+        7.221,
+        4.62
+      ],
+      "materials": [
+        "M_Env_Moss",
+        "M_Env_Opening",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "Ruin_Castle_Hill_01": {
+      "category": "Ruins",
+      "fbx": "Assets/Art/Models/Environment/Ruins/Ruin_Castle_Hill_01.fbx",
+      "tris": 3156,
+      "min": [
+        -17.034,
+        -1.5,
+        -12.036
+      ],
+      "max": [
+        17.0,
+        17.151,
+        12.012
+      ],
+      "materials": [
+        "M_Env_HillMid",
+        "M_Env_LeafBeech",
+        "M_Env_Moss",
+        "M_Env_Opening",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "House_Cottage_01": {
+      "category": "Village",
+      "fbx": "Assets/Art/Models/Environment/Village/House_Cottage_01.fbx",
+      "tris": 3224,
+      "min": [
+        -3.13,
+        -0.055,
+        -2.567
+      ],
+      "max": [
+        3.13,
+        5.741,
+        2.65
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_Brick",
+        "M_Env_Bush",
+        "M_Env_FlowerPink",
+        "M_Env_HouseTimber",
+        "M_Env_Plaster",
+        "M_Env_RoofTile",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterBlue",
+        "M_Env_Trim",
+        "M_Env_Tulip",
+        "M_Env_TulipYellow",
+        "M_Env_WindowPane"
+      ]
+    },
+    "House_Cottage_02": {
+      "category": "Village",
+      "fbx": "Assets/Art/Models/Environment/Village/House_Cottage_02.fbx",
+      "tris": 6052,
+      "min": [
+        -3.01,
+        -0.055,
+        -2.723
+      ],
+      "max": [
+        3.01,
+        8.784,
+        2.75
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_Brick",
+        "M_Env_Bush",
+        "M_Env_FlowerPink",
+        "M_Env_HouseTimber",
+        "M_Env_Plaster",
+        "M_Env_RoofSlate",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterGreen",
+        "M_Env_Trim",
+        "M_Env_Tulip",
+        "M_Env_TulipYellow",
+        "M_Env_WindowPane"
+      ]
+    },
+    "House_Town_01": {
+      "category": "Village",
+      "fbx": "Assets/Art/Models/Environment/Village/House_Town_01.fbx",
+      "tris": 3984,
+      "min": [
+        -2.425,
+        -0.055,
+        -3.81
+      ],
+      "max": [
+        2.425,
+        9.771,
+        3.95
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_Brick",
+        "M_Env_RoofTile",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterRed",
+        "M_Env_Trim",
+        "M_Env_WindowPane"
+      ]
+    },
+    "Church_01": {
+      "category": "Village",
+      "fbx": "Assets/Art/Models/Environment/Village/Church_01.fbx",
+      "tris": 4980,
+      "min": [
+        -9.25,
+        -0.1,
+        -3.95
+      ],
+      "max": [
+        8.6,
+        23.125,
+        6.106
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_ChurchStone",
+        "M_Env_ClockFace",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_RoofSlate",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_WindowPane"
+      ]
+    },
+    "Church_Tower_01": {
+      "category": "Village",
+      "fbx": "Assets/Art/Models/Environment/Village/Church_Tower_01.fbx",
+      "tris": 3728,
+      "min": [
+        -2.05,
+        -0.1,
+        -2.05
+      ],
+      "max": [
+        2.05,
+        22.125,
+        2.05
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_ChurchStone",
+        "M_Env_ClockFace",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_RoofSlate",
+        "M_Env_RuinStoneDark"
+      ]
     }
   },
   "materials": {
@@ -3150,6 +3581,352 @@
         "cells": 0.0,
         "rim": 0.15
       }
+    },
+    "M_Env_MountainFar": {
+      "base": "#8187B4",
+      "ramp": [
+        "#5D6EAC",
+        "#6475B3",
+        "#747FB3",
+        "#8187B4",
+        "#878EBC"
+      ],
+      "rampShift": 0.14,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 8.0,
+        "rim": 0.1,
+        "edge": 0.5
+      }
+    },
+    "M_Env_SnowFar": {
+      "base": "#DFDDEE",
+      "ramp": [
+        "#C2CAEA",
+        "#C7D0F0",
+        "#DFDDEE",
+        "#E7E1EA",
+        "#FDF2EB"
+      ],
+      "rampShift": 0.02,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.3,
+        "cellSize": 6.0,
+        "rim": 0.08
+      }
+    },
+    "M_Env_RidgeRock": {
+      "base": "#948393",
+      "ramp": [
+        "#6E6172",
+        "#89798C",
+        "#948393",
+        "#A8949D",
+        "#B9A4A4"
+      ],
+      "rampShift": -0.04,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.7,
+        "cellSize": 3.0,
+        "rim": 0.15,
+        "edge": 0.6
+      }
+    },
+    "M_Env_HillFar": {
+      "base": "#5E6F41",
+      "ramp": [
+        "#4F5F3A",
+        "#576840",
+        "#5B6C41",
+        "#5E6F41",
+        "#647544"
+      ],
+      "rampShift": 0.1,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 4.0,
+        "rim": 0.12
+      }
+    },
+    "M_Env_HillMid": {
+      "base": "#6B7F38",
+      "ramp": [
+        "#566D3A",
+        "#6B7F38",
+        "#8B9F3B",
+        "#A1B044",
+        "#ADBC4A"
+      ],
+      "rampShift": -0.02,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.7,
+        "cellSize": 2.5,
+        "rim": 0.15
+      }
+    },
+    "M_Env_RuinStone": {
+      "base": "#A8949D",
+      "ramp": [
+        "#6E6172",
+        "#89798C",
+        "#948393",
+        "#A8949D",
+        "#B9A4A4"
+      ],
+      "rampShift": 0.04,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.8,
+        "cellSize": 0.7,
+        "rim": 0.22
+      }
+    },
+    "M_Env_RuinStoneDark": {
+      "base": "#89798C",
+      "ramp": [
+        "#6E6172",
+        "#89798C",
+        "#948393",
+        "#A8949D",
+        "#B9A4A4"
+      ],
+      "rampShift": -0.12,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.6,
+        "rim": 0.18
+      }
+    },
+    "M_Env_Opening": {
+      "base": "#2F253C",
+      "ramp": [
+        "#221B2C",
+        "#2F253C",
+        "#372B47",
+        "#3C2D4C",
+        "#574E6C"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.05
+      }
+    },
+    "M_Env_Plaster": {
+      "base": "#F4DCC0",
+      "ramp": [
+        "#9C8978",
+        "#CAA791",
+        "#F2D8BB",
+        "#F4DCC0",
+        "#FAECDC"
+      ],
+      "rampShift": 0.04,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.9,
+        "rim": 0.22
+      }
+    },
+    "M_Env_Brick": {
+      "base": "#AA5948",
+      "ramp": [
+        "#523338",
+        "#7E4640",
+        "#AA5948",
+        "#BD7B68",
+        "#CA9380"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.7,
+        "cellSize": 0.5,
+        "rim": 0.2
+      }
+    },
+    "M_Env_Trim": {
+      "base": "#FDEEDC",
+      "ramp": [
+        "#352F3C",
+        "#BDABC1",
+        "#DCC7C5",
+        "#FDEEDC",
+        "#FDF6E8"
+      ],
+      "rampShift": 0.05,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.25
+      }
+    },
+    "M_Env_HouseTimber": {
+      "base": "#705340",
+      "ramp": [
+        "#4A3B38",
+        "#705340",
+        "#956C48",
+        "#AC8A68",
+        "#BD9F80"
+      ],
+      "rampShift": -0.1,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.5
+      }
+    },
+    "M_Env_RoofTile": {
+      "base": "#AC4E43",
+      "ramp": [
+        "#833C32",
+        "#9F473D",
+        "#AC4E43",
+        "#B7564B",
+        "#CE6758"
+      ],
+      "rampShift": 0.02,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.6,
+        "rim": 0.2
+      }
+    },
+    "M_Env_RoofSlate": {
+      "base": "#536C92",
+      "ramp": [
+        "#313B54",
+        "#425373",
+        "#536C92",
+        "#798AA2",
+        "#949FAE"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.6,
+        "rim": 0.2
+      }
+    },
+    "M_Env_WindowPane": {
+      "base": "#425373",
+      "ramp": [
+        "#313B54",
+        "#425373",
+        "#536C92",
+        "#798AA2",
+        "#949FAE"
+      ],
+      "rampShift": 0.1,
+      "smoothness": 0.3,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.35
+      }
+    },
+    "M_Env_ShutterBlue": {
+      "base": "#445495",
+      "ramp": [
+        "#2F3E73",
+        "#424E86",
+        "#45528E",
+        "#445495",
+        "#545F9C"
+      ],
+      "rampShift": 0.05,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Env_ShutterGreen": {
+      "base": "#5E6F41",
+      "ramp": [
+        "#4F5F3A",
+        "#576840",
+        "#5B6C41",
+        "#5E6F41",
+        "#647544"
+      ],
+      "rampShift": 0.05,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Env_ShutterRed": {
+      "base": "#8D3432",
+      "ramp": [
+        "#5E271F",
+        "#8D3432",
+        "#C54D3E",
+        "#DA523F",
+        "#FC7C69"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Env_ChurchStone": {
+      "base": "#D6C2A0",
+      "ramp": [
+        "#635B59",
+        "#9C8E7C",
+        "#D6C2A0",
+        "#DFCDAD",
+        "#E6D4B7"
+      ],
+      "rampShift": -0.04,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.7,
+        "cellSize": 0.8,
+        "rim": 0.2
+      }
+    },
+    "M_Env_Brass": {
+      "base": "#C1A15B",
+      "ramp": [
+        "#5B4F3F",
+        "#8E784D",
+        "#C1A15B",
+        "#CFB377",
+        "#D9C08C"
+      ],
+      "rampShift": 0.05,
+      "smoothness": 0.25,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.2
+      }
+    },
+    "M_Env_ClockFace": {
+      "base": "#FAECDC",
+      "ramp": [
+        "#9C8978",
+        "#CAA791",
+        "#F2D8BB",
+        "#F4DCC0",
+        "#FAECDC"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0
+      }
     }
   }
-}
+}

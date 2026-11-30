@@ -1,0 +1,65 @@
+fileFormatVersion: 2
+guid: 071ee607273e321ebf3f575eedc944b7
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Brass
+    second: {fileID: 2100000, guid: c9eb9083a7994bfc782b70596dada6ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_ChurchStone
+    second: {fileID: 2100000, guid: 8cb7f41453ac235ca2c8df844cc12722, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_ClockFace
+    second: {fileID: 2100000, guid: 4b57e7781ffd2d903c670813b430c150, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_HouseTimber
+    second: {fileID: 2100000, guid: 27350043b4ca643bce832841f5a2b38e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Opening
+    second: {fileID: 2100000, guid: 2d069ec7deeabd5da6b282b06fcef6c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RoofSlate
+    second: {fileID: 2100000, guid: 99285ce85d4e1b26e2b85f416bfc67b4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStoneDark
+    second: {fileID: 2100000, guid: 1b0b800c990f78b4caa3d37e74185385, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

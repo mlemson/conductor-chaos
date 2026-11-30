@@ -1,0 +1,60 @@
+fileFormatVersion: 2
+guid: 23d66418070722eb1f0c9d0f3b39e22a
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_HillMid
+    second: {fileID: 2100000, guid: f6e9c6dd5660446a1a89f3895b1b798c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_LeafBeech
+    second: {fileID: 2100000, guid: ee500c8f834377e61ea07161adbfefd9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Moss
+    second: {fileID: 2100000, guid: 39762b897db1d309a8fddeca9b1f6073, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Opening
+    second: {fileID: 2100000, guid: 2d069ec7deeabd5da6b282b06fcef6c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStone
+    second: {fileID: 2100000, guid: 5756b79a8c32fceef359b2782fc04ea6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStoneDark
+    second: {fileID: 2100000, guid: 1b0b800c990f78b4caa3d37e74185385, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

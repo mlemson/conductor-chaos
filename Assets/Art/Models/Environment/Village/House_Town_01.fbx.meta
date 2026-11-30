@@ -1,0 +1,70 @@
+fileFormatVersion: 2
+guid: 823efa56acc7220ef95a58d7efa4df4b
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Brass
+    second: {fileID: 2100000, guid: c9eb9083a7994bfc782b70596dada6ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Brick
+    second: {fileID: 2100000, guid: b11967c4a72400d2fa3ca2f2a3271c8a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RoofTile
+    second: {fileID: 2100000, guid: be6c321a5e831d8af2b3879e588b7743, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStone
+    second: {fileID: 2100000, guid: 5756b79a8c32fceef359b2782fc04ea6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStoneDark
+    second: {fileID: 2100000, guid: 1b0b800c990f78b4caa3d37e74185385, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_ShutterRed
+    second: {fileID: 2100000, guid: 563f2001a98b98eb1cddbca867e7da41, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Trim
+    second: {fileID: 2100000, guid: 353d8793b6dfab84e1f0332000673896, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_WindowPane
+    second: {fileID: 2100000, guid: 53adcb3a085b31f565ae7c88fd20a24b, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

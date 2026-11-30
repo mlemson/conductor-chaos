@@ -36,6 +36,7 @@ import unity_assets  # noqa: E402
 sys.path.insert(0, HERE)
 import nature_v3  # noqa: E402
 import nature_v4  # noqa: E402
+import nature_v5  # noqa: E402
 
 PALETTE = json.load(open(os.path.join(ROOT, "Docs", "References", "palette.json"), encoding="utf-8"))
 R = {k: v["ramp"] for g in PALETTE["groups"].values() for k, v in g.items()}
@@ -84,6 +85,7 @@ MATERIALS = {
 
 MATERIALS.update(nature_v3.materials(R))         # natuurkit v3, water- en winterprops (#240-#242)
 MATERIALS.update(nature_v4.materials(R))         # boskit: grote loofbomen en perkjes op het gras (#244, #245)
+MATERIALS.update(nature_v5.materials(R))         # achtergrondkit: bergen, wolken, ruïnes en een dorpje
 
 
 # ------------------------------------------------------------------ helpers
@@ -664,6 +666,7 @@ def build_all(only=None):
     # natuurkit v3, waterprops en winterkit: eigen reeksen per sectie (nature_v3.build)
     A.update(nature_v3.build(lambda k: np.random.default_rng([2026, k]), grass_tuft))
     A.update(nature_v4.build(lambda k: np.random.default_rng([2026, k])))
+    A.update(nature_v5.build(lambda k: np.random.default_rng([2026, k]), mountain, cloud, lathe_mod))
     if only:
         A = {rel: v for rel, v in A.items() if any(o in rel for o in only)}
 
