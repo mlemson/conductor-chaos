@@ -2,11 +2,11 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/139 afgerond (2%)**
+**Voortgang: 3/140 afgerond (2%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 94 | 42 | 0 | 0 | 3 |
+| 95 | 42 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
@@ -14,7 +14,7 @@
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
     P1["P1 · Eerste speelbare co-opervaring · 0/95 klaar"]
-    P2["P2 · Bergavontuur en chaos · 0/18 klaar"]
+    P2["P2 · Bergavontuur en chaos · 0/19 klaar"]
     P0 --> P1 --> P2
 ```
 
@@ -22,7 +22,7 @@ flowchart LR
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
 | **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/95 | Eerste speelbare co-opervaring |
-| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/18 | Bergavontuur en chaos |
+| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/19 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
 
@@ -44,7 +44,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 
 ## 📋 Taken per status
 
-### 📝 Te doen (94)
+### 📝 Te doen (95)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -142,6 +142,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#275 OC-12 · Gameplay: absurd grote bagage per rit](https://github.com/mlemson/conductor-chaos/issues/275) | Overig | — | — |
 | P2 | [#276 OC-13 · Art + gameplay: restauratiewagon](https://github.com/mlemson/conductor-chaos/issues/276) | Overig | — | — |
 | P2 | [#277 OC-14 · Gameplay: lastige reizigers / interactie tussen reizigers](https://github.com/mlemson/conductor-chaos/issues/277) | Overig | — | — |
+| P2 | [#278 Beloon koffie, de gevangen geit en geblust vuur](https://github.com/mlemson/conductor-chaos/issues/278) | Overig | — | — |
 
 ### 🔧 Bezig (42)
 
