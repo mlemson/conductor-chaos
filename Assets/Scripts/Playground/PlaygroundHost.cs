@@ -70,8 +70,11 @@ namespace ConductorChaos.Playground
                 var gear = Resources.Load<GameObject>(gearName);
                 if (gear) RegisterNetworkPrefab(gear);
             }
-            var fire = Resources.Load<GameObject>(Chaos.ChaosFire.Resource);         // Onboard Chaos: vuur
-            if (fire) RegisterNetworkPrefab(fire);
+            foreach (string chaos in new[] { Chaos.ChaosFire.Resource, Chaos.ChaosMess.Resource, ServiceGear.MopBucketResource })
+            {
+                var prefab = Resources.Load<GameObject>(chaos);                      // Onboard Chaos: vuur, troep, emmer
+                if (prefab) RegisterNetworkPrefab(prefab);
+            }
             transport = GetComponent<UnityTransport>();
             // A campaign scene load can deliver a burst of object spawns and transform updates.
             transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, 1024);

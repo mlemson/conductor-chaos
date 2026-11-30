@@ -16,7 +16,7 @@ Koffie & eten
 Absurd grote bagage (Luggage_*; pivot midden-onder, past op zijn kant door een wagondeur van 0,95 m)
     Piano, Plant, Sofa, Flamingo, Clock, BassCase, Surfboard, Birdcage, Carpet, Armchair
 Troep op de vloer en vuur (Mess_*, Fx_*; pivot op de vloer, onderkant 6 mm erboven, geen botsvorm)
-    Mess_CoffeePuddle, Mess_Mud, Mess_GoatDroppings, Mess_Soot, Mess_Foam
+    Mess_CoffeePuddle, Mess_Mud, Mess_GoatDroppings, Mess_Soot, Mess_Foam, Mess_FootprintMud, Mess_FootprintCoffee
     Fx_Flame            facetvlam: krans van tongen (Flame_A..E), middentong, gele kern en vonkjes, los te laten flakkeren
     Fx_Smoke            rookwolk van grijze facetbollen (broodrooster, brand)
 
@@ -897,6 +897,28 @@ def goat_droppings():
     return _nodes(mk.merge(*balls))
 
 
+def _footprint(mat, seed):
+    """Eén schoenafdruk (linker voet, neus naar +Z): zool met profielribbels ingesneden en een losse hak."""
+    rng = np.random.default_rng(seed)
+    sole_r = _radius_fn(rng, 0.045, 0.07, 0, 0.06)
+
+    def ribs(x, z, t):
+        return mat + "Dark" if t < 0.8 and (int((z + 0.2) / 0.022) % 2 == 0) else mat
+    sole = _blob(sole_r, 0.004, mat, 24, 4, ribs, flat=3.0).transform(t=(0.0, 0.0, 0.035))
+    heel = _blob(_radius_fn(rng, 0.036, 0.03, 0, 0.05), 0.004, mat, 16, 3, flat=3.0).transform(t=(0.004, 0.0, -0.075))
+    return _nodes(mk.merge(sole, heel))
+
+
+def footprint_mud():
+    """Modderige schoenafdruk: blijft achter als je door modder bent gelopen."""
+    return _footprint("M_Chaos_Mud", 51)
+
+
+def footprint_coffee():
+    """Koffie-schoenafdruk: blijft achter als je door een koffieplas bent gelopen."""
+    return _footprint("M_Chaos_Coffee", 53)
+
+
 def soot():
     """Roetvlek (0,7 m) na een brandje: zwart in het midden, naar buiten grijs uitwaaierend in vlammige punten,
     met kooltjes en twee gloeiende sintels."""
@@ -1031,6 +1053,8 @@ ASSETS = {
     "Mess_Mud": (mud, 1600, 0.05),
     "Mess_GoatDroppings": (goat_droppings, 3000, 0.02),
     "Mess_Soot": (soot, 1600, 0.05),
+    "Mess_FootprintMud": (footprint_mud, 3000, 0.02),
+    "Mess_FootprintCoffee": (footprint_coffee, 3000, 0.02),
     "Mess_Foam": (foam, 1600, 0.05),
     "Fx_Flame": (flame, 1600, 0.05),
     "Fx_Smoke": (smoke_puff, 1600, 0.05),

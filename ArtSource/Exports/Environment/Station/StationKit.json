@@ -3018,6 +3018,44 @@
         "Fx_Smoke",
         "Mesh"
       ]
+    },
+    "Mess_FootprintMud": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_FootprintMud.fbx",
+      "category": "Building",
+      "tris": 288,
+      "min": [
+        -0.045,
+        0.006,
+        -0.106
+      ],
+      "max": [
+        0.044,
+        0.01,
+        0.105
+      ],
+      "nodes": [
+        "Mess_FootprintMud",
+        "Mesh"
+      ]
+    },
+    "Mess_FootprintCoffee": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_FootprintCoffee.fbx",
+      "category": "Building",
+      "tris": 288,
+      "min": [
+        -0.046,
+        0.006,
+        -0.104
+      ],
+      "max": [
+        0.047,
+        0.01,
+        0.107
+      ],
+      "nodes": [
+        "Mess_FootprintCoffee",
+        "Mesh"
+      ]
     }
   },
   "station": {

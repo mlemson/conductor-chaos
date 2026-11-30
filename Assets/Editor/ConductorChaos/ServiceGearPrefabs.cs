@@ -27,19 +27,35 @@ namespace ConductorChaos.EditorTools
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             foreach (string name in ServiceGear.ResourceNames)
-                if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(); return; }
-            if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{ChaosFire.Resource}.prefab")) Build();
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(onlyMissing: true); return; }
+            foreach (string name in new[] { ChaosFire.Resource, ChaosMess.Resource, ServiceGear.MopBucketResource })
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(onlyMissing: true); return; }
         };
 
         [MenuItem("Tools/Conductor Chaos/Service Gear (jerrycan, pompslang, sneeuwschuiver) bouwen")]
-        static void Build()
+        static void Build() => Build(onlyMissing: false);
+
+        // Alleen ontbrekende prefabs bouwen na het compileren: een bestaande prefab opnieuw opslaan geeft hem een nieuwe
+        // GlobalObjectIdHash (netwerk-ID), wat clients met een oudere build breekt.
+        static bool onlyMissingPrefabs;
+
+        static void Build(bool onlyMissing)
         {
+            onlyMissingPrefabs = onlyMissing;
             Save(Jerrycan(), ServiceGear.JerrycanResource);
             Save(Nozzle(), ServiceGear.NozzleResource);
             Save(Pusher(), ServiceGear.PusherResource);
             var flame = FlameVisual();
-            Save(FireTool(ServiceGear.GearKind.Extinguisher, "Prop_Extinguisher", "Nozzle", 4.5f, null), ServiceGear.ExtinguisherResource);
-            Save(FireTool(ServiceGear.GearKind.Welder, "Prop_Welder", "Flame", 2.5f, flame), ServiceGear.WelderResource);
+            Save(FireTool(ServiceGear.GearKind.Extinguisher, ServiceGear.ExtinguisherResource, "Prop_Extinguisher", "Nozzle", 4.5f, null), ServiceGear.ExtinguisherResource);
+            Save(FireTool(ServiceGear.GearKind.Welder, ServiceGear.WelderResource, "Prop_Welder", "Flame", 2.5f, flame), ServiceGear.WelderResource);
+            Save(FireTool(ServiceGear.GearKind.Mop, ServiceGear.MopResource, "Prop_Mop", "MopHead", 1.4f, null), ServiceGear.MopResource);
+            Save(LooseProp(ServiceGear.MopBucketResource, "Prop_MopBucket", 9f), ServiceGear.MopBucketResource);
+            var mess = new GameObject(ChaosMess.Resource);
+            mess.AddComponent<NetworkObject>();
+            mess.AddComponent<ChaosMess>().Configure(System.Array.ConvertAll(
+                new[] { "Mess_CoffeePuddle", "Mess_Mud", "Mess_GoatDroppings", "Mess_Soot", "Mess_Foam", "Mess_FootprintMud", "Mess_FootprintCoffee" },
+                n => AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/{n}.fbx")));
+            Save(mess, ChaosMess.Resource);
             var manager = new GameObject(ChaosFire.Resource);
             manager.AddComponent<NetworkObject>();
             manager.AddComponent<ChaosFire>().Configure(flame);
@@ -108,6 +124,8 @@ namespace ConductorChaos.EditorTools
         /// <summary>Vlam op een brand: het Fx_Flame-model, flakkerend, met een warm puntlicht (alleen presentatie).</summary>
         static GameObject FlameVisual()
         {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(FlamePrefab);
+            if (onlyMissingPrefabs && existing) return existing;
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/Fx_Flame.fbx");
             var root = new GameObject("Fx_FlameVisual");
             if (model)
@@ -133,14 +151,35 @@ namespace ConductorChaos.EditorTools
         }
 
         /// <summary>Brandblusser of lasbrander uit het model: Col_* worden botsvormen, `work` is de spuitmond/brander.</summary>
-        static GameObject FireTool(ServiceGear.GearKind kind, string modelName, string work, float mass, GameObject flamePrefab)
+        static GameObject FireTool(ServiceGear.GearKind kind, string resource, string modelName, string work, float mass, GameObject flamePrefab)
         {
-            var root = Root(kind == ServiceGear.GearKind.Extinguisher ? ServiceGear.ExtinguisherResource : ServiceGear.WelderResource, mass);
+            var root = Root(resource, mass);
+            if (!AddModel(root, modelName)) return root;
+            var workPoint = Find(root.transform, work);
+            ChaosFlameVisual torch = null;
+            if (flamePrefab && workPoint)
+            {
+                var mount = new GameObject("Branderhouder").transform;
+                mount.SetParent(workPoint, false);
+                mount.localRotation = Quaternion.Euler(90f, 0f, 0f);       // +Y van de vlam wijst langs de brander (+Z)
+                mount.localScale = Vector3.one * .28f;
+                var flame = (GameObject)PrefabUtility.InstantiatePrefab(flamePrefab, mount);
+                torch = flame.GetComponent<ChaosFlameVisual>();
+                var glow = flame.GetComponentInChildren<Light>();
+                if (glow) { glow.range = 2f; glow.color = new Color(.65f, .8f, 1f); }
+            }
+            root.GetComponent<ServiceGear>().ConfigureFireTool(kind, workPoint, torch);
+            return root;
+        }
+
+        /// <summary>Model onder `root`, met de Col_*-knopen als (convexe) botsvormen.</summary>
+        static bool AddModel(GameObject root, string modelName)
+        {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/{modelName}.fbx");
             if (!model)
             {
                 Debug.LogWarning($"[ServiceGear] {modelName} ontbreekt; bouw de chaos-props (build_station_kit.py chaos).");
-                return root;
+                return false;
             }
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -156,20 +195,21 @@ namespace ConductorChaos.EditorTools
                     Object.DestroyImmediate(mf);
                 }
             }
-            var workPoint = Find(root.transform, work);
-            ChaosFlameVisual torch = null;
-            if (flamePrefab && workPoint)
-            {
-                var mount = new GameObject("Branderhouder").transform;
-                mount.SetParent(workPoint, false);
-                mount.localRotation = Quaternion.Euler(90f, 0f, 0f);       // +Y van de vlam wijst langs de brander (+Z)
-                mount.localScale = Vector3.one * .28f;
-                var flame = (GameObject)PrefabUtility.InstantiatePrefab(flamePrefab, mount);
-                torch = flame.GetComponent<ChaosFlameVisual>();
-                var glow = flame.GetComponentInChildren<Light>();
-                if (glow) { glow.range = 2f; glow.color = new Color(.65f, .8f, 1f); }
-            }
-            root.GetComponent<ServiceGear>().ConfigureFireTool(kind, workPoint, torch);
+            return true;
+        }
+
+        /// <summary>Los netwerkvoorwerp zonder gedrag (de dweilemmer): duwen, trekken, omgooien.</summary>
+        static GameObject LooseProp(string name, string modelName, float mass)
+        {
+            var root = new GameObject(name);
+            var body = root.AddComponent<Rigidbody>();
+            body.mass = mass;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            root.AddComponent<NetworkObject>();
+            root.AddComponent<NetworkTransform>();
+            root.AddComponent<NetworkRigidbody>();
+            AddModel(root, modelName);
             return root;
         }
 
@@ -224,7 +264,8 @@ namespace ConductorChaos.EditorTools
 
         static void Save(GameObject root, string name)
         {
-            PrefabUtility.SaveAsPrefabAsset(root, $"{Folder}/{name}.prefab");
+            if (!(onlyMissingPrefabs && AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")))
+                PrefabUtility.SaveAsPrefabAsset(root, $"{Folder}/{name}.prefab");
             Object.DestroyImmediate(root);
         }
 

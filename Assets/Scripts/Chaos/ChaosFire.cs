@@ -203,7 +203,14 @@ namespace ConductorChaos.Chaos
                 bool person = (Kind)fire.Kind is Kind.Player or Kind.Passenger or Kind.Animal;
                 state.Age += dt;
                 state.Heat = Mathf.Min(1f, state.Heat + dt / GrowSeconds);
-                if (state.Heat <= 0f || state.Age > (person ? PersonBurnSeconds : ObjectBurnSeconds)) { Remove(i); continue; }
+                if (state.Heat <= 0f) { Remove(i); continue; }
+                if (state.Age > (person ? PersonBurnSeconds : ObjectBurnSeconds))
+                {
+                    // Uitgebrand: voorwerpen en vaste plekken laten een roetvlek achter (ChaosMess).
+                    if (!person && TryPosition(fire, out Vector3 burnt)) ChaosMess.EnsureOnServer()?.ServerSpill(ChaosMess.Kind.Soot, burnt);
+                    Remove(i);
+                    continue;
+                }
                 byte size = (byte)Mathf.RoundToInt(Mathf.Clamp01(state.Heat) * 255f);
                 if (Mathf.Abs(size - fire.Size) > 12) { fire.Size = size; fires[i] = fire; }
                 if (person && hasTarget) Panic(target, (Kind)fire.Kind, state);

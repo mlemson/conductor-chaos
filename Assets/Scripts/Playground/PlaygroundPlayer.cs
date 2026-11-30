@@ -71,6 +71,27 @@ namespace ConductorChaos.Playground
         internal bool IsPanicking => Time.time < panicUntil;
         private float panicUntil, panicYaw;
 
+        /// <summary>Server, elke physics-stap dat je in een natte vlek staat (ChaosMess): minder grip, je glijdt door.</summary>
+        internal void ServerSlippery(float grip)
+        {
+            slipperyUntil = Time.time + .15f;
+            slipperyGrip = Mathf.Clamp01(grip);
+        }
+
+        /// <summary>Server: met vaart door de troep = onderuit. Voeten schieten naar voren, je valt achterover en krabbelt
+        /// na een seconde weer overeind (de balansmotor staat zolang uit).</summary>
+        internal void ServerSlip(Vector3 direction)
+        {
+            if (!IsServer || Time.time < slipUntil || !body) return;
+            slipUntil = Time.time + 1.1f;
+            direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+            body.AddForce(direction * 1.2f + Vector3.up * 1.6f, ForceMode.VelocityChange);
+            body.AddTorque(Vector3.Cross(direction, Vector3.up) * 9f, ForceMode.VelocityChange);
+            legs?.ReleaseSupport();
+        }
+        internal bool IsSlipping => Time.time < slipUntil;
+        private float slipperyUntil, slipperyGrip = 1f, slipUntil;
+
         internal bool TryGetControlHand(Rigidbody candidate, out Transform hand, out Vector3 position, out Collider surface, bool useAim = false)
         {
             var holding = leftHeld && left != null && left.IsHoldingBody(candidate) ? left
@@ -510,8 +531,9 @@ namespace ConductorChaos.Playground
                 : acceleration * (sprinting ? 0.45f : 0.2f);
             // Winter (#243): op ijs (IceSurface) minder grip, dus trager remmen en draaien; in de trein nooit.
             if (grounded && !trainSupport) movementAcceleration *= ConductorChaos.Nature.IceSurface.GripOn(groundHit.collider);
+            if (Time.time < slipperyUntil) movementAcceleration *= slipperyGrip;      // natte vlek (ChaosMess)
             Vector3 change = Vector3.ClampMagnitude(new Vector3(target.x - current.x, 0f, target.z - current.z), movementAcceleration * Time.fixedDeltaTime);
-            if (climbing || hanging) change = Vector3.zero;
+            if (climbing || hanging || Time.time < slipUntil) change = Vector3.zero;
             else if (!jumping || !trainSupport) body.AddForce(change, ForceMode.VelocityChange);
             if (hanging) MoveWhileGripping(gripCenter, moveDirection, hangingHands, pulling && !jumpQueued && !bracing, gripSupport);
             if (bracing) body.AddForce(Vector3.up * handPush, ForceMode.Acceleration);
@@ -544,7 +566,7 @@ namespace ConductorChaos.Playground
             Quaternion error = targetBalance * Quaternion.Inverse(body.rotation);
             error.ToAngleAxis(out float angle, out Vector3 axis);
             if (angle > 180f) angle -= 360f;
-            if (float.IsFinite(axis.x) && axis.sqrMagnitude > 0.01f)
+            if (float.IsFinite(axis.x) && axis.sqrMagnitude > 0.01f && Time.time >= slipUntil)
                 body.AddTorque(Vector3.ClampMagnitude(axis * (angle * Mathf.Deg2Rad * (hanging ? 38f : 100f))
                     - body.angularVelocity * (hanging ? 7f : 18f), hanging ? 65f : 140f), ForceMode.Acceleration);
 
