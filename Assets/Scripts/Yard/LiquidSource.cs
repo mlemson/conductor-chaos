@@ -50,6 +50,7 @@ namespace ConductorChaos.Yard
         public Vector3 OutletPosition => outlet ? outlet.position : transform.position;
         /// <summary>Extra kraan vanuit code (jerrycan gekanteld, spuitmond vastgehouden). Standaard open.</summary>
         public bool Open { get; set; } = true;
+        internal ILiquidInlet GuidedInlet { get; set; }
         public bool Flowing => Open && outlet && (!valve || valve.Normalized >= openAt) && (!gate || gate.Normalized >= gateAt);
 
         public void Setup(LiquidKind liquid, Transform from, Vector3 direction, HandLever tap, HandLever requires, float rate, float speed, float width)
@@ -83,7 +84,7 @@ namespace ConductorChaos.Yard
 
         void FixedUpdate()
         {
-            if (target == null || amount <= .5f || !Authority) return;
+            if (!Flowing || target == null || amount <= .5f || !Authority) return;
             target.Pour(litersPerSecond * amount * Time.fixedDeltaTime, kind);
             var run = Stations.ServiceRun.Active;
             if (run && target is LiquidTank tank) run.RecordWaterDelivery(this, tank);
@@ -114,6 +115,16 @@ namespace ConductorChaos.Yard
             target = null;
             hitGround = false;
             Vector3 p = outlet.position;
+            if (GuidedInlet is { HatchOpen: true } guide)
+            {
+                target = guide;
+                for (int i = 0; i <= 8; i++)
+                {
+                    float t = i / 8f;
+                    path.Add(Vector3.Lerp(p, guide.Inlet, t) + Vector3.up * (.16f * t * (1f - t)));
+                }
+                return;
+            }
             Vector3 v = outlet.TransformDirection(localDirection.normalized) * exitSpeed;
             path.Add(p);
             for (int i = 0; i < MaxSteps; i++)

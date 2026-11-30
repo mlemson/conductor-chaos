@@ -187,6 +187,8 @@ namespace ConductorChaos.UI
             if (!loading && briefing && !intro)
             {
                 detail.text += GameLanguage.Text("\nJe mag vertrekken met openstaande opdrachten.");
+                if (run.Train && run.Train.HasDieselTank)
+                    detail.text += GameLanguage.Text("\nDiesel tanken? Houd de spuitmond of een jerrycan bij de gele vuldop. Laat los om te stoppen.");
                 if (LevelWeather.Active is { AffectsRails: true })
                     detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
             }
@@ -316,11 +318,15 @@ namespace ConductorChaos.UI
         // Korte stappen: wat nu fysiek moet gebeuren. Geen toetsen, alleen handen.
         private static string Count(int done, int target) => target > 1 ? $" ({Mathf.Max(0, done)}/{target})" : "";
 
-        private static string BoardEscort(ServiceRun run) => !run.HasPassengerCoach ? GameLanguage.Text("Help oma met je handen de trein in.")
-            : run.EscortDoorOpen ? GameLanguage.Text("Help oma met je handen de wagon in.") : GameLanguage.Text("Open de wagondeur voor oma.");
+        private static string BoardEscort(ServiceRun run, ServiceEscort escort) => !run.HasPassengerCoach
+            ? GameLanguage.Text(escort.IsGrandpa ? "Help opa met je handen de trein in." : "Help oma met je handen de trein in.")
+            : run.EscortDoorOpen
+                ? GameLanguage.Text(escort.IsGrandpa ? "Help opa met je handen de wagon in." : "Help oma met je handen de wagon in.")
+                : GameLanguage.Text(escort.IsGrandpa ? "Open de wagondeur voor opa." : "Open de wagondeur voor oma.");
 
-        private static string AlightEscort(ServiceRun run) => run.HasPassengerCoach && !run.EscortDoorOpen
-            ? GameLanguage.Text("Open de wagondeur voor oma.") : GameLanguage.Text("Help oma naar het perron.");
+        private static string AlightEscort(ServiceRun run, ServiceEscort escort) => run.HasPassengerCoach && !run.EscortDoorOpen
+            ? GameLanguage.Text(escort.IsGrandpa ? "Open de wagondeur voor opa." : "Open de wagondeur voor oma.")
+            : GameLanguage.Text(escort.IsGrandpa ? "Help opa naar het perron." : "Help oma naar het perron.");
 
         private static string LoadCargo(ServiceObjective objective, int aboard) => objective.Target == 1
             ? GameLanguage.Text("Zet de rode koffer in de trein.") : GameLanguage.Text("Zet de kratten in of op de trein.") + Count(aboard, objective.Target);
@@ -339,14 +345,14 @@ namespace ConductorChaos.UI
                 if (objective is ServiceTickets tickets && run.AboardOf(tickets) < tickets.BoardingTarget)
                     return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(tickets), tickets.BoardingTarget);
                 if (objective is ServiceCargo && run.CargoLoaded < objective.Target) return LoadCargo(objective, run.CargoLoaded);
-                if (objective is ServiceEscort && run.Progress == 0) return BoardEscort(run);
+                if (objective is ServiceEscort escort && run.Progress == 0) return BoardEscort(run, escort);
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
             {
                 if (objective is ServiceCargo && run.Progress < objective.Target)
                     return run.CargoTravelled < objective.Target ? GameLanguage.Text("Er reisde nog vracht niet mee. Laad in en rijd een stukje.")
                         : UnloadCargo(objective, run.Progress);
-                if (objective is ServiceEscort && run.Progress < objective.Target) return AlightEscort(run);
+                if (objective is ServiceEscort escort && run.Progress < objective.Target) return AlightEscort(run, escort);
             }
             if (objective is ServiceRepair repair && run.Progress < objective.Target && !repair.IsBroken)
                 return GameLanguage.Text("Duw de wisselhendel naar rechtdoor.");
@@ -421,14 +427,14 @@ namespace ConductorChaos.UI
                     }
                     if (objective is ServiceCargo && run.AboardOf(objective) < objective.Target)
                         return LoadCargo(objective, run.AboardOf(objective));
-                    if (objective is ServiceEscort && run.ProgressOf(objective) == 0) return BoardEscort(run);
+                    if (objective is ServiceEscort escort && run.ProgressOf(objective) == 0) return BoardEscort(run, escort);
                 }
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
                 foreach (var objective in objectives)
                 {
                     if (objective is ServiceCargo && !Done(run, objective)) return UnloadCargo(objective, run.ProgressOf(objective));
-                    if (objective is ServiceEscort && !Done(run, objective)) return AlightEscort(run);
+                    if (objective is ServiceEscort escort && !Done(run, objective)) return AlightEscort(run, escort);
                 }
             if (run.HasStops && run.Phase == ServiceRun.RunPhase.Arrival && run.Progress >= run.TotalTarget)
                 return GameLanguage.Text("Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.");

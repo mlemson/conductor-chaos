@@ -1,7 +1,7 @@
 // Conductor Chaos — losse spullen op het vertrekperron, gedeeld over het netwerk (server-fysica, NetworkTransform,
 // net als de moersleutel; je pakt ze met je handen). De prefabs bouwt Tools > Conductor Chaos > Service Gear (ServiceGearPrefabs).
 //   Jerrycan        20 liter diesel. Houd hem vast met de tuit boven de gele vuldop van de diesel: dan loopt hij leeg in de tank.
-//   Pompslang       spuitmond aan een dieselpomp op het perron (slang van 10 m). Vasthouden boven de vuldop = tanken.
+//   Pompslang       spuitmond aan een dieselpomp op het perron. Vasthouden bij de vuldop = tanken.
 //   Sneeuwschuiver  breed blad: duwt lage obstakels van het spoor terwijl je hem vasthoudt.
 using ConductorChaos.Playground;
 using ConductorChaos.Yard;
@@ -20,7 +20,7 @@ namespace ConductorChaos.Stations
         public const string PusherResource = "ServiceGear_SnowPusher";
         public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource };
 
-        private const float JerrycanLiters = 20f, HoseLength = 10f;
+        private const float JerrycanLiters = 20f, HoseLength = 12f;
         private const float PushAcceleration = 22f, MaxPushSpeed = 2.7f;
         private static readonly float[] PusherPlatformOffsets = { 5.5f, -5.5f, 3.5f, -3.5f, 7.5f, -7.5f, 1.5f, -1.5f, 0f };
 
@@ -42,9 +42,15 @@ namespace ConductorChaos.Stations
         private GameObject pump;
         private BoxCollider pusherBlade;
         private Collider[] bladeHits;
+        private Transform hoseStart, hand;
+        private PlaygroundPlayer holder;
+        private Vector3 localGrip;
+        private Quaternion toolFrame = Quaternion.identity;
 
         internal GearKind Kind => kind;
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
+        internal bool AimsInHand => kind != GearKind.Jerrycan;
+        internal Rigidbody Body => body;
 
         /// <summary>Door de prefabbouwer.</summary>
         public void Configure(GearKind gear, LiquidSource source, Transform hose, GameObject pumpAsset, Material hoseLook)
@@ -59,9 +65,26 @@ namespace ConductorChaos.Stations
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
-            if (kind != GearKind.SnowPusher) return;
-            pusherBlade = transform.Find("Blad")?.GetComponent<BoxCollider>();
-            bladeHits = new Collider[24];
+            if (spout) spout.Open = false;
+            if (!AimsInHand) return;
+            if (kind == GearKind.SnowPusher)
+            {
+                body.mass = 1.2f;
+                pusherBlade = transform.Find("Blad")?.GetComponent<BoxCollider>();
+                bladeHits = new Collider[24];
+                var grip = transform.Find("Greep");
+                if (grip) localGrip = grip.localPosition;
+                if (pusherBlade)
+                    toolFrame = Quaternion.LookRotation(pusherBlade.transform.localPosition - localGrip, Vector3.up);
+            }
+            else if (spout)
+            {
+                Vector3 outlet = transform.InverseTransformPoint(spout.OutletPosition);
+                if (outlet.sqrMagnitude > .001f) toolFrame = Quaternion.LookRotation(outlet, Vector3.up);
+            }
+            var gripCollider = gameObject.AddComponent<SphereCollider>();
+            gripCollider.center = localGrip;
+            gripCollider.radius = kind == GearKind.SnowPusher ? .16f : .13f;
         }
 
         public override void OnNetworkSpawn()
@@ -71,6 +94,7 @@ namespace ConductorChaos.Stations
 
         public override void OnNetworkDespawn()
         {
+            if (hand) Release(hand);
             if (pump) Destroy(pump);
         }
 
@@ -84,23 +108,57 @@ namespace ConductorChaos.Stations
             var box = pump.AddComponent<BoxCollider>();
             box.center = bounds.center;
             box.size = bounds.size;
-            Transform start = Find(pump.transform, "Point_ReelHose");
-            if (!start) start = Find(pump.transform, "Point_HoseOut");
-            if (!start) start = pump.transform;
-            pump.AddComponent<HoseLine>().Setup(start, hoseIn ? hoseIn : transform, body, HoseLength, hoseMaterial);
+            hoseStart = Find(pump.transform, "Point_ReelHose");
+            if (!hoseStart) hoseStart = Find(pump.transform, "Point_HoseOut");
+            if (!hoseStart) hoseStart = pump.transform;
+            pump.AddComponent<HoseLine>().Setup(hoseStart, hoseIn ? hoseIn : transform, body, HoseLength, hoseMaterial);
+        }
+
+        internal bool TryHold(PlaygroundPlayer player, Transform gripHand)
+        {
+            if (!AimsInHand || !IsServer || !IsSpawned || !player || hand) return false;
+            holder = player;
+            hand = gripHand;
+            // Held tools follow the hand. The blade overlap applies a capped push without a kinematic impact.
+            body.detectCollisions = false;
+            body.isKinematic = true;
+            return true;
+        }
+
+        internal void Release(Transform gripHand)
+        {
+            if (hand != gripHand) return;
+            hand = null;
+            holder = null;
+            body.isKinematic = false;
+            body.detectCollisions = true;
         }
 
         private void FixedUpdate()
         {
             if (!IsServer || !IsSpawned) return;
-            if (kind == GearKind.SnowPusher)
+            if (holder && holder.TryGetControlHand(body, out var gripHand, out var palm, out _) && gripHand == hand)
             {
-                var holder = FindHolder();
-                if (holder && pusherBlade) PushTrackObstacles(holder.transform.position);
-                return;
+                Quaternion aim = Quaternion.LookRotation(holder.CabAimForward, Vector3.up) * Quaternion.Inverse(toolFrame);
+                Quaternion rotation = Quaternion.RotateTowards(body.rotation, aim, 540f * Time.fixedDeltaTime);
+                Vector3 position = palm - rotation * Vector3.Scale(localGrip, transform.lossyScale);
+                if (hoseStart)
+                {
+                    Vector3 offset = hoseIn ? transform.InverseTransformPoint(hoseIn.position) : Vector3.zero;
+                    Vector3 anchor = rotation * Vector3.Scale(offset, transform.lossyScale);
+                    position = hoseStart.position + Vector3.ClampMagnitude(position + anchor - hoseStart.position, HoseLength) - anchor;
+                }
+                body.MovePosition(position);
+                body.MoveRotation(rotation);
+                if (pusherBlade) PushTrackObstacles(holder.transform.position, position, rotation);
             }
+            else if (hand) Release(hand);
+
+            if (kind == GearKind.SnowPusher)
+                return;
             if (!spout) return;
-            bool open = (kind != GearKind.Jerrycan || liters.Value > 0f) && FindHolder() && AboveFiller();
+            bool held = kind == GearKind.Jerrycan ? liters.Value > 0f && FindHolder() : holder;
+            bool open = held && NearbyDieselFiller() != null;
             if (pouring.Value != open) pouring.Value = open;
             if (open && kind == GearKind.Jerrycan)
                 liters.Value = Mathf.Max(0f, liters.Value - spout.LitersPerSecond * Time.fixedDeltaTime);
@@ -108,19 +166,22 @@ namespace ConductorChaos.Stations
 
         private void Update()
         {
-            if (spout) spout.Open = IsSpawned && pouring.Value;
+            if (!spout) return;
+            spout.Open = IsSpawned && pouring.Value;
+            spout.GuidedInlet = spout.Open ? NearbyDieselFiller() : null;
         }
 
-        private void PushTrackObstacles(Vector3 holderPosition)
+        private void PushTrackObstacles(Vector3 holderPosition, Vector3 position, Quaternion rotation)
         {
             var blade = pusherBlade.transform;
-            Vector3 center = blade.TransformPoint(pusherBlade.center);
+            Vector3 localCenter = transform.InverseTransformPoint(blade.TransformPoint(pusherBlade.center));
+            Vector3 center = position + rotation * Vector3.Scale(localCenter, transform.lossyScale);
             Vector3 away = Vector3.ProjectOnPlane(center - holderPosition, Vector3.up);
             if (away.sqrMagnitude < .01f) return;
             away.Normalize();
             // Low piles can sit just below or beside the thin solid blade even when it visibly meets the snow.
             Vector3 half = Vector3.Scale(pusherBlade.size * .5f, blade.lossyScale) + new Vector3(.10f, .13f, .18f);
-            int count = Physics.OverlapBoxNonAlloc(center, half, bladeHits, blade.rotation, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapBoxNonAlloc(center, half, bladeHits, rotation * blade.localRotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var obstacle = bladeHits[i].attachedRigidbody;
@@ -138,17 +199,20 @@ namespace ConductorChaos.Stations
             return null;
         }
 
-        /// <summary>De tuit hangt boven een open vulopening (vuldop van de diesel of de ketelwagon).</summary>
-        private bool AboveFiller()
+        private ILiquidInlet NearbyDieselFiller()
         {
             Vector3 outlet = spout.OutletPosition;
+            ILiquidInlet nearest = null;
+            float maxDistanceSquared = .65f * .65f;
             foreach (var inlet in LiquidInlets.All)
             {
-                if (inlet == null || !inlet.HatchOpen) continue;
+                if (inlet is not TrainDrive.DieselFiller filler || !filler || !filler.HatchOpen) continue;
                 Vector3 offset = outlet - inlet.Inlet;
-                if (offset.y > -.05f && offset.y < 1.3f && new Vector2(offset.x, offset.z).sqrMagnitude < .45f * .45f) return true;
+                if (offset.y < -.10f || offset.y > .9f || offset.sqrMagnitude > maxDistanceSquared) continue;
+                maxDistanceSquared = offset.sqrMagnitude;
+                nearest = inlet;
             }
-            return false;
+            return nearest;
         }
 
         // ------------------------------------------------------------------ neerzetten (server)
@@ -169,14 +233,18 @@ namespace ConductorChaos.Stations
 
             if (diesel)
             {
-                if (TryFloor(platform, edge + inward * 1.1f, out var pumpFloor))
-                    Spawn(NozzleResource, pumpFloor + along * .7f + Vector3.up * .25f, facingTrack, gear =>
+                Vector3 towardPlatform = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? along : -along;
+                if ((TryFloor(platform, edge + inward * 2.1f, out var pumpFloor, warn: false) ||
+                     TryFloor(platform, edge + inward * 1.45f, out pumpFloor)) &&
+                    (TryFloor(platform, edge + inward * .7f + towardPlatform * 1.15f, out var nozzleFloor, warn: false) ||
+                     TryFloor(platform, edge + inward * .7f + towardPlatform * 1.65f, out nozzleFloor)))
+                    Spawn(NozzleResource, nozzleFloor + Vector3.up * .25f, facingTrack, gear =>
                     {
                         gear.pumpPosition.Value = pumpFloor;
                         gear.pumpRotation.Value = facingTrack;
                     });
-                foreach (float d in new[] { -1.4f, -2f })
-                    if (TryFloor(platform, edge + inward * 1.4f + along * d, out var floor))
+                foreach (float d in new[] { 2.3f, 3.1f })
+                    if (TryFloor(platform, edge + inward * 1.4f + towardPlatform * d, out var floor))
                         Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
             }
             if (snow) SpawnPusher(platform, edge + inward * 1.6f, along);

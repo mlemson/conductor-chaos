@@ -40,7 +40,7 @@ namespace ConductorChaos.Nature
             emission.rateOverTime = flakesPerSecond;
             var shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = area;
+            shape.scale = new Vector3(area.x, area.z, area.y);
             shape.rotation = new Vector3(90f, 0f, 0f);       // de doos 'schiet' omlaag
             var noise = particles.noise;
             noise.enabled = true;
@@ -50,12 +50,7 @@ namespace ConductorChaos.Nature
             var spin = particles.rotationOverLifetime;
             spin.enabled = true;
             spin.z = new ParticleSystem.MinMaxCurve(-1f, 1f);
-            var collision = particles.collision;
-            collision.enabled = true;
-            collision.type = ParticleSystemCollisionType.World;
-            collision.quality = ParticleSystemCollisionQuality.Low;
-            collision.lifetimeLoss = 1f;                      // landt en is weg
-            collision.collidesWith = ~(1 << 2);
+            StopAtSurfaces(particles);
 
             var renderer = GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Mesh;
@@ -65,7 +60,19 @@ namespace ConductorChaos.Nature
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            LateUpdate();
             particles.Play();
+        }
+
+        internal static void StopAtSurfaces(ParticleSystem system)
+        {
+            var collision = system.collision;
+            collision.enabled = true;
+            collision.type = ParticleSystemCollisionType.World;
+            collision.quality = ParticleSystemCollisionQuality.High;
+            collision.lifetimeLoss = 1f;                      // landt en is weg
+            collision.enableDynamicColliders = true;
+            collision.collidesWith = ~(1 << 2);
         }
 
         void LateUpdate()

@@ -3,6 +3,7 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ConductorChaos.Stations;
 using ConductorChaos.Track;
 
 namespace ConductorChaos.Playground
@@ -1069,6 +1070,7 @@ namespace ConductorChaos.Playground
             private TrainDrive cabGripTrain;
             private TicketPunch heldPunch;
             private RepairWrench heldWrench;
+            private ServiceGear heldServiceGear;
             private readonly Collider[] leverOverlaps = new Collider[32];
             private float nextAttempt;
             private float poseHandFocus;
@@ -1085,11 +1087,12 @@ namespace ConductorChaos.Playground
             public Vector3 AimedHandPosition { get; private set; }
             public float Stretch { get; private set; } = 1f;
             public bool IsHoldingBody(Rigidbody candidate) => (grip && grip.connectedBody == candidate) ||
-                (heldWrench && heldWrench.IsSpawned && heldWrench.Body == candidate);
+                (heldWrench && heldWrench.IsSpawned && heldWrench.Body == candidate) ||
+                (heldServiceGear && heldServiceGear.IsSpawned && heldServiceGear.Body == candidate);
             public bool HoldingAimedTool => (cabGripTrain && cabGripTrain.IsShovelGrip(gripSurface)) ||
-                (heldWrench && heldWrench.IsSpawned);
+                (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public TicketPunch HeldPunch => heldPunch && heldPunch.IsSpawned ? heldPunch : null;
-            public bool HasGrip => grip || HeldPunch || (heldWrench && heldWrench.IsSpawned);
+            public bool HasGrip => grip || HeldPunch || (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public float PushUp(float press, float upSpeed) => cabGripTrain ? 0f
                 : PlaygroundControls.HandPushAcceleration(grip, gripSurface, press, upSpeed);
             public void SlideDown() => PlaygroundControls.SlideWallGrip(grip, gripSurface, ref gripNormal);
@@ -1155,6 +1158,7 @@ namespace ConductorChaos.Playground
                 if (!held) releasedAtCrest = false;
                 if (!held || (heldPunch && !heldPunch.IsSpawned) ||
                     (heldWrench && !heldWrench.IsSpawned) ||
+                    (heldServiceGear && !heldServiceGear.IsSpawned) ||
                     (grip && (!gripSurface || !gripSurface.enabled || !gripSurface.gameObject.activeInHierarchy)) ||
                     (!grip && gripSurface)) Release();
                 bool hasGrip = HasGrip;
@@ -1322,6 +1326,12 @@ namespace ConductorChaos.Playground
                 {
                     if (!wrench.TryHold(parent.GetComponent<PlaygroundPlayer>(), arm)) return false;
                     heldWrench = wrench;
+                    return true;
+                }
+                else if (target && target.TryGetComponent<ServiceGear>(out var gear) && gear.AimsInHand)
+                {
+                    if (!gear.TryHold(parent.GetComponent<PlaygroundPlayer>(), arm)) return false;
+                    heldServiceGear = gear;
                     return true;
                 }
                 TrainDrive.WakeGrippedCoal(target);
@@ -1494,6 +1504,11 @@ namespace ConductorChaos.Playground
 
             public void Release()
             {
+                if (heldServiceGear)
+                {
+                    heldServiceGear.Release(arm);
+                    heldServiceGear = null;
+                }
                 if (heldWrench)
                 {
                     heldWrench.Release(arm);

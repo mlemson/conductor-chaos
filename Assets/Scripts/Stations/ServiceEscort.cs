@@ -16,12 +16,18 @@ namespace ConductorChaos.Stations
         internal void SetTrain(TrainDrive value) => train = value;
 
         public override int Target => 2;
+        internal bool IsGrandpa => gameObject.scene.name == ServiceRun.FourthLevelScene;
+        public override string Title => IsGrandpa ? GameLanguage.Text("Help opa op reis") : base.Title;
+        public override string Instructions => IsGrandpa
+            ? GameLanguage.Text("Open de perrondeur en help opa met je handen de wagon in. Breng hem na aankomst naar het eindperron.")
+            : base.Instructions;
         public override bool IsConfigured => passenger && outside && doorway && seat && destination;
         public Transform Doorway => doorway;
 
         private void Start()
         {
             if (!passenger) return;
+            if (IsGrandpa) passenger.name = "Opa";
             if (passenger.TryGetComponent<PlaygroundPassenger>(out var npc)) npc.EnableEscortSupport();
             if (passenger.transform.childCount > 0)
                 CharacterFace.OnModel(passenger.transform.GetChild(0));

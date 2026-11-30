@@ -824,7 +824,7 @@ namespace ConductorChaos.Playground
             {
                 var filler = new GameObject(side < 0f ? "Vuldop links" : "Vuldop rechts");
                 filler.transform.SetParent(transform, false);
-                filler.transform.localPosition = new Vector3(bounds.center.x + side * (bounds.extents.x + .1f), bounds.min.y + 1.05f, bounds.center.z);
+                filler.transform.localPosition = new Vector3(bounds.center.x, bounds.min.y + 1.05f, bounds.center.z + side * (bounds.extents.z + .1f));
                 var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 cap.name = "Dop";
                 Destroy(cap.GetComponent<Collider>());
@@ -835,8 +835,8 @@ namespace ConductorChaos.Playground
                 arm.name = "Beugel";
                 Destroy(arm.GetComponent<Collider>());
                 arm.transform.SetParent(filler.transform, false);
-                arm.transform.localPosition = new Vector3(-side * .07f, -.1f, 0f);
-                arm.transform.localScale = new Vector3(.14f, .03f, .06f);
+                arm.transform.localPosition = new Vector3(0f, -.1f, -side * .07f);
+                arm.transform.localScale = new Vector3(.06f, .03f, .14f);
                 var paint = new MaterialPropertyBlock();
                 paint.SetColor("_BaseColor", new Color(.98f, .78f, .16f));
                 foreach (var part in new[] { cap, arm })
@@ -851,7 +851,7 @@ namespace ConductorChaos.Playground
         }
 
         /// <summary>Vulopening voor LiquidSource: alleen diesel telt, ander spul loopt over de rand.</summary>
-        private sealed class DieselFiller : MonoBehaviour, ConductorChaos.Yard.ILiquidInlet
+        internal sealed class DieselFiller : MonoBehaviour, ConductorChaos.Yard.ILiquidInlet
         {
             internal TrainDrive Train;
             public bool HatchOpen => Train && Train.dieselTank;
@@ -956,7 +956,8 @@ namespace ConductorChaos.Playground
                 float endDistance = distance;
                 if (towardTail && !wagonsFit)
                     AdvanceOnRail(ref endTrack, ref endDistance, ConsistRearExtent() * rearwardRailSign);
-                if (endTrack && !endTrack.name.Contains("BufferStop"))
+                if (endTrack && !endTrack.name.Contains("BufferStop") &&
+                    !(towardTail && IsEaglecrestDepartureEnd(service, endTrack, endDistance)))
                 {
                     SampleRail(oldTrack, oldDistance, out _, out var direction);
                     Derail(direction * (remaining / Time.fixedDeltaTime));
@@ -981,6 +982,16 @@ namespace ConductorChaos.Playground
             displayedSpeed.Value = Vector3.Distance(oldRailPosition, railPosition) / Time.fixedDeltaTime;
             MoveGuidedBody(body, target, rotation);
             PlaceWagons();
+        }
+
+        private bool IsEaglecrestDepartureEnd(ServiceRun service, TrackPiece piece, float along)
+        {
+            if (!service || service.gameObject.scene.name != ServiceRun.FourthLevelScene ||
+                !service.Departure || !service.Departure.TrainStop || along > .01f || previous.ContainsKey(piece))
+                return false;
+            // The station was authored as a terminus with no connected buffer-stop piece on its western end.
+            Vector3 end = piece.StartPosition;
+            return (service.Departure.TrainStop.ClosestPoint(end) - end).sqrMagnitude < 35f * 35f;
         }
 
         private bool DangerousSpeed(TrackPiece piece, float requestedSpeed)

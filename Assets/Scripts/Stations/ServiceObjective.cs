@@ -8,8 +8,8 @@ namespace ConductorChaos.Stations
         [SerializeField, TextArea] private string instructions;
         [SerializeField] private string icon = "route";
 
-        public string Title => GameLanguage.Text(title);
-        public string Instructions => GameLanguage.Text(instructions);
+        public virtual string Title => GameLanguage.Text(title);
+        public virtual string Instructions => GameLanguage.Text(instructions);
         public string Icon => icon;
         internal void SetBrief(string label, string hint, string iconKey)
         {

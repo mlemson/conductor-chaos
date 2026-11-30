@@ -322,6 +322,7 @@ namespace ConductorChaos.Nature
             renderer.cameraVelocityScale = 0f;
             var emission = system.emission;
             emission.rateOverTime = 0f;
+            Snowfall.StopAtSurfaces(system);
             system.Play();
             return system;
         }
@@ -374,8 +375,8 @@ namespace ConductorChaos.Nature
         private void EmitSplash(Vector3 eye, Vector3 forward)
         {
             Vector2 sample = Random.insideUnitCircle * 11f;
-            Vector3 above = eye + forward * 7f + new Vector3(sample.x, 4f, sample.y);
-            if (Physics.Raycast(above, Vector3.down, out var hit, 26f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y > .72f)
+            Vector3 above = eye + forward * 7f + new Vector3(sample.x, 12f, sample.y);
+            if (Physics.Raycast(above, Vector3.down, out var hit, 34f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y > .72f)
                 splashes.Emit(new ParticleSystem.EmitParams { position = hit.point + Vector3.up * .024f }, 1);
         }
 

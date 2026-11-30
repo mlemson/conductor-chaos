@@ -154,6 +154,10 @@ Help oma met je handen de trein in.	Grab Grandma and help her onto the train.
 Help oma met je handen de wagon in.	Grab Grandma and help her into the coach.
 Help oma naar het perron.	Help Grandma onto the platform.
 Help oma op reis	Help Grandma with her journey
+Help opa met je handen de trein in.	Grab Grandpa and help him onto the train.
+Help opa met je handen de wagon in.	Grab Grandpa and help him into the coach.
+Help opa naar het perron.	Help Grandpa onto the platform.
+Help opa op reis	Help Grandpa with his journey
 herhaling: de helft	repeat: half reward
 Herstel de brugrail	Repair the track by the bridge
 Herstel de rail bij de eerste schraagbrug	Repair the track by the first trestle bridge
@@ -294,6 +298,8 @@ Opdrachten gehaald: {0}	Objectives completed: {0}
 Opdrachten voor deze rit: 	Objectives for this run:\s
 Open de perrondeur en sleep oma met je handen de wagon in. Breng haar na aankomst naar het eindperron.	Open the platform-side door and help Grandma into the carriage with your hands. Bring her onto the destination platform when you arrive.
 Open de wagondeur voor oma.	Open the coach door for Grandma.
+Open de wagondeur voor opa.	Open the coach door for Grandpa.
+Open de perrondeur en help opa met je handen de wagon in. Breng hem na aankomst naar het eindperron.	Open the platform-side door and help Grandpa into the coach. Bring him onto the platform when you arrive.
 Open goederenwagon	Open freight wagon
 Ophalen	Pick up
 Ophalen · 	Pick up ·\s
@@ -474,3 +480,4 @@ Onweer · rem eerder op nat spoor	Thunderstorm · brake earlier on wet rails
 Natte rails · rem eerder	Wet rails · brake earlier
 \nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.	\nThe train accelerates more slowly on wet rails and takes longer to stop. Brake early, especially before bends and switches.
 \nJe mag vertrekken met openstaande opdrachten.	\nYou can depart with unfinished objectives.
+\nDiesel tanken? Houd de spuitmond of een jerrycan bij de gele vuldop. Laat los om te stoppen.	\nTo refuel the diesel, hold the nozzle or a fuel can near the yellow cap. Release it to stop.
