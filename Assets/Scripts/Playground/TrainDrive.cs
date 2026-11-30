@@ -248,6 +248,7 @@ namespace ConductorChaos.Playground
         internal IReadOnlyList<Rigidbody> CoupledWagons => coupledWagons;
         internal Rigidbody LocomotiveBody => body;
         internal bool ServiceCoachVisible => serviceCoach && serviceCoachVisible.Value;
+        internal Rigidbody ServiceCoachBody => ServiceCoachVisible ? serviceCoach : null;
         internal static bool IsCoalBody(Rigidbody target) => target && GrippableCoal.ContainsKey(target);
 
         // Locomotieven en wagons van alle treinen (issue #214: een wissel is bezet zolang er een op staat).

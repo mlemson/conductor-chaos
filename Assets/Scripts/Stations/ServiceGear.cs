@@ -1,4 +1,4 @@
-// Conductor Chaos — losse spullen op het vertrekperron, gedeeld over het netwerk (server-fysica, NetworkTransform,
+// Conductor Chaos — losse spullen aan boord en bij het station (server-fysica, NetworkTransform,
 // net als de moersleutel; je pakt ze met je handen). De prefabs bouwt Tools > Conductor Chaos > Service Gear (ServiceGearPrefabs).
 //   Jerrycan        20 liter diesel. Houd hem vast met de tuit boven de gele vuldop van de diesel: dan loopt hij leeg in de tank.
 //   Pompslang       spuitmond aan een dieselpomp op het perron. Vasthouden bij de vuldop = tanken.
@@ -70,6 +70,7 @@ namespace ConductorChaos.Stations
 
         private readonly NetworkVariable<float> liters = new(JerrycanLiters);
         private readonly NetworkVariable<bool> pouring = new();
+        private readonly NetworkVariable<NetworkObjectReference> coffeeTarget = new();
         private readonly NetworkVariable<Vector3> pumpPosition = new();
         private readonly NetworkVariable<Quaternion> pumpRotation = new(Quaternion.identity);
         private readonly NetworkVariable<bool> firing = new();
@@ -84,7 +85,7 @@ namespace ConductorChaos.Stations
         private Collider[] bladeHits;
         private Transform hoseStart, hand;
         private PlaygroundPlayer holder;
-        private Vector3 localGrip;
+        private Vector3 localGrip, localSpout;
         private Quaternion toolFrame = Quaternion.identity;
 
         internal GearKind Kind => kind;
@@ -130,7 +131,15 @@ namespace ConductorChaos.Stations
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
-            if (spout) spout.Open = false;
+            if (spout)
+            {
+                spout.Open = false;
+                if (kind == GearKind.CoffeePot)
+                {
+                    spout.VisualOnly = true;
+                    localSpout = transform.InverseTransformPoint(spout.OutletPosition);
+                }
+            }
             if (!AimsInHand) return;
             if (kind == GearKind.SnowPusher)
             {
@@ -212,14 +221,27 @@ namespace ConductorChaos.Stations
         private void FixedUpdate()
         {
             if (!IsServer || !IsSpawned) return;
+            ChaosCoffeeCup cup = null;
             if (holder && holder.TryGetControlHand(body, out var gripHand, out var palm, out _) && gripHand == hand)
             {
                 Vector3 aimForward = holder.CabAimForward;
                 if (IsSweeper)                                                  // dweilkop/hoepel schuin naar de vloer
                     aimForward = Quaternion.AngleAxis(kind == GearKind.Mop ? 38f : 22f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
-                else if (kind == GearKind.CoffeePot && pouring.Value)          // schenken: kan kantelt naar voren
-                    aimForward = Quaternion.AngleAxis(45f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
                 Quaternion aim = Quaternion.LookRotation(aimForward, Vector3.up) * Quaternion.Inverse(toolFrame);
+                if (kind == GearKind.CoffeePot && liters.Value > 0f)
+                {
+                    // Aim from the untilted spout: tilting the pot must not move it out of its own pour zone.
+                    Vector3 offset = Vector3.Scale(localSpout - localGrip, transform.lossyScale);
+                    Vector3 neutralTip = palm + aim * offset;
+                    cup = NearbyCup(neutralTip);
+                    if (cup && !cup.HatchOpen) cup = null;
+                    if (cup)
+                    {
+                        float clearance = neutralTip.y - cup.Inlet.y - .025f;
+                        Vector3 right = Vector3.Cross(Vector3.up, aimForward).normalized;
+                        aim = Quaternion.AngleAxis(35f * Mathf.Clamp01(clearance / .22f), right) * aim;
+                    }
+                }
                 Quaternion rotation = Quaternion.RotateTowards(body.rotation, aim, 540f * Time.fixedDeltaTime);
                 Vector3 position = palm - rotation * Vector3.Scale(localGrip, transform.lossyScale);
                 if (hoseStart)
@@ -257,9 +279,12 @@ namespace ConductorChaos.Stations
             if (!spout) return;
             if (kind == GearKind.CoffeePot)
             {
-                bool pour = holder && liters.Value > 0f && NearbyCup() != null;
-                if (pouring.Value != pour) pouring.Value = pour;
-                if (pour) liters.Value = Mathf.Max(0f, liters.Value - spout.LitersPerSecond * Time.fixedDeltaTime);
+                SetCoffeeTarget(cup);
+                if (cup)
+                {
+                    float offer = Mathf.Min(liters.Value, Mathf.Max(.18f, spout.LitersPerSecond) * Time.fixedDeltaTime);
+                    liters.Value = Mathf.Max(0f, liters.Value - cup.ServerReceive(offer));
+                }
                 else if (holder && liters.Value < PotLiters && NearCartTap())
                     liters.Value = Mathf.Min(PotLiters, liters.Value + PotLiters * .5f * Time.fixedDeltaTime);
                 return;
@@ -282,7 +307,7 @@ namespace ConductorChaos.Stations
             }
             if (!spout) return;
             spout.Open = IsSpawned && pouring.Value;
-            spout.GuidedInlet = !spout.Open ? null : kind == GearKind.CoffeePot ? NearbyCup() : NearbyDieselFiller();
+            spout.GuidedInlet = !spout.Open ? null : kind == GearKind.CoffeePot ? GetCoffeeTarget() : NearbyDieselFiller();
         }
 
         private void PushTrackObstacles(Vector3 holderPosition, Vector3 position, Quaternion rotation)
@@ -412,22 +437,40 @@ namespace ConductorChaos.Stations
             return null;
         }
 
-        /// <summary>Kopje recht onder de tuit (een paar cm tot 40 cm lager, hooguit 12 cm opzij).</summary>
-        private ILiquidInlet NearbyCup()
+        private ChaosCoffeeCup NearbyCup(Vector3 neutralTip)
         {
-            Vector3 outlet = spout.OutletPosition;
-            ILiquidInlet nearest = null;
-            float best = .12f * .12f;
+            var current = GetCoffeeTarget();
+            ChaosCoffeeCup nearest = current && CanReachCup(current, neutralTip, .29f) ? current : null;
+            float best = nearest ? Vector3.ProjectOnPlane(neutralTip - nearest.Inlet, Vector3.up).sqrMagnitude - .0015f :
+                .25f * .25f;
             foreach (var inlet in LiquidInlets.All)
             {
-                if (inlet is not ChaosCoffeeCup cup || !cup || !cup.HatchOpen) continue;
-                Vector3 offset = outlet - inlet.Inlet;
-                float flat = offset.x * offset.x + offset.z * offset.z;
-                if (offset.y < .02f || offset.y > .4f || flat > best) continue;
-                best = flat;
-                nearest = inlet;
+                if (inlet is not ChaosCoffeeCup cup || !cup || cup == nearest || !CanReachCup(cup, neutralTip, .25f)) continue;
+                float distance = Vector3.ProjectOnPlane(neutralTip - cup.Inlet, Vector3.up).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                nearest = cup;
             }
             return nearest;
+        }
+
+        private static bool CanReachCup(ChaosCoffeeCup cup, Vector3 tip, float reach)
+        {
+            Vector3 offset = tip - cup.Inlet;
+            // A full cup under the spout should still block automatic selection of a neighboring cup.
+            return cup.Upright && offset.y >= .045f && offset.y <= .65f &&
+                offset.x * offset.x + offset.z * offset.z <= reach * reach &&
+                !Physics.Linecast(tip, cup.Inlet + Vector3.up * .025f, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        private ChaosCoffeeCup GetCoffeeTarget() =>
+            coffeeTarget.Value.TryGet(out var target, NetworkManager) && target.TryGetComponent<ChaosCoffeeCup>(out var cup) ? cup : null;
+
+        private void SetCoffeeTarget(ChaosCoffeeCup cup)
+        {
+            NetworkObjectReference target = cup ? new NetworkObjectReference(cup.NetworkObject) : default;
+            if (!coffeeTarget.Value.Equals(target)) coffeeTarget.Value = target;
+            if (pouring.Value != (cup != null)) pouring.Value = cup;
         }
 
         private bool NearCartTap()
@@ -455,18 +498,13 @@ namespace ConductorChaos.Stations
 
         // ------------------------------------------------------------------ neerzetten (server)
 
-        /// <summary>Server, bij het klaarzetten van een dienst: spullen op het vertrekperron naast de loc.</summary>
-        internal static void SpawnAtDeparture(ServiceStation departure, Transform train, bool diesel, bool snow)
+        /// <summary>Server: tank- en sneeuwgereedschap langs het spoor. Rollend materieel en bagage krijgen eigen plekken.</summary>
+        internal static void SpawnAtDeparture(ServiceStation departure, TrainDrive train, bool diesel, bool snow)
         {
             var platform = departure ? departure.Platform : null;
             if (!platform || !train) return;
             Physics.SyncTransforms();
-            Vector3 along = platform.size.x >= platform.size.z ? platform.transform.right : platform.transform.forward;
-            along = Vector3.ProjectOnPlane(along, Vector3.up).normalized;
-            Vector3 edge = platform.ClosestPoint(train.position);
-            Vector3 inward = Vector3.ProjectOnPlane(platform.bounds.center - edge, Vector3.up);
-            inward = (inward - Vector3.Project(inward, along)).normalized;
-            if (inward.sqrMagnitude < .5f) inward = Vector3.Cross(Vector3.up, along);
+            StationAxes(platform, train.transform, out var along, out var edge, out var inward);
             var facingTrack = Quaternion.LookRotation(-inward, Vector3.up);
 
             if (diesel)
@@ -481,45 +519,168 @@ namespace ConductorChaos.Stations
                         gear.pumpPosition.Value = pumpFloor;
                         gear.pumpRotation.Value = facingTrack;
                     });
-                foreach (float d in new[] { 2.3f, 3.1f })
-                    if (TryFloor(platform, edge + inward * 1.4f + towardPlatform * d, out var floor))
-                        Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
+                if (TryFloor(platform, edge + inward * 1.5f + towardPlatform * 2.45f, out var floor))
+                    Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
             }
-            if (snow) SpawnPusher(platform, edge + inward * 1.6f, along);
-            // Onboard Chaos: gereedschap en koffiekar liggen bij elke dienst klaar, richting het midden van het perron
-            // (voorbij de dieselspullen), elk op de eerste vrije plek op de perronvloer.
-            Vector3 intoPlatform = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? along : -along;
+            if (snow && !SpawnPusher(platform, edge + inward * 1.6f, along) &&
+                TryStationStorage(platform, along, inward, 5.4f, new Vector3(.52f, .57f, .66f), out var snowFloor))
+                Spawn(PusherResource, snowFloor + Vector3.up * .08f, Quaternion.LookRotation(along), null);
             ChaosFire.EnsureOnServer();
             ChaosMess.EnsureOnServer();
             ChaosCoffee.EnsureOnServer();
-            var small = new Vector3(.35f, .3f, .35f);
-            foreach (var (resource, d) in new[] { (ExtinguisherResource, 4.2f), (WelderResource, 4.9f), (MopResource, 5.8f),
-                         (MopBucketResource, 6.6f), (CatchNetResource, 7.5f) })
-                if (TryPlatformSpot(platform, edge, inward, intoPlatform, d, 1.1f, small, out var toolFloor))
-                    Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
-            if (TryPlatformSpot(platform, edge, inward, intoPlatform, 9f, 1.4f, new Vector3(.62f, .5f, .4f), out var cartFloor))
-                SpawnCoffeeCart(cartFloor, Quaternion.LookRotation(along, Vector3.up));
+            var coach = train.ServiceCoachBody;
+            Rigidbody freight = null;
+            foreach (var wagon in train.CoupledWagons)
+                if (wagon && wagon.TryGetComponent<ServiceFreightWagon>(out var bay) &&
+                    bay.Kind is Depot.WagonKind.Cargo or Depot.WagonKind.Flatbed)
+                {
+                    freight = wagon;
+                    break;
+                }
+            if (coach)
+            {
+                var cartSize = new Vector3(.57f, .52f, .28f);
+                if (TryOnboardSpot(coach, cartSize, coach.rotation, out var cartFloor))
+                    SpawnCoffeeCart(cartFloor, coach.rotation, coach);
+                else if (freight && TryOnboardSpot(freight, cartSize, freight.rotation, out cartFloor))
+                    SpawnCoffeeCart(cartFloor, freight.rotation, freight);
+                else if (TryStationStorage(platform, along, inward, -2f, cartSize, out cartFloor))
+                    SpawnCoffeeCart(cartFloor, Quaternion.LookRotation(-inward), null);
+            }
+
+            StowTool(ExtinguisherResource, coach ? coach : freight, -1f, new Vector3(.17f, .3f, .19f));
+            StowTool(CatchNetResource, freight ? freight : coach, 1f, new Vector3(.23f, .22f, .64f), alongWagon: true);
+            StowTool(MopResource, freight, 2f, new Vector3(.21f, .39f, .45f), alongWagon: true);
+            StowTool(MopBucketResource, freight, 2.6f, new Vector3(.24f, .23f, .24f));
+            StowTool(WelderResource, null, 4f, new Vector3(.25f, .27f, .25f));
+
+            void StowTool(string resource, Rigidbody wagon, float alongStation, Vector3 half, bool alongWagon = false)
+            {
+                Quaternion rotation = wagon && alongWagon ? wagon.rotation * Quaternion.Euler(0f, 90f, 0f) :
+                    wagon ? wagon.rotation : facingTrack;
+                if (wagon && TryOnboardSpot(wagon, half, rotation, out var floor))
+                    Stow(Spawn(resource, floor + Vector3.up * .04f, rotation, null), wagon);
+                else if (TryStationStorage(platform, along, inward, alongStation, half, out floor))
+                    Spawn(resource, floor + Vector3.up * .04f, facingTrack, null);
+                else Debug.LogWarning($"ServiceGear: geen bereikbare plek voor {resource}.", platform);
+            }
         }
 
-        /// <summary>Eerste vrije plek op de perronvloer: begint `start` m langs het perron (in `into`-richting) en `depth` m
-        /// van de rand, schuift dan verder langs het perron en dieper het perron op. Vrij = er staat niets in een doos
-        /// met halve maten `half` (op de vloer).</summary>
-        private static bool TryPlatformSpot(BoxCollider platform, Vector3 edge, Vector3 inward, Vector3 into, float start,
-            float depth, Vector3 half, out Vector3 floor)
+        private static void StationAxes(BoxCollider platform, Transform train, out Vector3 along, out Vector3 edge, out Vector3 inward)
         {
-            Physics.SyncTransforms();                                           // net gespawnde spullen tellen mee
-            var rotation = Quaternion.LookRotation(-inward, Vector3.up);
-            foreach (float extraDepth in new[] { 0f, .7f, 1.4f, -.3f })
-                for (int k = 0; k < 24; k++)
+            along = platform.size.x >= platform.size.z ? platform.transform.right : platform.transform.forward;
+            along = Vector3.ProjectOnPlane(along, Vector3.up).normalized;
+            edge = platform.ClosestPoint(train.position);
+            inward = Vector3.ProjectOnPlane(platform.bounds.center - edge, Vector3.up);
+            inward = (inward - Vector3.Project(inward, along)).normalized;
+            if (inward.sqrMagnitude < .5f) inward = Vector3.Cross(Vector3.up, along);
+        }
+
+        private static bool TryOnboardSpot(Rigidbody wagon, Vector3 half, Quaternion rotation, out Vector3 floor)
+        {
+            Physics.SyncTransforms();
+            var frame = wagon.transform;
+            // End bays and the wall opposite a side door keep the aisle and vestibule clear.
+            foreach (float x in new[] { -.44f, -2.65f, 2.65f, .42f, -1.75f, 1.75f, 3f, -3f })
+                foreach (float z in new[] { -.54f, -2.08f, -.42f, -2.20f })
                 {
-                    float d = start + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * .9f;
-                    if (!TryFloor(platform, edge + inward * (depth + extraDepth) + into * d, out floor, warn: false)) continue;
-                    if (!Physics.CheckBox(floor + Vector3.up * (half.y + .06f), half, rotation, ~0, QueryTriggerInteraction.Ignore))
+                    Vector3 probe = frame.TransformPoint(x, .80f, z);
+                    if (!Physics.Raycast(probe, -frame.up, out var hit, .75f, ~0, QueryTriggerInteraction.Ignore) ||
+                        hit.rigidbody != wagon || Vector3.Dot(hit.normal, frame.up) < .85f ||
+                        frame.InverseTransformPoint(hit.point).y > .24f) continue;
+                    if (!Physics.CheckBox(hit.point + frame.up * (half.y + .055f), half, rotation, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        floor = hit.point;
                         return true;
+                    }
                 }
             floor = default;
-            Debug.LogWarning("ServiceGear: geen vrije perronplek gevonden; dit voorwerp blijft weg.", platform);
             return false;
+        }
+
+        private static bool TryStationStorage(BoxCollider platform, Vector3 along, Vector3 inward, float start,
+            Vector3 half, out Vector3 floor)
+        {
+            Physics.SyncTransforms();
+            var rotation = Quaternion.LookRotation(-inward);
+            Vector3 center = platform.bounds.center;
+            Vector3 extent = platform.bounds.extents;
+            float halfWidth = Mathf.Abs(inward.x) * extent.x + Mathf.Abs(inward.z) * extent.z;
+            Vector3 back = center + inward * halfWidth;
+            for (int pass = 0; pass < 2; pass++)
+                foreach (float depth in new[] { .2f, .8f, -.38f, -.85f, -1.25f })
+                    for (int i = 0; i < 19; i++)
+                    {
+                        float distance = start + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * 1.05f;
+                        Vector3 point = back + inward * depth + along * distance;
+                        if (!TryFloor(platform, point - inward * (depth + .75f), out var approach, warn: false) ||
+                            !Physics.Raycast(new Vector3(point.x, approach.y + .65f, point.z), Vector3.down, out var hit, 1.35f,
+                                ~0, QueryTriggerInteraction.Ignore) || hit.rigidbody || hit.normal.y < .85f ||
+                            Mathf.Abs(hit.point.y - approach.y) > .42f ||
+                            Physics.Linecast(approach + Vector3.up * .34f, hit.point + Vector3.up * .34f, ~0, QueryTriggerInteraction.Ignore) ||
+                            (pass == 0 && !Physics.Raycast(hit.point + Vector3.up * .2f, Vector3.up, 4f, ~0, QueryTriggerInteraction.Ignore)) ||
+                            Physics.CheckBox(hit.point + Vector3.up * (half.y + .05f), half, rotation, ~0, QueryTriggerInteraction.Ignore))
+                            continue;
+                        floor = hit.point;
+                        return true;
+                    }
+            floor = default;
+            return false;
+        }
+
+        private sealed class StowedProp : MonoBehaviour
+        {
+            private Rigidbody body;
+            private Rigidbody support;
+            private Vector3 localPosition;
+            private Quaternion localRotation;
+            private bool securedToTrain;
+
+            internal void Mount(Rigidbody vehicle)
+            {
+                body = GetComponent<Rigidbody>();
+                support = vehicle;
+                securedToTrain = TrainDrive.IsTrainBody(vehicle);
+                localPosition = vehicle.transform.InverseTransformPoint(body.position);
+                localRotation = Quaternion.Inverse(vehicle.rotation) * body.rotation;
+                body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                body.isKinematic = true;
+            }
+
+            private void FixedUpdate()
+            {
+                if (!support || securedToTrain && !support.isKinematic)
+                {
+                    Release();
+                    return;
+                }
+                Vector3 position = support.transform.TransformPoint(localPosition);
+                body.MovePosition(position + SupportVelocity(position) * Time.fixedDeltaTime);
+                body.MoveRotation(support.rotation * localRotation);
+            }
+
+            internal void Release()
+            {
+                enabled = false;
+                body.isKinematic = false;
+                body.linearVelocity = support ? SupportVelocity(body.position) : Vector3.zero;
+                Destroy(this);
+            }
+
+            private Vector3 SupportVelocity(Vector3 point) => securedToTrain
+                ? TrainDrive.GuidedBodyVelocity(support, point) : support.GetPointVelocity(point);
+        }
+
+        private static void Stow(GameObject prop, Rigidbody support)
+        {
+            if (prop && support) prop.AddComponent<StowedProp>().Mount(support);
+        }
+
+        internal static bool IsStowed(Rigidbody prop) => prop && prop.TryGetComponent<StowedProp>(out var stowed) && stowed.enabled;
+
+        internal static void Unstow(Rigidbody prop)
+        {
+            if (prop.TryGetComponent<StowedProp>(out var stowed) && stowed.enabled) stowed.Release();
         }
 
         /// <summary>Server: één willekeurig stuk grote bagage op een vrije plek op het vertrekperron (null = geen plek).</summary>
@@ -534,32 +695,30 @@ namespace ConductorChaos.Stations
                 Debug.LogWarning($"ServiceGear: Resources/{LuggagePrefix}{pick.Name} ontbreekt (Tools > Conductor Chaos > Service Gear).");
                 return null;
             }
-            Physics.SyncTransforms();
-            Vector3 along = platform.size.x >= platform.size.z ? platform.transform.right : platform.transform.forward;
-            along = Vector3.ProjectOnPlane(along, Vector3.up).normalized;
-            Vector3 edge = platform.ClosestPoint(train.position);
-            Vector3 inward = Vector3.ProjectOnPlane(platform.bounds.center - edge, Vector3.up);
-            inward = (inward - Vector3.Project(inward, along)).normalized;
-            if (inward.sqrMagnitude < .5f) inward = Vector3.Cross(Vector3.up, along);
+            StationAxes(platform, train, out var along, out _, out var inward);
             var rotation = Quaternion.LookRotation(-inward, Vector3.up);
-            Vector3 into = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? along : -along;
-            if (!TryPlatformSpot(platform, edge, inward, into, 11f, 2.4f, new Vector3(1.05f, .8f, 1.05f), out var floor)) return null;
+            Bounds bounds = Depot.DepotVehicles.LocalBounds(asset.transform);
+            Vector3 half = Vector3.Max(bounds.extents + Vector3.one * .08f, new Vector3(.27f, .25f, .27f));
+            if (!TryStationStorage(platform, along, inward, -4f, half, out var floor)) return null;
             var instance = Instantiate(asset, floor + Vector3.up * .03f, rotation);
             instance.GetComponent<NetworkObject>().Spawn(true);
             return instance.GetComponent<Rigidbody>();
         }
 
         /// <summary>Koffiekar met de kan en drie lege kopjes op het blad (plekken uit het model; FBX spiegelt X).</summary>
-        private static void SpawnCoffeeCart(Vector3 floor, Quaternion rotation)
+        private static void SpawnCoffeeCart(Vector3 floor, Quaternion rotation, Rigidbody support)
         {
-            const float top = .02f + .66f + .008f;                              // kar staat 2 cm hoog; blad op 0,66 m
-            Spawn(CoffeeCartResource, floor + Vector3.up * .02f, rotation, null);
-            Spawn(CoffeePotResource, floor + rotation * new Vector3(.25f, top, .12f), rotation, null);
+            const float top = .02f + .66f + .008f; // Wheel clearance and countertop height.
+            var cart = Spawn(CoffeeCartResource, floor + Vector3.up * .02f, rotation, null);
+            if (!cart) return;
+            Stow(cart, support);
+            var cartBody = cart.GetComponent<Rigidbody>();
+            Stow(Spawn(CoffeePotResource, floor + rotation * new Vector3(.25f, top, .12f), rotation, null), cartBody);
             foreach (var spot in new[] { new Vector3(.03f, top, -.12f), new Vector3(.03f, top, .11f), new Vector3(.26f, top, -.12f) })
-                Spawn(ChaosCoffeeCup.Resource, floor + rotation * spot, rotation, null);
+                Stow(Spawn(ChaosCoffeeCup.Resource, floor + rotation * spot, rotation, null), cartBody);
         }
 
-        private static void SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)
+        private static bool SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)
         {
             var rotation = Quaternion.LookRotation(along, Vector3.up);
             foreach (float offset in PusherPlatformOffsets)
@@ -569,9 +728,9 @@ namespace ConductorChaos.Stations
                 if (Physics.CheckBox(floor + Vector3.up * .68f - along * .15f, new Vector3(.55f, .57f, .65f),
                     rotation, ~0, QueryTriggerInteraction.Ignore)) continue;
                 Spawn(PusherResource, floor + Vector3.up * .08f, rotation, null);
-                return;
+                return true;
             }
-            Debug.LogWarning("ServiceGear: geen vrije plek voor de sneeuwschuiver op het vertrekperron.", platform);
+            return false;
         }
 
         private static bool TryFloor(BoxCollider platform, Vector3 point, out Vector3 floor, bool warn = true)
@@ -587,17 +746,18 @@ namespace ConductorChaos.Stations
             return true;
         }
 
-        private static void Spawn(string resource, Vector3 position, Quaternion rotation, System.Action<ServiceGear> before)
+        private static GameObject Spawn(string resource, Vector3 position, Quaternion rotation, System.Action<ServiceGear> before)
         {
             var asset = Resources.Load<GameObject>(resource);
             if (!asset || !asset.GetComponent<NetworkObject>())
             {
                 Debug.LogWarning($"ServiceGear: Resources/{resource} ontbreekt. Bouw hem met Tools > Conductor Chaos > Service Gear.");
-                return;
+                return null;
             }
             var instance = Instantiate(asset, position, rotation);
             if (instance.TryGetComponent<ServiceGear>(out var gear)) before?.Invoke(gear);
             instance.GetComponent<NetworkObject>().Spawn(true);
+            return instance;
         }
 
         private static Transform Find(Transform root, string name)

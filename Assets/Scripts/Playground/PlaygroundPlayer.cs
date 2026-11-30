@@ -1348,6 +1348,9 @@ namespace ConductorChaos.Playground
             private bool AttachGrip(Collider surface, Rigidbody target, Vector3 point, bool climbingGrip, bool cabGrip,
                 Vector3 normal = default, float plantMargin = 0f)
             {
+                if (target && target.TryGetComponent<PlaygroundPassenger>(out var passenger))
+                    passenger.ReleaseFromSeat();
+                if (target) ServiceGear.Unstow(target);
                 if (!cabGrip && (!target || target.isKinematic && !TrainDrive.IsCoalBody(target) && !TrainVehicleDoors.IsDoor(target)) && normal.sqrMagnitude > 0.5f)
                 {
                     if (!PlaygroundControls.CanPlantHand(HandPosition, point, normal, plantMargin)) return false;
@@ -1471,7 +1474,7 @@ namespace ConductorChaos.Playground
                     if (!hit.rigidbody || hit.rigidbody.isKinematic && !TrainDrive.IsCoalBody(hit.rigidbody))
                     {
                         var train = TrainDrive.FindControlOwner(hit.rigidbody);
-                        bool control = TrainVehicleDoors.IsDoor(hit.rigidbody) ||
+                        bool control = TrainVehicleDoors.IsDoor(hit.rigidbody) || CanGripPassenger(hit.rigidbody) || ServiceGear.IsStowed(hit.rigidbody) ||
                             train && train.IsCabControlCollider(hit.collider) && !train.IsWagonDoorPanel(hit.collider);
                         if (!control && !PlaygroundControls.CanPlantHand(hand, hit.point, hit.normal)) continue;
                     }
@@ -1511,8 +1514,9 @@ namespace ConductorChaos.Playground
                     bool doorControl = TrainVehicleDoors.IsDoor(surface.rigidbody);
                     bool paired = MatchesGripSurface(surface.collider, pairedSurface);
                     bool pairedProp = paired && surface.rigidbody && !surface.rigidbody.isKinematic;
-                    if (!IsClimbSurface(surface) && !cabControl && !doorControl && !paired) continue;
-                    if (!pairedProp && !doorControl && (!cabControl || train.IsWagonDoorPanel(surface.collider)) &&
+                    bool canRelease = CanGripPassenger(surface.rigidbody) || ServiceGear.IsStowed(surface.rigidbody);
+                    if (!IsClimbSurface(surface) && !cabControl && !doorControl && !paired && !canRelease) continue;
+                    if (!pairedProp && !doorControl && !canRelease && (!cabControl || train.IsWagonDoorPanel(surface.collider)) &&
                         !PlaygroundControls.CanPlantHand(hand, surface.point, surface.normal, paired ? SecondHandPlantMargin : 0f)) continue;
                     Vector3 offset = surface.point - hand;
                     float distance = offset.sqrMagnitude;
@@ -1524,6 +1528,9 @@ namespace ConductorChaos.Playground
                 }
                 return chosen.collider != null;
             }
+
+            private static bool CanGripPassenger(Rigidbody body) =>
+                body && body.TryGetComponent<PlaygroundPassenger>(out var passenger) && passenger.CanGripFromSeat;
 
             private static bool MatchesGripSurface(Collider surface, Collider other) =>
                 other && (surface == other || (other.attachedRigidbody && surface.attachedRigidbody == other.attachedRigidbody));

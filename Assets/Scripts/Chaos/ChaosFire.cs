@@ -244,8 +244,12 @@ namespace ConductorChaos.Chaos
                 player.ServerPanic(1.2f);
                 return;
             }
-            // Reizigers en dieren die los staan springen alle kanten op; wie zit (kinematisch) blijft zitten.
-            var body = state.Body ? state.Body : target.GetComponent<Rigidbody>();
+            if (kind == Kind.Passenger && target.TryGetComponent<PlaygroundPassenger>(out var passenger) &&
+                (passenger.IsWalkingInCoach || passenger.IsHeld())) return;
+
+            // Outside the coach, a loose traveller or animal can still startle physically.
+            var body = kind == Kind.Passenger ? target.GetComponent<Rigidbody>() :
+                state.Body ? state.Body : target.GetComponent<Rigidbody>();
             if (!body || body.isKinematic) return;
             Vector2 run = UnityEngine.Random.insideUnitCircle.normalized * 2.4f;
             body.AddForce(new Vector3(run.x, 1.4f, run.y), ForceMode.VelocityChange);

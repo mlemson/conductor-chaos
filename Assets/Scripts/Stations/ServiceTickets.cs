@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ConductorChaos.Chaos;
 using ConductorChaos.Playground;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,7 +9,8 @@ namespace ConductorChaos.Stations
 {
     public sealed class ServiceTickets : ServiceObjective
     {
-        private enum Boarding { Waiting, ToDoor, ThroughDoor, ToAisle, ToRow, Riding, Returning }
+        private enum Boarding { Waiting, ToDoor, ThroughDoor, ToAisle, ToRow, Riding, Returning, Fleeing, Reseating, Loose }
+        private const float Aisle = -1.30f, CoachFloor = .13f;
         private sealed class Boarder
         {
             internal readonly PassengerTicket Ticket;
@@ -16,7 +18,8 @@ namespace ConductorChaos.Stations
             internal readonly Vector3 Home;
             internal Boarding Stage;
             internal int Seat = -1;
-            internal bool Started;
+            internal bool Started, Aboard, ReachedAisle;
+            internal float RecoverAt, RunTo;
 
             internal Boarder(PassengerTicket ticket, ServiceStop stop = null)
             {
@@ -169,6 +172,8 @@ namespace ConductorChaos.Stations
             var run = ServiceRun.Active;
             if (!run || run.gameObject.scene != gameObject.scene || run.Phase is ServiceRun.RunPhase.Won or ServiceRun.RunPhase.Failed) return;
             Transform wagon = seat.parent;
+            var coach = wagon.GetComponentInParent<Rigidbody>();
+            if (!coach) return;
             bool busy = roster.Exists(entry => entry.Stage is Boarding.ToDoor or Boarding.ThroughDoor or Boarding.ToAisle or Boarding.ToRow);
             for (int i = 0; i < roster.Count; i++)
             {
@@ -183,7 +188,13 @@ namespace ConductorChaos.Stations
                     : run.Phase == ServiceRun.RunPhase.Departure;
                 bool canBoard = atPlatform && run.CanBoardAt(entrance);
                 var passenger = ticket.GetComponent<PlaygroundPassenger>();
+                var body = ticket.GetComponent<Rigidbody>();
                 Vector2 sitting = entry.Seat < 0 ? new Vector2(i == 0 ? -1.70f : 1.45f, -2.04f) : BonusSeats[entry.Seat];
+                if (entry.Stage is Boarding.Riding or Boarding.Fleeing or Boarding.Reseating or Boarding.Loose)
+                {
+                    TickRider(entry, passenger, body, wagon, coach, sitting, required);
+                    continue;
+                }
                 switch (entry.Stage)
                 {
                     case Boarding.Waiting when !busy && canBoard && !passenger.IsFrozen:
@@ -211,18 +222,101 @@ namespace ConductorChaos.Stations
                         entry.Stage = Boarding.ToRow;
                         break;
                     case Boarding.ToRow when passenger.WalkToward(wagon.TransformPoint(sitting.x, .13f, -1.30f)):
-                        passenger.PoseSeated();
+                        passenger.PoseSeated(coach);
                         entry.Stage = Boarding.Riding;
-                        goto case Boarding.Riding;
-                    case Boarding.Riding:
-                        var body = ticket.GetComponent<Rigidbody>();
-                        body.MovePosition(wagon.TransformPoint(sitting.x, .26f, sitting.y));
-                        body.MoveRotation(Quaternion.LookRotation(wagon.right * (sitting.x < 0f ? -1f : 1f), wagon.up));
+                        entry.Aboard = true;
+                        KeepSeat(body, wagon, coach, sitting);
                         break;
                     case Boarding.Returning when passenger.WalkToward(entry.Home):
                         entry.Stage = Boarding.Waiting;
                         break;
                 }
+            }
+        }
+
+        private static void KeepSeat(Rigidbody body, Transform wagon, Rigidbody coach, Vector2 seat)
+        {
+            Vector3 position = wagon.TransformPoint(seat.x, .26f, seat.y);
+            body.MovePosition(position + TrainDrive.GuidedBodyVelocity(coach, position) * Time.fixedDeltaTime);
+            body.MoveRotation(Quaternion.LookRotation(wagon.right * (seat.x < 0f ? -1f : 1f), wagon.up));
+        }
+
+        private void TickRider(Boarder entry, PlaygroundPassenger passenger, Rigidbody body, Transform wagon,
+            Rigidbody coach, Vector2 seat, bool required)
+        {
+            bool burning = ChaosFire.Current && ChaosFire.Current.IsBurning(passenger.NetworkObject);
+            Vector3 local = wagon.InverseTransformPoint(body.position);
+            bool inside = Mathf.Abs(local.x) < 3.35f && local.z > -2.52f && local.z < -.08f && local.y is > -.1f and < 1.6f;
+            if (!body.isKinematic || entry.Stage == Boarding.Loose)
+            {
+                if (entry.Stage != Boarding.Loose)
+                {
+                    entry.Stage = Boarding.Loose;
+                    entry.RecoverAt = Time.time + .7f;
+                }
+                entry.Aboard = inside;
+                if (passenger.IsHeld())
+                {
+                    entry.RecoverAt = Time.time + .7f;
+                    return;
+                }
+                if (Time.time < entry.RecoverAt || passenger.IsFrozen) return;
+                if (!inside)
+                {
+                    entry.Seat = -1;
+                    return;
+                }
+                Vector3 slip = body.linearVelocity - TrainDrive.GuidedBodyVelocity(coach, body.position);
+                if (slip.sqrMagnitude > 1f || Vector3.Dot(body.rotation * Vector3.up, wagon.up) < .65f) return;
+                if (!required && entry.Seat < 0)
+                {
+                    entry.Seat = FreeSeat();
+                    if (entry.Seat < 0) return;
+                    seat = BonusSeats[entry.Seat];
+                }
+                passenger.StandInCoach();
+                entry.Stage = Boarding.Reseating;
+                entry.ReachedAisle = false;
+            }
+
+            if (passenger.IsFrozen) return;
+            if (burning && entry.Stage != Boarding.Fleeing)
+            {
+                passenger.StandInCoach();
+                entry.Stage = Boarding.Fleeing;
+                entry.RunTo = local.x > 0f ? -2.65f : 2.65f;
+                entry.ReachedAisle = false;
+            }
+
+            Vector3 aisleAtRow = new Vector3(Mathf.Clamp(local.x, -2.75f, 2.75f), CoachFloor, Aisle);
+            switch (entry.Stage)
+            {
+                case Boarding.Riding:
+                    KeepSeat(body, wagon, coach, seat);
+                    break;
+                case Boarding.Fleeing:
+                    if (burning) entry.RecoverAt = Time.time + 1.25f;
+                    if (!entry.ReachedAisle)
+                        entry.ReachedAisle = passenger.WalkInCoach(wagon, aisleAtRow, 1.9f);
+                    else if (passenger.WalkInCoach(wagon, new Vector3(entry.RunTo, CoachFloor, Aisle), 2.7f))
+                        entry.RunTo = -entry.RunTo;
+                    if (!burning && Time.time >= entry.RecoverAt)
+                    {
+                        entry.Stage = Boarding.Reseating;
+                        entry.ReachedAisle = false;
+                    }
+                    break;
+                case Boarding.Reseating:
+                    if (!entry.ReachedAisle)
+                    {
+                        entry.ReachedAisle = passenger.WalkInCoach(wagon, aisleAtRow, 1.1f);
+                        break;
+                    }
+                    if (!passenger.WalkInCoach(wagon, new Vector3(seat.x, CoachFloor, Aisle), 1.1f)) break;
+                    passenger.PoseSeated(coach);
+                    entry.Stage = Boarding.Riding;
+                    KeepSeat(body, wagon, coach, seat);
+                    break;
             }
         }
 
@@ -254,7 +348,7 @@ namespace ConductorChaos.Stations
         {
             int count = 0;
             foreach (var entry in roster)
-                if ((entry.Stop != null) == atStop && entry.Stage == Boarding.Riding) count++;
+                if ((entry.Stop != null) == atStop && entry.Aboard && entry.Ticket && entry.Ticket.IsSpawned) count++;
             return count;
         }
 

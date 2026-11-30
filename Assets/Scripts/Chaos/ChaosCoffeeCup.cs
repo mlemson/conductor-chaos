@@ -18,17 +18,16 @@ namespace ConductorChaos.Chaos
         private readonly NetworkVariable<byte> fill = new();
         private Transform coffee;
         private Vector3 coffeeFull;
-        private Rigidbody body;
-        private float nextServeCheck;
+        private float coffeeLiters, nextServeCheck;
 
         internal float Fill => fill.Value / 100f;
-        public bool HatchOpen => IsSpawned && Vector3.Dot(transform.up, Vector3.up) > .8f && fill.Value < 100;
+        internal bool Upright => IsSpawned && Vector3.Dot(transform.up, Vector3.up) > .8f;
+        public bool HatchOpen => Upright && fill.Value < 100;
         public Vector3 Inlet => transform.TransformPoint(coffeeFull + Vector3.up * .012f);
         public float InletRadius => .05f;
 
         private void Awake()
         {
-            body = GetComponent<Rigidbody>();
             foreach (var t in GetComponentsInChildren<Transform>(true))
                 if (t.name == "Coffee") coffee = t;
             if (coffee) coffeeFull = transform.InverseTransformPoint(coffee.position);
@@ -39,13 +38,21 @@ namespace ConductorChaos.Chaos
 
         public void Pour(float liters, LiquidKind what)
         {
-            if (!IsServer || what != LiquidKind.Coffee) return;
-            fill.Value = (byte)Mathf.Min(100, fill.Value + Mathf.CeilToInt(liters / CupLiters * 100f));
+            if (what == LiquidKind.Coffee) ServerReceive(liters);
+        }
+
+        internal float ServerReceive(float liters)
+        {
+            if (!IsServer || !HatchOpen || liters <= 0f) return 0f;
+            float accepted = Mathf.Min(liters, CupLiters - coffeeLiters);
+            coffeeLiters += accepted;
+            fill.Value = (byte)(coffeeLiters >= CupLiters ? 100 : Mathf.FloorToInt(coffeeLiters / CupLiters * 100f));
+            return accepted;
         }
 
         private void FixedUpdate()
         {
-            if (!IsServer || !IsSpawned || fill.Value == 0) return;
+            if (!IsServer || !IsSpawned || coffeeLiters <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) < SpillTilt) Spill();
             else if (fill.Value >= 60 && Time.time >= nextServeCheck)
             {
@@ -57,12 +64,13 @@ namespace ConductorChaos.Chaos
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (IsServer && fill.Value > 0 && collision.relativeVelocity.magnitude > SpillImpact) Spill();
+            if (IsServer && IsSpawned && coffeeLiters > 0f && collision.relativeVelocity.magnitude > SpillImpact) Spill();
         }
 
         private void Spill()
         {
             ChaosMess.EnsureOnServer()?.ServerSpill(ChaosMess.Kind.Coffee, transform.position, .25f + .45f * Fill);
+            coffeeLiters = 0f;
             fill.Value = 0;
         }
 

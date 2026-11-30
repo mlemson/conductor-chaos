@@ -468,7 +468,7 @@ namespace ConductorChaos.Stations
                 {
                     gearSpawned = true;
                     train.InstallSnowPlow(gameObject.scene.name == FourthLevelScene && Depot.DepotProgress.OwnsSnowPlow);
-                    ServiceGear.SpawnAtDeparture(departure, train.transform, loadout.Train == Depot.TrainKind.Diesel,
+                    ServiceGear.SpawnAtDeparture(departure, train, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
                     var luggage = ServiceGear.SpawnBigLuggage(departure, train.transform);
                     // Niet elk eindstation heeft een perronzone ingesteld (level 1): dan de stopzone van de trein.

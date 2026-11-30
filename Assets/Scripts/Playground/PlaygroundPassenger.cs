@@ -29,6 +29,7 @@ namespace ConductorChaos.Playground
         private Transform leftArmVisual, rightArmVisual;
         private Pose leftArmRest, rightArmRest;
         private bool boarding, seated;
+        private Rigidbody assignedCoach;
         private bool escortSupport;
         private Rigidbody ridingFloor;
         private Vector3 ridingVelocity;
@@ -52,6 +53,8 @@ namespace ConductorChaos.Playground
         internal void EnableEscortSupport() => escortSupport = true;
         /// <summary>Zit op zijn plek in de wagon (Onboard Chaos: alleen zittende reizigers bestellen koffie).</summary>
         internal bool IsSeated => seated;
+        internal bool CanGripFromSeat => assignedCoach && (seated || boarding) && !IsFrozen;
+        internal bool IsWalkingInCoach => assignedCoach && boarding;
 
         private void Awake()
         {
@@ -122,6 +125,7 @@ namespace ConductorChaos.Playground
             rightArmRest = new Pose(right.localPosition, right.localRotation);
             boarding = false;
             seated = false;
+            assignedCoach = null;
             boardingStride = 0f;
             leftArm = MakeArm(left, out leftShoulder, out leftCollider);
             rightArm = MakeArm(right, out rightShoulder, out rightCollider);
@@ -189,10 +193,48 @@ namespace ConductorChaos.Playground
             Destroy(arm);
         }
 
-        internal void PoseSeated()
+        internal void PoseSeated(Rigidbody coach)
         {
+            assignedCoach = coach;
+            body.isKinematic = true;
+            boarding = true;
             seated = true;
             PoseLegs(-72f, -72f);
+        }
+
+        internal void StandInCoach()
+        {
+            seated = false;
+            boarding = true;
+            body.isKinematic = true;
+            PoseLegs(0f, 0f);
+        }
+
+        internal void ReleaseFromSeat()
+        {
+            if (!IsServer || !CanGripFromSeat) return;
+            seated = false;
+            boarding = false;
+            body.isKinematic = false;
+            body.linearVelocity = TrainDrive.GuidedBodyVelocity(assignedCoach, body.position);
+            PoseLegs(0f, 0f);
+        }
+
+        internal bool WalkInCoach(Transform coach, Vector3 target, float speed)
+        {
+            Vector3 from = coach.InverseTransformPoint(body.position);
+            Vector3 delta = target - from;
+            Vector3 forward = coach.TransformDirection(new Vector3(delta.x, 0f, delta.z));
+            if (forward.sqrMagnitude > .008f)
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(forward, coach.up), 540f * Time.fixedDeltaTime));
+
+            Vector3 next = Vector3.MoveTowards(from, target, speed * Time.fixedDeltaTime);
+            Vector3 floorMotion = TrainDrive.GuidedBodyVelocity(assignedCoach, body.position) * Time.fixedDeltaTime;
+            body.MovePosition(coach.TransformPoint(next) + floorMotion);
+            boardingStride += (next - from).magnitude * 12f;
+            float swing = Mathf.Sin(boardingStride) * (speed > 1f ? 28f : 18f);
+            PoseLegs(swing, -swing);
+            return delta.sqrMagnitude < .035f * .035f;
         }
 
         private void PoseLegs(float left, float right)
@@ -277,7 +319,7 @@ namespace ConductorChaos.Playground
         {
             if (!IsSpawned || !IsServer) return;
             UpdateCold();
-            if (boarding || !body || !leftArm || !rightArm) return;
+            if (boarding || !body) return;
             RaycastHit floor = default;
             int count = Physics.SphereCastNonAlloc(body.position + Vector3.up * 0.3f, 0.16f, Vector3.down,
                 groundHits, 0.34f, ~0, QueryTriggerInteraction.Ignore);
@@ -288,7 +330,7 @@ namespace ConductorChaos.Playground
                     (!floor.collider || hit.distance < floor.distance)) floor = hit;
             }
             bool grounded = floor.collider;
-            if (escortSupport) FollowWagonFloor(floor.rigidbody);
+            if (escortSupport || assignedCoach) FollowWagonFloor(floor.rigidbody);
             bool upright = Vector3.Dot(body.rotation * Vector3.up, Vector3.up) > 0.55f;
             bool standing = grounded && upright && !frozen.Value;          // bevroren: stijf, geen evenwicht meer
             if (!body.isKinematic)
@@ -317,8 +359,8 @@ namespace ConductorChaos.Playground
             }
             if (Time.time < nextPose) return;
             nextPose = Time.time + 0.05f;
-            leftArmPose.Value = leftArm.transform.localRotation;
-            rightArmPose.Value = rightArm.transform.localRotation;
+            if (leftArm) leftArmPose.Value = leftArm.transform.localRotation;
+            if (rightArm) rightArmPose.Value = rightArm.transform.localRotation;
             if (legs != null) { leftLegPose.Value = legs.LeftRotation; rightLegPose.Value = legs.RightRotation; }
         }
 
@@ -345,7 +387,7 @@ namespace ConductorChaos.Playground
             ridingVelocity = velocity;
         }
 
-        private bool IsHeld()
+        internal bool IsHeld()
         {
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
                 if (player && (player.TryGetControlHand(body, out _, out _, out _) ||
