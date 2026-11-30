@@ -23,6 +23,9 @@ namespace ConductorChaos.Playground
 
         public Quaternion LeftRotation => left.Rotation;
         public Quaternion RightRotation => right.Rotation;
+        /// <summary>Forward/back swing (degrees, negative = forward) relative to the rest pose; also on clients.</summary>
+        public float LeftSwing => left.Swing;
+        public float RightSwing => right.Swing;
         public Vector3 SupportVelocity => left.HasSupport ? left.SupportVelocity : right.SupportVelocity;
         public Rigidbody SupportBody => left.HasSupport ? left.SupportBody : right.SupportBody;
 
@@ -237,6 +240,7 @@ namespace ConductorChaos.Playground
             private Vector3 supportAnchor;
             private Vector3 footAnchor;
             public Quaternion Rotation => bone ? bone.localRotation : Quaternion.identity;
+            public float Swing => bone ? Mathf.DeltaAngle(0f, (Quaternion.Inverse(rest) * bone.localRotation).eulerAngles.x) : 0f;
             public Collider Collider => collider;
             public bool HasSupport => supportSurface;
             public Rigidbody SupportBody => supportSurface ? supportBody : null;

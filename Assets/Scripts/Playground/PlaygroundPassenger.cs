@@ -29,6 +29,8 @@ namespace ConductorChaos.Playground
         private byte initialDisguise;
         private int costumeLook = -1;
         private GameObject raincoat;
+        private Transform raincoatFootLeft, raincoatFootRight;
+        private Vector3 raincoatFootLeftRest, raincoatFootRightRest;
         private CapsuleCollider torso;
         private Vector3 normalCapsuleCenter;
         private float normalCapsuleHeight;
@@ -353,6 +355,7 @@ namespace ConductorChaos.Playground
                 if (raincoat)
                 {
                     Destroy(raincoat);
+                    raincoatFootLeft = raincoatFootRight = null;
                     foreach (var renderer in hiddenInCoat)
                         if (renderer) renderer.enabled = true;
                     hiddenInCoat.Clear();
@@ -366,6 +369,10 @@ namespace ConductorChaos.Playground
                 TravellerType = adult - 1;
                 raincoat = RaincoatLook.Create(transform, true, TravellerType);
                 if (!raincoat) return;
+                raincoatFootLeft = raincoat.transform.Find("Foot_L");
+                raincoatFootRight = raincoat.transform.Find("Foot_R");
+                if (raincoatFootLeft) raincoatFootLeftRest = raincoatFootLeft.localPosition;
+                if (raincoatFootRight) raincoatFootRightRest = raincoatFootRight.localPosition;
                 foreach (var renderer in transform.GetChild(0).GetComponentsInChildren<Renderer>(true))
                     if (renderer.enabled)
                     {
@@ -376,6 +383,15 @@ namespace ConductorChaos.Playground
                 torso.height = 1.47f;
             }
             if (TryGetComponent<PassengerTicket>(out var ticket)) ticket.PresentDisguise(adult != 0);
+        }
+
+        // The hidden legs keep walking under the coat; the coat's feet follow them on an arc around the hip.
+        private static void StepCoatFoot(Transform foot, Vector3 rest, float swing)
+        {
+            const float Hip = .26f;
+            var pivot = Quaternion.Euler(Mathf.Clamp(swing, -40f, 40f), 0f, 0f);
+            foot.SetLocalPositionAndRotation(rest + pivot * Vector3.down * Hip - Vector3.down * Hip,
+                Quaternion.Slerp(Quaternion.identity, pivot, .45f));
         }
 
         private void OnFrozenChanged(bool before, bool now) => ShowFrozen(now);
@@ -532,6 +548,11 @@ namespace ConductorChaos.Playground
                 leftArmVisual.localRotation = leftArmPose.Value;
                 rightArmVisual.localRotation = rightArmPose.Value;
                 legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
+            }
+            if (raincoatFootLeft && raincoatFootRight && legs != null)
+            {
+                StepCoatFoot(raincoatFootLeft, raincoatFootLeftRest, legs.LeftSwing);
+                StepCoatFoot(raincoatFootRight, raincoatFootRightRest, legs.RightSwing);
             }
             float elapsed = Time.time - planeThrownAt;
             if (elapsed < .48f && !leftArm)

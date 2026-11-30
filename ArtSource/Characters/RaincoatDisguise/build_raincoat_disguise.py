@@ -138,10 +138,22 @@ def stretch(points):
     return result
 
 
+def mesh_faces(mesh, selected):
+    indices = sorted({index for face_index in selected for index in mesh.F[face_index]})
+    index_map = {index: i for i, index in enumerate(indices)}
+    return mk.Mesh(
+        mesh.V[indices],
+        [tuple(index_map[index] for index in mesh.F[i]) for i in selected],
+        [mesh.M[i] for i in selected],
+        C=mesh.C[indices],
+    )
+
+
 def asset():
     worn = mk.Scene("Worn")
     materials(worn)
-    ck.add_body(worn, [(None, .09, P + "Leather"), (.09, .26, P + "Lining"),
+    cuff = .235
+    ck.add_body(worn, [(None, .09, P + "Leather"), (.09, cuff, P + "Lining"), (cuff, .26, P + "Lining"),
                        (.26, bc.Y_COLLAR, P + "Canvas"), (bc.Y_COLLAR, None, P + "Skin")])
     ck.add_face(worn, P, extra_mouths=("Smile",), default_mouth="Smile")
     ck.add_detail(worn, "SuspiciousBrows", suspicious_brows())
@@ -163,6 +175,14 @@ def asset():
             continue
         matrix = worn.world_matrix(part)
         mesh = part.mesh.transform(R=matrix[:3,:3], t=matrix[:3,3])
+        if part.name == "Body":
+            centers = np.array([mesh.V[list(face)].mean(axis=0) for face in mesh.F])
+            for side, name in ((1, "Foot_L"), (-1, "Foot_R")):
+                foot = mesh_faces(mesh, np.flatnonzero((centers[:, 1] < cuff) & (side * centers[:, 0] > 0)))
+                pivot = stretch(np.array([(side * .17, cuff, 0)]))[0]
+                foot.V = stretch(foot.V) - pivot
+                result.add(mk.Part(name, foot, tuple(pivot), "WornRaincoat"))
+            mesh = mesh_faces(mesh, np.flatnonzero(centers[:, 1] >= cuff))
         mesh.V = stretch(mesh.V)
         mesh.N = None
         parts.append(mesh)

@@ -74,24 +74,31 @@ namespace ConductorChaos.Stations
             if (second < 0) return;
             int third = FreeSeat(second);
             if (third < 0) return;
-            float seatRow = BonusSeats[disguisedRider.Seat].x;
+            Vector2 seat = BonusSeats[disguisedRider.Seat];
+            // Keep the outer child (row ± .47, pushed sideways) clear of the end door at the last row.
+            float row = Mathf.Clamp(seat.x, -1.85f, 1.85f);
+            float opening = Mathf.MoveTowards(Aisle, seat.y, .18f);
+            Vector3 intoAisle = wagon.forward * Mathf.Sign(Aisle - opening);
 
+            // The empty coat and all three children come from the same end of the seat.
             looseCoat = PassengerToy.Spawn(PassengerToy.Kind.Raincoat, coach,
-                wagon.TransformPoint(seatRow, .63f, Aisle), Quaternion.LookRotation(wagon.right, wagon.up));
+                wagon.TransformPoint(row, .88f, opening), leader.transform.rotation);
             if (!looseCoat) return;
             var coatBody = looseCoat.GetComponent<Rigidbody>();
-            coatBody.linearVelocity = TrainDrive.GuidedBodyVelocity(coach, coatBody.position) + wagon.right * .45f;
-            coatBody.angularVelocity = wagon.forward * 1.35f;
+            coatBody.linearVelocity = TrainDrive.GuidedBodyVelocity(coach, coatBody.position) +
+                intoAisle * .9f + wagon.up * .32f;
+            coatBody.angularVelocity = wagon.right * 2.2f;
             introducedRaincoat = true;
             revealTime = Time.time;
             raincoatKids[0] = disguisedRider;
+            leader.GetComponent<Rigidbody>().position = wagon.TransformPoint(row, CoachFloor + .08f, opening);
             leader.RevealRaincoat();
-            BeginFussing(disguisedRider, leader, coach, 0);
+            BeginFussing(disguisedRider, leader, coach, 0, intoAisle);
 
             for (int i = 1; i < raincoatKids.Length; i++)
             {
-                Vector3 point = wagon.TransformPoint(Mathf.Clamp(seatRow + (i == 1 ? -.52f : .52f), -2.58f, 2.58f),
-                    CoachFloor + (i == 2 ? .23f : .13f), Aisle);
+                Vector3 point = wagon.TransformPoint(row + (i == 1 ? -.47f : .47f),
+                    CoachFloor + (i == 2 ? .41f : .20f), opening);
                 var instance = Instantiate(childModel, point, Quaternion.LookRotation(wagon.right, wagon.up));
                 SceneManager.MoveGameObjectToScene(instance.gameObject, gameObject.scene);
                 var child = instance.GetComponent<PlaygroundPassenger>();
@@ -104,19 +111,21 @@ namespace ConductorChaos.Stations
                 raincoatKids[i] = entry;
                 roster.Add(entry);
                 child.BeginBoarding();
-                BeginFussing(entry, child, coach, i);
+                BeginFussing(entry, child, coach, i, intoAisle);
             }
             run.RevealTriplets();
         }
 
-        private static void BeginFussing(Boarder entry, PlaygroundPassenger passenger, Rigidbody coach, int index)
+        private static void BeginFussing(Boarder entry, PlaygroundPassenger passenger, Rigidbody coach, int index,
+            Vector3 intoAisle)
         {
             entry.Triplet = index;
             entry.Stage = Boarding.Fussing;
             passenger.PoseSeated(coach);
             passenger.ReleaseFromSeat();
             var body = passenger.GetComponent<Rigidbody>();
-            body.linearVelocity += coach.transform.right * (index == 1 ? -.65f : .65f) + Vector3.up * .46f;
+            float sideways = index == 0 ? 0f : index == 1 ? -.52f : .52f;
+            body.linearVelocity += intoAisle * .55f + coach.transform.right * sideways + coach.transform.up * .46f;
             body.angularVelocity = coach.transform.forward * (index == 1 ? 1.9f : -1.9f);
             passenger.MarkSeat(entry.Seat);
         }
