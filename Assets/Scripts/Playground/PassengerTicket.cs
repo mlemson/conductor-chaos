@@ -37,6 +37,7 @@ namespace ConductorChaos.Playground
         Quaternion armRest;
 
         internal bool IsWrong => wrong.Value;
+        internal int TravellerType => GetComponent<PlaygroundPassenger>().TravellerType;
         public bool IsPunched => punched.Value && !IsWrong;
 
         public void Configure(GameObject prefab) => ticketPrefab = prefab;
@@ -49,11 +50,11 @@ namespace ConductorChaos.Playground
             if (IsServer && IsSpawned) wrong.Value = true;
         }
 
-        internal void ServerSetFare(int color, bool rejected)
+        internal void ServerSetFare(ServiceManifest manifest, int color)
         {
             if (!IsServer || !IsSpawned) return;
             fare.Value = (byte)(color + 1);
-            wrong.Value = rejected;
+            wrong.Value = !manifest.Admits(TravellerType, color);
         }
 
         public override void OnNetworkSpawn()
@@ -125,13 +126,7 @@ namespace ConductorChaos.Playground
             }
 
             // The dark-blue stub remains the visual cue for valid tickets.
-            var renderer = ticket.GetComponentInChildren<MeshRenderer>();
-            if (!renderer) return;
-            renderer.SetPropertyBlock(null);
-            if (!IsWrong) return;
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColor, new Color32(197, 77, 62, 255));
-            renderer.SetPropertyBlock(block);
+            if (IsWrong) TintStub(ticket, ServiceManifest.FareColor(1));
         }
 
         internal static Transform CreateDisplayTicket(Transform parent)
@@ -150,20 +145,7 @@ namespace ConductorChaos.Playground
         internal static void PresentFare(Transform model, int code, ref TextMesh[] marks)
         {
             if (!model) return;
-            var renderer = model.GetComponentInChildren<MeshRenderer>();
-            if (!renderer) return;
-            Color color = ServiceManifest.FareColor(code);
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColor, color);
-            block.SetColor("_Ramp0", Color.Lerp(color, Color.black, .16f));
-            block.SetColor("_Ramp1", Color.Lerp(color, Color.black, .08f));
-            block.SetColor("_Ramp2", color);
-            block.SetColor("_Ramp3", Color.Lerp(color, Color.white, .09f));
-            block.SetColor("_Ramp4", Color.Lerp(color, Color.white, .16f));
-            var materials = renderer.sharedMaterials;
-            int stub = System.Array.FindIndex(materials, material => material && material.name.Contains("Navy"));
-            if (stub >= 0) renderer.SetPropertyBlock(block, stub);
-            else renderer.SetPropertyBlock(block);
+            TintStub(model, ServiceManifest.FareColor(code));
 
             if (marks == null)
             {
@@ -194,6 +176,23 @@ namespace ConductorChaos.Playground
                 label.color = new Color32(55, 28, 19, 255);
                 if (fareInk) fareInk.mainTexture = label.font.material.mainTexture;
             }
+        }
+
+        private static void TintStub(Transform model, Color color)
+        {
+            var renderer = model.GetComponentInChildren<MeshRenderer>();
+            if (!renderer) return;
+            var block = new MaterialPropertyBlock();
+            block.SetColor(BaseColor, color);
+            block.SetColor("_Ramp0", Color.Lerp(color, Color.black, .16f));
+            block.SetColor("_Ramp1", Color.Lerp(color, Color.black, .08f));
+            block.SetColor("_Ramp2", color);
+            block.SetColor("_Ramp3", Color.Lerp(color, Color.white, .09f));
+            block.SetColor("_Ramp4", Color.Lerp(color, Color.white, .16f));
+            var materials = renderer.sharedMaterials;
+            int stub = System.Array.FindIndex(materials, material => material && material.name.Contains("Navy"));
+            if (stub >= 0) renderer.SetPropertyBlock(block, stub);
+            else renderer.SetPropertyBlock(block);
         }
 
         public override void OnNetworkDespawn()

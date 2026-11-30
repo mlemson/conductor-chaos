@@ -143,7 +143,7 @@ namespace ConductorChaos.UI
                         foreach (var point in wagon.GetComponentsInChildren<Track.RepairPoint>())
                             if (point.IsSpawned && point.IsBroken) repaired = false;
             reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, run.MusicDuration, done, repaired,
-                run.BonusPassengers, run.BonusPost, run.DeliveredAnimals);
+                run.BonusPassengers, run.BonusPost, run.DeliveredAnimals, ServiceAnimalTransport.TicketsPerAnimal(run.OfferedAnimals));
         }
 
         private void ShowResults(PlaygroundHost host, ServiceRun run)
@@ -188,7 +188,9 @@ namespace ConductorChaos.UI
             {
                 detail.text += GameLanguage.Text("\nJe mag vertrekken met openstaande opdrachten.");
                 if (run.Train && run.Train.HasDieselTank)
-                    detail.text += GameLanguage.Text("\nDiesel tanken? Houd de spuitmond of een jerrycan bij de gele vuldop. Laat los om te stoppen.");
+                    detail.text += GameLanguage.Text("\nHoud de pomptuit of jerrycan bij de gele DIESEL-aansluiting aan de zijkant van de locomotief.");
+                if (run.OfferedAnimals > 0)
+                    detail.text += "\n" + AnimalBriefing(run);
                 if (LevelWeather.Active is { AffectsRails: true })
                     detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
             }
@@ -206,20 +208,45 @@ namespace ConductorChaos.UI
             leave.gameObject.SetActive(true);
         }
 
+        private static string AnimalBriefing(ServiceRun run)
+        {
+            int count = run.OfferedAnimals;
+            string animals = run.OfferedSpecies switch
+            {
+                ServiceAnimalTransport.Species.Cow => count == 1 ? GameLanguage.Text("1 koe") : GameLanguage.Format($"{count} koeien"),
+                ServiceAnimalTransport.Species.Sheep => count == 1 ? GameLanguage.Text("1 schaap") : GameLanguage.Format($"{count} schapen"),
+                _ => count == 1 ? GameLanguage.Text("1 bizonkalf") : GameLanguage.Format($"{count} bizonkalveren")
+            };
+            int tickets = ServiceAnimalTransport.TicketsPerAnimal(count);
+            return run.OfferedSpecies switch
+            {
+                ServiceAnimalTransport.Species.Cow => GameLanguage.Format($"Bonus · Breng {animals} naar {run.Arrival.StationName}. +{tickets} per dier."),
+                ServiceAnimalTransport.Species.Sheep => GameLanguage.Format($"Bonus · Zet {animals} op de trein. +{tickets} per afgeleverd dier."),
+                _ => GameLanguage.Format($"Bonus · Vervoer {animals} veilig naar {run.Arrival.StationName}. +{tickets} per dier.")
+            };
+        }
+
         private void PresentHud(ServiceRun run)
         {
-            bool showEngine = false;
+            bool showEngine = false, byFiller = false;
             if (run.Train && (run.Train.HasCoalFurnace || run.Train.HasDieselTank))
                 foreach (var player in PlaygroundPlayer.SpawnedPlayers)
-                    if (player && player.IsOwner && run.Train.TryGetCabin(player.transform.position, .12f, out _))
-                    {
-                        showEngine = true;
-                        break;
-                    }
+                {
+                    if (!player || !player.IsOwner) continue;
+                    Vector3 position = player.transform.position;
+                    bool inCabin = run.Train.TryGetCabin(position, .12f, out _);
+                    byFiller = !inCabin && run.Train.HasDieselTank && run.Train.NearDieselFiller(position);
+                    showEngine = inCabin || byFiller;
+                    break;
+                }
             engineMeters.transform.parent.gameObject.SetActive(showEngine);
             if (showEngine)
-                engineMeters.text = run.Train.HasDieselTank ? $"Diesel {Mathf.RoundToInt(run.Train.FuelFraction * 100f)}%"
-                    : GameLanguage.Format($"Kolen {Mathf.RoundToInt(run.Train.FuelFraction * 100f)}%   ·   Hitte {Mathf.RoundToInt(run.Train.HeatFraction * 100f)}%");
+            {
+                int fuel = Mathf.RoundToInt(run.Train.FuelFraction * 100f);
+                engineMeters.text = run.Train.HasDieselTank ? $"Diesel {fuel}%"
+                    : GameLanguage.Format($"Kolen {fuel}%   ·   Hitte {Mathf.RoundToInt(run.Train.HeatFraction * 100f)}%");
+                if (byFiller) engineMeters.text += "\n" + GameLanguage.Text("Houd de tuit bij de gele dop.");
+            }
             rows.Clear();
             if (run.Introduction)
             {
@@ -373,7 +400,11 @@ namespace ConductorChaos.UI
         private static string CombinedBriefing(ServiceRun run)
         {
             var text = new System.Text.StringBuilder();
-            if (run.HasStops) text.AppendLine(GameLanguage.Text("Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt."));
+            if (run.HasStops)
+            {
+                text.AppendLine(GameLanguage.Text("Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt."));
+                text.AppendLine(GameLanguage.Text("Knip alleen bij een toegestane kaartcode én een toegestaan reizigerstype."));
+            }
             text.Append(GameLanguage.Text("Opdrachten voor deze rit: "));
             bool first = true, checksTickets = false;
             foreach (var objective in run.ActiveObjectives)
@@ -421,7 +452,8 @@ namespace ConductorChaos.UI
                 {
                     if (objective is ServiceTickets tickets)
                     {
-                        if (!Done(run, objective)) return GameLanguage.Text("Knip de kaartjes.") + Count(run.ProgressOf(objective), objective.Target);
+                        if (!Done(run, objective)) return GameLanguage.Text(run.HasStops
+                            ? "Controleer kaartcode en reizigerstype op het dienstbord." : "Knip de kaartjes.") + Count(run.ProgressOf(objective), objective.Target);
                         if (run.AboardOf(objective) < tickets.BoardingTarget)
                             return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(objective), tickets.BoardingTarget);
                     }

@@ -22,6 +22,12 @@ namespace ConductorChaos.Stations
             if (!model) return;
             Kind = kind;
             LoadArea = null;
+            if (kind == Depot.WagonKind.Cattle)
+            {
+                LoadArea = AddBox("Dierenverblijf", new Vector3(0f, .71f, -1.30f), new Vector3(6f, 1.20f, 2.22f));
+                LoadArea.isTrigger = true;
+                return;
+            }
             if (kind != Depot.WagonKind.Cargo) return;
             // Gesloten goederenwagon: kratten tellen als ze binnen staan, net als in de open bak.
             Bounds inside = Depot.DepotVehicles.LocalBounds(transform);
@@ -30,6 +36,9 @@ namespace ConductorChaos.Stations
             area.isTrigger = true;
             LoadArea = area;
         }
+
+        internal bool CanAnimalExit(float side) => Kind == Depot.WagonKind.Flatbed ||
+            (TryGetComponent<TrainBreakdowns>(out var doors) && doors.IsDoorOpen(side > 0f ? "SlideDoor_Near" : "SlideDoor_Far"));
 
         private void Awake()
         {

@@ -340,31 +340,46 @@ namespace ConductorChaos.Animals
                 transportDeck = deck;
                 float along = area.transform.InverseTransformPoint(body.position).x;
                 deckRest = area.center + Vector3.right * Mathf.Clamp(along, -area.size.x * .4f, area.size.x * .4f);
-                escapeAt = Time.time + Random.Range(6f, 10f);
+                escapeAt = Time.time + EscapeDelay(deck);
                 escapeSide = Random.value < .5f ? -1f : 1f;
             }
             Vector3 motion = TrainDrive.GuidedBodyVelocity(deck.Body, body.position);
+            bool enclosed = deck.Kind == Depot.WagonKind.Cattle;
             bool escaping = hasCrew && Time.time >= escapeAt - 1.15f;
+            if (escaping && !deck.CanAnimalExit(escapeSide))
+            {
+                if (deck.CanAnimalExit(-escapeSide)) escapeSide = -escapeSide;
+                else
+                {
+                    escaping = false;
+                    escapeAt = Time.time + EscapeDelay(deck);
+                }
+            }
+
+            bool atOpening = !enclosed || Mathf.Abs(area.transform.InverseTransformPoint(body.position).x) < .42f;
             Vector3 across = Flat(area.transform.forward) * escapeSide;
-            if (escaping && Time.time >= escapeAt)
+            if (escaping && atOpening && Time.time >= escapeAt)
             {
                 SetMood(Mood.Startled);
                 jumpUntil = Time.time + .85f;
-                escapeAt = Time.time + Random.Range(6f, 10f);
+                escapeAt = Time.time + EscapeDelay(deck);
                 home = body.position + across * 2f;
-                body.linearVelocity = motion + across * 3.2f + Vector3.up * 3.3f;
+                body.linearVelocity = motion + across * (enclosed ? 3.8f : 3.2f) + Vector3.up * (enclosed ? 1.6f : 3.3f);
                 return true;
             }
 
-            Vector3 targetOnDeck = area.transform.TransformPoint(deckRest);
+            Vector3 targetOnDeck = area.transform.TransformPoint(escaping && enclosed ? area.center : deckRest);
             Vector3 offset = Flat3(targetOnDeck - body.position);
             Vector3 relativeGoal = Vector3.ClampMagnitude(offset * 1.7f, .85f);
-            if (escaping) relativeGoal += across * .55f;
+            if (escaping && atOpening) relativeGoal += across * .55f;
             Vector3 velocityError = Flat3(motion + relativeGoal - body.linearVelocity);
             body.AddForce(Vector3.ClampMagnitude(velocityError * 12f, 20f), ForceMode.Acceleration);
             SetMood(escaping ? Mood.Startled : offset.sqrMagnitude > .16f ? Mood.Walk : Mood.Idle);
             return true;
         }
+
+        private static float EscapeDelay(ServiceFreightWagon deck) =>
+            deck.Kind == Depot.WagonKind.Cattle ? Random.Range(13f, 21f) : Random.Range(4f, 7f);
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward; }
 

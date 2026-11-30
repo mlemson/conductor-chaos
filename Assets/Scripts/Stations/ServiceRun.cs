@@ -142,7 +142,11 @@ namespace ConductorChaos.Stations
         internal int BonusPost => bonusPost.Value;
         private ServiceAnimalTransport animalTransport;
         private readonly NetworkVariable<int> deliveredAnimals = new();
+        private readonly NetworkVariable<int> offeredAnimals = new();
+        private readonly NetworkVariable<ServiceAnimalTransport.Species> offeredSpecies = new();
         internal int DeliveredAnimals => deliveredAnimals.Value;
+        internal int OfferedAnimals => offeredAnimals.Value;
+        internal ServiceAnimalTransport.Species OfferedSpecies => offeredSpecies.Value;
         internal bool HasStops => stops.Length != 0;
         private readonly NetworkVariable<int> manifestCard = new();
         private readonly NetworkVariable<bool> forbiddenFreight = new();
@@ -450,9 +454,7 @@ namespace ConductorChaos.Stations
                 }
                 if (train.ServiceCoachVisible && IsServiceScene(gameObject.scene.name))
                 {
-                    // Extra reizigers: één per speler boven de eerste, in alle levels met meerdere opdrachten.
-                    int crew = NetworkManager.ConnectedClientsIds.Count;
-                    int bonus = (gameObject.scene.name == ThirdLevelScene ? 2 : 1) + (CombinesObjectives ? Mathf.Max(0, crew - 1) : 0);
+                    int bonus = Random.Range(3, 5) + Mathf.Max(0, NetworkManager.ConnectedClientsIds.Count - 1);
                     foreach (var objective in objectives)
                         if (objective is ServiceTickets tickets && tickets.IsConfigured)
                             tickets.SpawnAtDeparture(departure.Platform, bonus, Manifest);
@@ -466,8 +468,18 @@ namespace ConductorChaos.Stations
                     ServiceGear.SpawnAtDeparture(departure, train.transform, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
                 }
-                if (plan != null && plan.Contains(Depot.WagonKind.Flatbed))
-                    animalTransport = ServiceAnimalTransport.Spawn(departure, train, NetworkManager);
+                foreach (var wagon in train.CoupledWagons)
+                    if (wagon && wagon.TryGetComponent<ServiceFreightWagon>(out var freight) &&
+                        ServiceAnimalTransport.CanCarry(freight.Kind))
+                    {
+                        animalTransport = ServiceAnimalTransport.Spawn(departure, train, NetworkManager);
+                        break;
+                    }
+                if (animalTransport != null)
+                {
+                    offeredAnimals.Value = animalTransport.Count;
+                    offeredSpecies.Value = animalTransport.AnimalSpecies;
+                }
             }
             initialTrainPosition = train.transform.position;
             phase.Value = RunPhase.Briefing;

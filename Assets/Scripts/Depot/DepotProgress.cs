@@ -88,10 +88,10 @@ namespace ConductorChaos.Depot
         /// <summary>Kaartjes voor een gehaalde dienst. Per run één keer aanroepen (op elke client voor zijn eigen profiel).</summary>
         /// <param name="timeLimit">De tijdslimiet van deze run (s), voor het aandeel tijd over.</param>
         public static RunReward AwardWin(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
-            int extraPassengers = 0, int deliveredPost = 0, int deliveredAnimals = 0)
+            int extraPassengers = 0, int deliveredPost = 0, int deliveredAnimals = 0, int animalRate = TicketsPerAnimal)
         {
             var reward = Compute(level, secondsLeft, timeLimit, objectivesDone, allRepaired, extraPassengers, deliveredPost,
-                !LevelEverWon(level), deliveredAnimals);
+                !LevelEverWon(level), deliveredAnimals, animalRate);
             reward.BalanceBefore = Tickets;
             PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
             if (level > 0 && reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
@@ -103,7 +103,7 @@ namespace ConductorChaos.Depot
 
         /// <summary>De beloning zelf, zonder profiel: zelfde invoer, zelfde kaartjes.</summary>
         public static RunReward Compute(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
-            int extraPassengers, int deliveredPost, bool firstWin, int deliveredAnimals = 0)
+            int extraPassengers, int deliveredPost, bool firstWin, int deliveredAnimals = 0, int animalRate = TicketsPerAnimal)
         {
             var reward = new RunReward
             {
@@ -125,7 +125,7 @@ namespace ConductorChaos.Depot
             reward.DeliveredPost = System.Math.Max(0, deliveredPost);
             reward.PostBonus = reward.DeliveredPost * TicketsPerPost;
             reward.DeliveredAnimals = System.Math.Max(0, deliveredAnimals);
-            reward.AnimalBonus = reward.DeliveredAnimals * TicketsPerAnimal;
+            reward.AnimalBonus = reward.DeliveredAnimals * animalRate;
             if (!firstWin)
             {
                 reward.Base /= 2; reward.TimeBonus /= 2; reward.ObjectiveBonus /= 2;

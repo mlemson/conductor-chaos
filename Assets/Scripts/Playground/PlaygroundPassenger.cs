@@ -20,6 +20,7 @@ namespace ConductorChaos.Playground
         private readonly NetworkVariable<byte> look = new();
         private byte initialStopAppearance;
         internal int StopAppearanceCount => (stopModels?.Length ?? 0) + 1;
+        internal int TravellerType { get; private set; } = -1;
         internal void SelectStopAppearance(byte variant) => initialStopAppearance = variant;
         private readonly NetworkVariable<bool> frozen = new();
         private float cold;
@@ -85,6 +86,22 @@ namespace ConductorChaos.Playground
             // Look (kleding/haar/hoed): de server kiest, iedereen kleedt het model hetzelfde aan.
             var wardrobe = PassengerWardrobe.Load();
             int kind = wardrobe && model ? wardrobe.KindOf(model) : -1;
+            TravellerType = stopModels is { Length: > 0 } ? appearance : kind switch
+            {
+                0 => 0, // business traveller
+                1 => 3, // child
+                2 => 2, // older traveller
+                3 => 1, // tourist
+                _ => name switch
+                {
+                    "BusinessTraveler" => 0,
+                    "Tourist" => 1,
+                    "Grandma" or "Grandpa" or "ElderlyPassenger" => 2,
+                    "ChildPassenger" => 3,
+                    "Musician" => 4,
+                    _ => -1
+                }
+            };
             if (IsServer) look.Value = (byte)Random.Range(0, (wardrobe ? wardrobe.LookCount(kind) : 0) + 1);
             if (wardrobe && model) wardrobe.Dress(model, kind, look.Value);
             Transform left = null, right = null;

@@ -34,6 +34,14 @@ namespace ConductorChaos.Playground
             }
         }
 
+        internal bool IsDoorOpen(string name)
+        {
+            if (!IsSpawned || doors == null) return false;
+            for (int i = 0; i < doors.Count && i < openings.Count; i++)
+                if (doors.Name(i) == name && openings[i] >= .8f) return true;
+            return false;
+        }
+
         private void Awake() => openings = new NetworkList<float>();
 
         RepairPoint[] points;

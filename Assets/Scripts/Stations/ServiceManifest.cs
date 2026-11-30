@@ -39,6 +39,8 @@ namespace ConductorChaos.Stations
         private static int Traveller(int type) => ((type & 3) << 4) | ((type & 4) << 12);
 
         internal bool IsFareValid(int fare) => fare == FirstFare || fare == SecondFare;
+        internal bool IsTravellerAllowed(int traveller) => traveller != ExcludedTraveller;
+        internal bool Admits(int traveller, int fare) => IsTravellerAllowed(traveller) && IsFareValid(fare);
 
         internal int PickFare(bool valid)
         {

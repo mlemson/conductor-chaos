@@ -12,6 +12,7 @@ namespace ConductorChaos.Playground
         private readonly List<Door> doors = new();
         internal int Count => doors.Count;
         internal float Initial(int i) => doors[i].Hinged ? 1f : 0f;
+        internal string Name(int i) => doors[i].Name;
         internal static bool IsDoor(Rigidbody body) => body && Bodies.Contains(body);
 
         internal TrainVehicleDoors(GameObject root)
@@ -86,6 +87,7 @@ namespace ConductorChaos.Playground
             private Vector3 handAtGrab;
             private float atGrab, holdUntil, pitchAtGrab;
             internal bool Hinged { get; }
+            internal string Name => leaf.name;
 
             internal Door(Transform leaf, Vector3 slide, Vector3 center, bool automatic, bool hinged, Bounds bounds)
             {

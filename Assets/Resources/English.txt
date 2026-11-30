@@ -139,6 +139,9 @@ Gehaald	Completed
 Gekozen	Selected
 Gekozen dienst	Selected service
 Geldige kaartjes	Valid tickets
+Toegestane kaartcodes	Accepted ticket codes
+Knip alleen bij een toegestane kaartcode én een toegestaan reizigerstype.	Punch only when both the ticket code and the passenger type are allowed.
+Controleer kaartcode en reizigerstype op het dienstbord.	Check ticket codes and passenger types on the route board.
 Geluid	Audio
 Gepauzeerd	Paused
 Gesloten goederenwagon	Covered freight wagon
@@ -480,9 +483,19 @@ Onweer · rem eerder op nat spoor	Thunderstorm · brake earlier on wet rails
 Natte rails · rem eerder	Wet rails · brake earlier
 \nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.	\nThe train accelerates more slowly on wet rails and takes longer to stop. Brake early, especially before bends and switches.
 \nJe mag vertrekken met openstaande opdrachten.	\nYou can depart with unfinished objectives.
-\nDiesel tanken? Houd de spuitmond of een jerrycan bij de gele vuldop. Laat los om te stoppen.	\nTo refuel the diesel, hold the nozzle or a fuel can near the yellow cap. Release it to stop.
+\nHoud de pomptuit of jerrycan bij de gele DIESEL-aansluiting aan de zijkant van de locomotief.	\nHold the pump nozzle or fuel can by the yellow DIESEL port on the side of the locomotive.
+Houd de tuit bij de gele dop.	Hold the nozzle by the yellow cap.
 Voortgang wissen	Reset progression
 Opnieuw beginnen?	Start over?
 Je wist je kaartjes, gekochte treinen, wagons en upgrades, behaalde levels en beste tijden. Je begint opnieuw bij de intro.	This clears your tickets, purchased trains, wagons and upgrades, completed levels and best times. You will start again from the tutorial.
-Met een open goederenwagon kun je dieren vervoeren voor bonuskaartjes.	Use a flatbed wagon to carry animals for bonus tickets.
+Vervoer dieren voor bonuskaartjes. In een gesloten veewagen blijven ze beter aan boord.	Earn bonus tickets by carrying animals. A closed cattle wagon keeps them safer.
+1 koe	1 cow
+{0} koeien	{0} cows
+1 schaap	1 sheep
+{0} schapen	{0} sheep
+1 bizonkalf	1 bison calf
+{0} bizonkalveren	{0} bison calves
+Bonus · Breng {0} naar {1}. +{2} per dier.	Bonus · Take {0} to {1}. +{2} per animal.
+Bonus · Zet {0} op de trein. +{1} per afgeleverd dier.	Bonus · Load {0} onto the train. +{1} per animal delivered.
+Bonus · Vervoer {0} veilig naar {1}. +{2} per dier.	Bonus · Bring {0} safely to {1}. +{2} per animal.
 Dieren afgeleverd · {0}	Animals delivered · {0}

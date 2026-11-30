@@ -19,7 +19,7 @@ namespace ConductorChaos.UI
         {
             var board = ChaosUI.Rect(parent, "Briefingbord", V(.028f, .04f), V(.972f, .79f), Vector2.zero, Vector2.zero);
             root = board.gameObject;
-            var fare = Tile(board, 0, "Geldige kaartjes");
+            var fare = Tile(board, 0, "Toegestane kaartcodes");
             for (int i = 0; i < fareTickets.Length; i++)
             {
                 var anchor = V(.5f, .545f - i * .31f);

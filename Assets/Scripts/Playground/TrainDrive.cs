@@ -813,41 +813,63 @@ namespace ConductorChaos.Playground
             return maximumSpeed * speedFactor;
         }
 
-        /// <summary>Gele vuldop links en rechts op de diesel; een straal diesel erin vult de tank (LiquidSource).</summary>
         private void CreateDieselFillers()
         {
-            var bounds = Depot.DepotVehicles.LocalBounds(transform);
-            // Primitieven krijgen het standaardmateriaal, dat in een URP-build ontbreekt: neem een materiaal van de loc.
-            var look = GetComponentInChildren<Renderer>(true);
-            var material = look ? look.sharedMaterial : null;
+            var shell = RepairPoint.FindDeep(transform, "Body");
+            if (!shell || !shell.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) return;
+            Bounds bounds = filter.sharedMesh.bounds;
+            Material gold = null, trim = null;
+            foreach (var renderer in GetComponentsInChildren<Renderer>())
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (!material) continue;
+                    if (material.name == "M_Diesel_Interact") gold = material;
+                    if (material.name == "M_Diesel_Trim") trim = material;
+                }
+
             foreach (float side in new[] { -1f, 1f })
             {
                 var filler = new GameObject(side < 0f ? "Vuldop links" : "Vuldop rechts");
-                filler.transform.SetParent(transform, false);
-                filler.transform.localPosition = new Vector3(bounds.center.x, bounds.min.y + 1.05f, bounds.center.z + side * (bounds.extents.z + .1f));
-                var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                cap.name = "Dop";
-                Destroy(cap.GetComponent<Collider>());
-                cap.transform.SetParent(filler.transform, false);
-                cap.transform.localPosition = Vector3.down * .06f;
-                cap.transform.localScale = new Vector3(.16f, .06f, .16f);
-                var arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                arm.name = "Beugel";
-                Destroy(arm.GetComponent<Collider>());
-                arm.transform.SetParent(filler.transform, false);
-                arm.transform.localPosition = new Vector3(0f, -.1f, -side * .07f);
-                arm.transform.localScale = new Vector3(.06f, .03f, .14f);
-                var paint = new MaterialPropertyBlock();
-                paint.SetColor("_BaseColor", new Color(.98f, .78f, .16f));
-                foreach (var part in new[] { cap, arm })
-                {
-                    var renderer = part.GetComponent<Renderer>();
-                    if (material) renderer.sharedMaterial = material;
-                    renderer.SetPropertyBlock(paint);
-                }
+                filler.transform.SetParent(shell, false);
+                // On the flat panel between the engine bay and the cab door, clear of the grille and sill.
+                filler.transform.localPosition = new Vector3(bounds.center.x + .96f, bounds.min.y + .51f,
+                    (side < 0f ? bounds.min.z : bounds.max.z) + side * .041f);
+                MakeDieselCap(filler.transform, "Flens", side * -.025f, new Vector3(.36f, .026f, .36f), trim);
+                MakeDieselCap(filler.transform, "Dop", side * .005f, new Vector3(.28f, .041f, .28f), gold);
+                var label = new GameObject("Diesel").AddComponent<TextMesh>();
+                label.transform.SetParent(filler.transform, false);
+                label.transform.SetLocalPositionAndRotation(new Vector3(0f, -.24f, side * -.011f),
+                    Quaternion.Euler(0f, side > 0f ? 180f : 0f, 0f));
+                label.anchor = TextAnchor.MiddleCenter;
+                label.alignment = TextAlignment.Center;
+                label.fontSize = 42;
+                label.fontStyle = FontStyle.Bold;
+                label.characterSize = .013f;
+                label.color = new Color(.98f, .87f, .55f);
+                label.text = "DIESEL";
                 filler.AddComponent<DieselFiller>().Train = this;
                 dieselFillers.Add(filler);
             }
+        }
+
+        private static void MakeDieselCap(Transform mount, string name, float depth, Vector3 scale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            part.name = name;
+            var collider = part.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+            part.transform.SetParent(mount, false);
+            part.transform.SetLocalPositionAndRotation(Vector3.forward * depth, Quaternion.Euler(90f, 0f, 0f));
+            part.transform.localScale = scale;
+            if (material) part.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        internal bool NearDieselFiller(Vector3 position)
+        {
+            foreach (var filler in dieselFillers)
+                if (filler && (filler.transform.position - position).sqrMagnitude < 2.4f * 2.4f) return true;
+            return false;
         }
 
         /// <summary>Vulopening voor LiquidSource: alleen diesel telt, ander spul loopt over de rand.</summary>
@@ -1421,7 +1443,7 @@ namespace ConductorChaos.Playground
                         NetworkManager.PrefabHandler.SetInstantiationData(freight.NetworkObject,
                             new Depot.DepotWagonData { Kind = (byte)freight.Kind });
                         freight.NetworkObject.Spawn(destroyWithScene: true);
-                        if (!freightBay && freight.LoadArea) freightBay = freight.LoadArea;
+                        if (!freightBay && freight.LoadArea && freight.Kind != Depot.WagonKind.Cattle) freightBay = freight.LoadArea;
                     }
                     PlaceWagons(snap: true);
                     return true;

@@ -27,8 +27,7 @@ namespace ConductorChaos.Stations
         }
 
         internal const string BonusPassengerResource = "ServiceBonusPassenger";
-        // The authored departure group already has the businessman, tourist and Oma: first the child and musician.
-        private static readonly byte[] DepartureAppearances = { 3, 4, 1, 0, 2 };
+        private const int TravellerTypes = 5;
         private static readonly Vector2[] BonusSeats =
         {
             new(-2.8f, -2.04f), new(2.75f, -2.04f), new(-1.70f, -.56f), new(1.45f, -.56f),
@@ -53,6 +52,10 @@ namespace ConductorChaos.Stations
             if (boardingPassengers != null)
                 foreach (var ticket in boardingPassengers)
                     roster.Add(new Boarder(ticket));
+            if (passengers != null)
+                foreach (var ticket in passengers)
+                    if (ticket && !roster.Exists(entry => entry.Ticket == ticket))
+                        roster.Add(new Boarder(ticket));
         }
 
         private static NetworkObject BonusPrefab()
@@ -70,11 +73,15 @@ namespace ConductorChaos.Stations
             Vector3 along = seat.parent.right;
             Physics.SyncTransforms();
             int count = 0;
-            int limit = Mathf.Min(maximum, DepartureAppearances.Length);
-            for (int i = 0; i < 16 && count < limit; i++)
+            int limit = Mathf.Clamp(maximum, 3, 5);
+            Vector3 across = Vector3.Cross(along, Vector3.up);
+            float direction = Random.value < .5f ? 1f : -1f;
+            for (int i = 0; i < 48 && count < limit; i++)
             {
-                float distance = (i / 2 + 1) * 1.25f * (i % 2 == 0 ? 1f : -1f);
-                Vector3 probe = reference.position + along * distance + Vector3.up * .8f;
+                int slot = i % 16;
+                float distance = (slot / 2 + 1) * 1.25f * (slot % 2 == 0 ? direction : -direction);
+                float row = i < 16 ? 0f : i < 32 ? .95f : -.95f;
+                Vector3 probe = reference.position + along * distance + across * row + Vector3.up * .8f;
                 if (!Physics.Raycast(probe, Vector3.down, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore) ||
                     hit.rigidbody || hit.normal.y < .85f || !ServiceStation.Contains(platform, hit.point + Vector3.up * .3f) ||
                     Physics.CheckCapsule(hit.point + Vector3.up * .34f, hit.point + Vector3.up * 1.02f, .25f, ~0,
@@ -82,12 +89,16 @@ namespace ConductorChaos.Stations
 
                 var passenger = Instantiate(prefab, hit.point + Vector3.up * .04f, reference.rotation);
                 SceneManager.MoveGameObjectToScene(passenger.gameObject, gameObject.scene);
-                passenger.GetComponent<PlaygroundPassenger>().SelectStopAppearance(DepartureAppearances[count]);
+                int excluded = manifest.IsReady ? manifest.ExcludedTraveller : -1;
+                int appearance = count == 2 && excluded >= 0 ? excluded : PickAllowedType(excluded);
+                passenger.GetComponent<PlaygroundPassenger>().SelectStopAppearance((byte)appearance);
                 passenger.Spawn(destroyWithScene: true);
                 var extra = passenger.GetComponent<PassengerTicket>();
-                if (manifest.IsReady) extra.ServerSetFare(manifest.PickFare(true), false);
+                if (manifest.IsReady) extra.ServerSetFare(manifest, manifest.PickFare(count != 3));
+                else if (count == 2) extra.ServerSetWrong();
                 roster.Add(new Boarder(extra));
                 count++;
+                Physics.SyncTransforms();
             }
         }
 
@@ -97,26 +108,25 @@ namespace ConductorChaos.Stations
             if (!prefab || !seat || !outside || !doorway) return;
             InitializeRoster();
             var rotation = Quaternion.LookRotation(-waiting.right);
-            int[] appearances = { 0, 1, 2, 3, 4 };
-            int count = Random.value < .40f ? 3 : 4;
-            int skip = appearances.Length - count;          // het geweigerde type staat er altijd bij
-            int invalidCount = Random.Range(0, count - 1);
-            int place = 0;
-            for (int i = 0; i < appearances.Length; i++)
+            int count = Random.Range(4, 6);
+            int excludedPlace = Random.Range(0, count);
+            int badFarePlace = (excludedPlace + Random.Range(1, count)) % count;
+            for (int i = 0; i < count; i++)
             {
-                int draw = Random.Range(i, appearances.Length);
-                (appearances[i], appearances[draw]) = (appearances[draw], appearances[i]);
-                int appearance = appearances[i];
-                if (appearance != manifest.ExcludedTraveller && skip > 0) { skip--; continue; }
-                bool excluded = appearance == manifest.ExcludedTraveller;
-                bool badFare = !excluded && invalidCount > 0;
-                if (badFare) invalidCount--;
-                var item = stop.Spawn(prefab, waiting.position + waiting.forward * ((place++ - (count - 1) * .5f) * 1.12f),
+                int appearance = i == excludedPlace ? manifest.ExcludedTraveller : PickAllowedType(manifest.ExcludedTraveller);
+                var item = stop.Spawn(prefab, waiting.position + waiting.forward * ((i - (count - 1) * .5f) * 1.12f),
                     rotation, (byte)appearance);
                 var ticket = item.GetComponent<PassengerTicket>();
-                ticket.ServerSetFare(manifest.PickFare(!badFare), excluded || badFare);
+                ticket.ServerSetFare(manifest, manifest.PickFare(i != badFarePlace));
                 roster.Add(new Boarder(ticket, stop));
             }
+        }
+
+        private static int PickAllowedType(int excluded)
+        {
+            if (excluded < 0) return Random.Range(0, TravellerTypes);
+            int appearance = Random.Range(0, TravellerTypes - 1);
+            return appearance >= excluded ? appearance + 1 : appearance;
         }
 
         private int FreeSeat()
@@ -218,48 +228,46 @@ namespace ConductorChaos.Stations
 
         internal void AssignWrongTicket(ServiceManifest manifest)
         {
-            if (!IsConfigured || passengers.Length < 2) return;
-            int wrong = Random.Range(0, passengers.Length);
-            for (int i = 0; i < passengers.Length; i++)
+            if (!IsConfigured) return;
+            if (!manifest.IsReady)
             {
-                if (manifest.IsReady)
-                    passengers[i].ServerSetFare(manifest.PickFare(i != wrong), i == wrong);
-                else if (i == wrong) passengers[i].ServerSetWrong();
+                if (passengers.Length > 1) passengers[Random.Range(0, passengers.Length)].ServerSetWrong();
+                return;
             }
-            Debug.Assert(Target == passengers.Length - 1, "De dienst heeft precies één verkeerd kaartje.", this);
+
+            // Preserve the departure target when the board already rules out an authored passenger.
+            int allowed = 0;
+            int wrong = -1;
+            for (int i = 0; i < passengers.Length; i++)
+                if (manifest.IsTravellerAllowed(passengers[i].TravellerType) && Random.Range(0, ++allowed) == 0)
+                    wrong = i;
+            if (allowed <= Target) wrong = -1;
+            for (int i = 0; i < passengers.Length; i++)
+                passengers[i].ServerSetFare(manifest, manifest.PickFare(i != wrong));
         }
 
-        internal int BoardingTarget => CountValid(boardingPassengers);
-        internal int BoardedCount => CountBoarded(0, RequiredBoarders);
-        internal int BonusBoardedCount => CountBoarded(RequiredBoarders, roster.Count);
+        internal int BoardingTarget => Target;
+        internal int BoardedCount => Mathf.Min(Target, CountBoarded(atStop: false));
+        internal int BonusBoardedCount => Mathf.Max(0, CountBoarded(atStop: false) - Target) + CountBoarded(atStop: true);
 
-        private int CountBoarded(int start, int end)
+        private int CountBoarded(bool atStop)
         {
-            end = Mathf.Min(end, roster.Count);
             int count = 0;
-            for (int i = start; i < end; i++)
-                if (roster[i].Stage == Boarding.Riding) count++;
+            foreach (var entry in roster)
+                if ((entry.Stop != null) == atStop && entry.Stage == Boarding.Riding) count++;
             return count;
         }
 
-        private static int CountValid(PassengerTicket[] tickets)
-        {
-            int count = 0;
-            if (tickets != null)
-                foreach (var ticket in tickets)
-                    if (ticket && !ticket.IsWrong) count++;
-            return count;
-        }
-
-        public override int Target => CountValid(passengers);
+        public override int Target => Mathf.Max(1, (passengers?.Length ?? 0) - 1);
         public override bool IsConfigured => passengers is { Length: > 0 } && System.Array.TrueForAll(passengers, ticket => ticket);
 
         public override int ReadProgress(bool trainStoppedAtDestination)
         {
+            InitializeRoster();
             int count = 0;
-            foreach (var ticket in passengers)
-                if (ticket && ticket.IsPunched) count++;
-            return count;
+            foreach (var entry in roster)
+                if (!entry.Stop && entry.Ticket && entry.Ticket.IsPunched) count++;
+            return Mathf.Min(Target, count);
         }
     }
 }
