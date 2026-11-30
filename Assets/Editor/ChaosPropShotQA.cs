@@ -17,7 +17,10 @@ public static class ChaosPropShotQA
     public static void Run() => Run(null);
 
     /// <summary>filter: alleen modellen waarvan de naam dit bevat (null = alles).</summary>
-    public static void Run(string filter)
+    public static void Run(string filter) => Run(filter, ModelDir);
+
+    /// <summary>folder: andere modelmap, bv. Assets/Art/Models/Animals/Goat.</summary>
+    public static void Run(string filter, string folder)
     {
         System.IO.Directory.CreateDirectory(Directory);
         var scene = EditorSceneManager.NewPreviewScene();
@@ -37,7 +40,7 @@ public static class ChaosPropShotQA
             SceneManager.MoveGameObjectToScene(floor, scene);
             var conductorAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ConductorModel);
 
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { folder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path);

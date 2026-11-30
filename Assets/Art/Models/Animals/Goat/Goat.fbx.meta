@@ -1,0 +1,100 @@
+fileFormatVersion: 2
+guid: d006de62733b1c7168533d6349d3b647
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_EyeWhite
+    second: {fileID: 2100000, guid: 0f558fface1b33ae8a93278c8c2ac53b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Pupil
+    second: {fileID: 2100000, guid: bcf5ca66ebc9843fead2aac0b17f74e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Mouth
+    second: {fileID: 2100000, guid: 177d10936f7ccc0aa97fe833be2529c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Tongue
+    second: {fileID: 2100000, guid: 5509aba97d778200c4e24aa2996b8443, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Coat
+    second: {fileID: 2100000, guid: 3eb1b11dbe0faa1867db8696293e5b58, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_CoatShade
+    second: {fileID: 2100000, guid: d839e2ef44cc29bc8b6205bcd564c7fc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Muzzle
+    second: {fileID: 2100000, guid: 9bc9f57aa5360811f262d23bd3cb0a1d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Nostril
+    second: {fileID: 2100000, guid: a0fbaf7442374bb64d218ddadf951d8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_EarInner
+    second: {fileID: 2100000, guid: b984d2827330b30afa4ed707fac2a321, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Horn
+    second: {fileID: 2100000, guid: 7f8d5c5a9675bf6221c14dacfc34d7cb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Hoof
+    second: {fileID: 2100000, guid: 5dfda2c0162b18a0aafa356fc35cc217, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Ticket
+    second: {fileID: 2100000, guid: 7da6ab561fe46578ab07593daff58acf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_TicketStub
+    second: {fileID: 2100000, guid: d14e3bdc86dd24b813de334a27728be5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Goat_Alert
+    second: {fileID: 2100000, guid: 95685eb75dd82d22ff17b6f705469dee, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
