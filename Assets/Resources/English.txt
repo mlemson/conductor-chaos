@@ -505,3 +505,10 @@ Hang de regenjas hier	Hang the raincoat here
 Drie kinderen in één jas! Help ze zitten ({0}/3) en hang de jas op.	Three kids in one coat! Seat them ({0}/3) and hang up the coat.
 Reizigers geholpen	Passengers helped
 Inclusief {0} extra reizigers	Includes {0} extra passengers
+Chaos aan boord opgelost	Onboard chaos sorted
+{0} koffie	{0} coffee
+geit	goat
+1 brand	1 fire
+{0} branden	{0} fires
+Restauratiewagon	Dining car
+Koffie en broodjes; kopjes schuiven in de bocht	Coffee and sandwiches; cups slide in the curves

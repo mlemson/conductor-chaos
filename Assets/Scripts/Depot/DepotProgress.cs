@@ -7,9 +7,12 @@ namespace ConductorChaos.Depot
 {
     public sealed class RunReward
     {
-        public int Base, TimeBonus, ObjectiveBonus, RepairBonus, PassengerBonus, PostBonus, AnimalBonus, PassengerHelpBonus;
+        public int Base, TimeBonus, ObjectiveBonus, RepairBonus, PassengerBonus, PostBonus, AnimalBonus, PassengerHelpBonus, ChaosBonus;
         public int SecondsLeft, ObjectivesDone, ExtraPassengers, DeliveredPost, DeliveredAnimals;
-        public int Total => Base + TimeBonus + ObjectiveBonus + RepairBonus + PassengerBonus + PostBonus + AnimalBonus + PassengerHelpBonus;
+        // Onboard Chaos (#278): bezorgde koffie, teruggebrachte geit, gebluste branden.
+        public int CoffeeServed, GoatsReturned, FiresOut;
+        public int Total => Base + TimeBonus + ObjectiveBonus + RepairBonus + PassengerBonus + PostBonus + AnimalBonus + PassengerHelpBonus +
+            ChaosBonus;
         public int BalanceBefore, BalanceAfter;
         public bool FirstWin;
     }
@@ -22,6 +25,7 @@ namespace ConductorChaos.Depot
         public const int TicketsPerIntro = 100, TimeBonusMax = 300, TicketsPerObjective = 20, TicketsForRepairs = 40;
         public static int BaseFor(int level) => 200 + 60 * level;
         public const int TicketsPerExtraPassenger = 15, TicketsPerPost = 25, TicketsPerAnimal = 80;
+        public const int TicketsPerCoffee = 10, TicketsPerGoat = 40, TicketsPerFire = 15;
         public const int SnowPlowCost = 400;
         private const string SnowPlowKey = Prefix + "SnowPlow";
         public static bool OwnsSnowPlow => PlayerPrefs.GetInt(SnowPlowKey, 0) != 0;
@@ -89,10 +93,10 @@ namespace ConductorChaos.Depot
         /// <param name="timeLimit">De tijdslimiet van deze run (s), voor het aandeel tijd over.</param>
         public static RunReward AwardWin(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
             int extraPassengers = 0, int deliveredPost = 0, int deliveredAnimals = 0, int animalRate = TicketsPerAnimal,
-            int passengerHelp = 0)
+            int passengerHelp = 0, int coffeeServed = 0, int goatsReturned = 0, int firesOut = 0)
         {
             var reward = Compute(level, secondsLeft, timeLimit, objectivesDone, allRepaired, extraPassengers, deliveredPost,
-                !LevelEverWon(level), deliveredAnimals, animalRate, passengerHelp);
+                !LevelEverWon(level), deliveredAnimals, animalRate, passengerHelp, coffeeServed, goatsReturned, firesOut);
             reward.BalanceBefore = Tickets;
             PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
             if (level > 0 && reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
@@ -105,7 +109,7 @@ namespace ConductorChaos.Depot
         /// <summary>De beloning zelf, zonder profiel: zelfde invoer, zelfde kaartjes.</summary>
         public static RunReward Compute(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
             int extraPassengers, int deliveredPost, bool firstWin, int deliveredAnimals = 0, int animalRate = TicketsPerAnimal,
-            int passengerHelp = 0)
+            int passengerHelp = 0, int coffeeServed = 0, int goatsReturned = 0, int firesOut = 0)
         {
             var reward = new RunReward
             {
@@ -129,10 +133,16 @@ namespace ConductorChaos.Depot
             reward.DeliveredAnimals = System.Math.Max(0, deliveredAnimals);
             reward.AnimalBonus = reward.DeliveredAnimals * animalRate;
             reward.PassengerHelpBonus = System.Math.Max(0, passengerHelp);
+            reward.CoffeeServed = System.Math.Max(0, coffeeServed);
+            reward.GoatsReturned = System.Math.Max(0, goatsReturned);
+            reward.FiresOut = System.Math.Max(0, firesOut);
+            reward.ChaosBonus = reward.CoffeeServed * TicketsPerCoffee + reward.GoatsReturned * TicketsPerGoat +
+                reward.FiresOut * TicketsPerFire;
             if (!firstWin)
             {
                 reward.Base /= 2; reward.TimeBonus /= 2; reward.ObjectiveBonus /= 2;
                 reward.RepairBonus /= 2; reward.PassengerBonus /= 2; reward.PostBonus /= 2; reward.AnimalBonus /= 2; reward.PassengerHelpBonus /= 2;
+                reward.ChaosBonus /= 2;
             }
             return reward;
         }

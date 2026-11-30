@@ -144,7 +144,7 @@ namespace ConductorChaos.UI
                             if (point.IsSpawned && point.IsBroken) repaired = false;
             reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, run.MusicDuration, done, repaired,
                 run.BonusPassengers, run.BonusPost, run.DeliveredAnimals, ServiceAnimalTransport.TicketsPerAnimal(run.OfferedAnimals),
-                run.PassengerHelpBonus);
+                run.PassengerHelpBonus, run.ChaosCoffee, run.ChaosGoats, run.ChaosFires);
         }
 
         private void ShowResults(PlaygroundHost host, ServiceRun run)

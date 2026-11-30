@@ -34,6 +34,8 @@ namespace ConductorChaos.Chaos
         private readonly Collider[] nearby = new Collider[32];
 
         internal State Current => (State)state.Value;
+        /// <summary>Server: zo vaak is deze geit bij zijn eigenaar teruggebracht (beloning, #278).</summary>
+        internal int Returned { get; private set; }
         internal bool ServerControlled => (State)state.Value == State.Netted;
         internal static readonly System.Collections.Generic.List<ChaosGoat> All = new();
 
@@ -132,6 +134,7 @@ namespace ConductorChaos.Chaos
                 Flat3(o.transform.position - transform.position).magnitude < HomeReach)
             {
                 state.Value = (byte)State.Home;                            // terug bij de baas
+                Returned++;
                 homeUntil = Time.time + Random.Range(100f, 160f);
                 net = null;
             }

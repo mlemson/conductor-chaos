@@ -180,6 +180,11 @@ namespace ConductorChaos.Stations
         private readonly NetworkVariable<int> offeredAnimals = new();
         private readonly NetworkVariable<ServiceAnimalTransport.Species> offeredSpecies = new();
         internal int DeliveredAnimals => deliveredAnimals.Value;
+        // Onboard Chaos (#278): bij het einde van de dienst geteld op de server, iedereen rekent er zijn kaartjes mee uit.
+        private readonly NetworkVariable<byte> chaosCoffee = new(), chaosGoats = new(), chaosFires = new();
+        internal int ChaosCoffee => chaosCoffee.Value;
+        internal int ChaosGoats => chaosGoats.Value;
+        internal int ChaosFires => chaosFires.Value;
         internal int OfferedAnimals => offeredAnimals.Value;
         internal ServiceAnimalTransport.Species OfferedSpecies => offeredSpecies.Value;
         internal bool HasStops => stops.Length != 0;
@@ -876,6 +881,12 @@ namespace ConductorChaos.Stations
             if (succeeded && bigLuggage) deliveredPost += BigLuggagePost * bigLuggage.CountBonusDelivery();
             bonusPost.Value = deliveredPost;
             deliveredAnimals.Value = succeeded && animalTransport != null ? animalTransport.CountDelivered() : 0;
+            int goats = 0;
+            foreach (var goat in Chaos.ChaosGoat.All)
+                if (goat) goats += goat.Returned;
+            chaosCoffee.Value = (byte)(succeeded && Chaos.ChaosCoffee.Current ? Mathf.Min(255, Chaos.ChaosCoffee.Current.Served) : 0);
+            chaosGoats.Value = (byte)(succeeded ? Mathf.Min(255, goats) : 0);
+            chaosFires.Value = (byte)(succeeded && Chaos.ChaosFire.Current ? Mathf.Min(255, Chaos.ChaosFire.Current.Extinguished) : 0);
             resultReadyAt = NetworkManager.ServerTime.Time + .75;
             phase.Value = succeeded ? RunPhase.Won : RunPhase.Failed;
         }

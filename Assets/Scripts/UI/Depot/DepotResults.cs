@@ -57,6 +57,8 @@ namespace ConductorChaos.UI.Depot
                 Line(left, ref y, "cargo", GameLanguage.Format($"Bonusvracht bezorgd · {reward.DeliveredPost}"), GameLanguage.Format($"{DepotProgress.TicketsPerPost} per stuk"), reward.PostBonus);
             if (reward.DeliveredAnimals > 0)
                 Line(left, ref y, "cargo", GameLanguage.Format($"Dieren afgeleverd · {reward.DeliveredAnimals}"), null, reward.AnimalBonus);
+            if (reward.ChaosBonus > 0)
+                Line(left, ref y, "warning", GameLanguage.Text("Chaos aan boord opgelost"), ChaosNote(reward), reward.ChaosBonus);
             y += 10;
             DepotUi.Icon(left, "ticket", 30, y, 50);
             DepotUi.Txt(left, GameLanguage.Text("Totaal"), 92, y, 200, 50, 30, ChaosUI.Paper, true);
@@ -106,14 +108,25 @@ namespace ConductorChaos.UI.Depot
             if (goalsShown == 0) DepotUi.Txt(goals, GameLanguage.Text("Alles staat in je depot. Ga voor de beste tijd per level."), 24, 64, 700, 40, 16, ChaosUI.Muted);
         }
 
+        /// <summary>Korte uitsplitsing van de chaosbonus, bv. "3 koffie · geit · 2 branden" (past op één regel).</summary>
+        private static string ChaosNote(RunReward reward)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (reward.CoffeeServed > 0) parts.Add(GameLanguage.Format($"{reward.CoffeeServed} koffie"));
+            if (reward.GoatsReturned > 0) parts.Add(GameLanguage.Text("geit"));
+            if (reward.FiresOut > 0) parts.Add(reward.FiresOut == 1 ? GameLanguage.Text("1 brand") : GameLanguage.Format($"{reward.FiresOut} branden"));
+            return string.Join(" · ", parts);
+        }
+
+        // 56 px per regel (was 60): met alle bonussen tegelijk (8 regels) blijft het saldo boven de knoppen.
         private static void Line(Transform parent, ref float y, string icon, string title, string note, int amount)
         {
-            DepotUi.Icon(parent, icon, 30, y + 10, 34);
-            DepotUi.Txt(parent, title, 76, y, 380, 54, 18, ChaosUI.Paper);
-            if (note != null) DepotUi.Txt(parent, note, 380, y, 200, 54, 13, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            DepotUi.Txt(parent, "+" + DepotCatalog.FormatTickets(amount), 560, y, 130, 54, 24, ChaosUI.Gold, true, TextAnchor.MiddleRight);
-            DepotUi.Panel(parent, "Lijn", 30, y + 54, 660, 2, DepotUi.Tab);
-            y += 60;
+            DepotUi.Icon(parent, icon, 30, y + 8, 34);
+            DepotUi.Txt(parent, title, 76, y, 380, 52, 18, ChaosUI.Paper);
+            if (note != null) DepotUi.Txt(parent, note, 380, y, 200, 52, 13, ChaosUI.Muted, false, TextAnchor.MiddleRight);
+            DepotUi.Txt(parent, "+" + DepotCatalog.FormatTickets(amount), 560, y, 130, 52, 24, ChaosUI.Gold, true, TextAnchor.MiddleRight);
+            DepotUi.Panel(parent, "Lijn", 30, y + 52, 660, 2, DepotUi.Tab);
+            y += 56;
         }
 
         private static void Goal(Transform parent, ref float y, string sprite, string name, int cost)
