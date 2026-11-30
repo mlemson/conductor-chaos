@@ -2,6 +2,7 @@
 //   * Tijdens de rit bestelt af en toe een zittende reiziger koffie: boven zijn hoofd zweeft een kopje.
 //   * Breng een volle kop (ChaosCoffeeCup) tot vlak bij hem: hij pakt hem aan, houdt hem even vast en kijkt blij.
 //   * Duurt het te lang, dan geeft hij het op en kijkt hij chagrijnig (telt als gemist).
+//   * Eén keer per rit doet een zittende reiziger zijn tas open en springt er een geit uit (ChaosGoat, OC-11).
 // Clients krijgen alleen de bestellingen en tonen zelf het zwevende kopje, de kop in de hand en het gezicht.
 using System;
 using System.Collections.Generic;
@@ -48,12 +49,15 @@ namespace ConductorChaos.Chaos
         [SerializeField] private GameObject cupModel;
         [Tooltip("Tijd tussen twee bestellingen tijdens de rit (s).")]
         [SerializeField] private Vector2 orderEvery = new(35f, 70f);
+        [Tooltip("Na zoveel seconden rijden ontsnapt de geit uit een tas (eenmalig per rit).")]
+        [SerializeField] private Vector2 goatAfter = new(60f, 140f);
 
         private NetworkList<Order> orders;
         private readonly NetworkVariable<int> served = new(), missed = new();
         private readonly Dictionary<ulong, float> until = new();             // server: einde van wachten/tonen per reiziger
         private readonly Dictionary<ulong, Shown> shown = new();
-        private float nextOrder, nextTick;
+        private float nextOrder, nextTick, goatAt;
+        private bool goatDone;
         private TrainDrive train;
 
         internal static ChaosCoffee Current { get; private set; }
@@ -68,6 +72,7 @@ namespace ConductorChaos.Chaos
         {
             Current = this;
             nextOrder = Time.time + UnityEngine.Random.Range(orderEvery.x, orderEvery.y) * .5f;
+            goatAt = Time.time + UnityEngine.Random.Range(goatAfter.x, goatAfter.y);
         }
 
         public override void OnNetworkDespawn()
@@ -165,6 +170,11 @@ namespace ConductorChaos.Chaos
                     }
                 }
             }
+            if (!goatDone && Time.time >= goatAt)
+            {
+                goatAt = Time.time + 20f;                                     // geen geschikte reiziger: zo nog eens
+                if (TrainMoving() && TryRandomPassenger(out var owner)) goatDone = ServerReleaseGoat(owner);
+            }
             if (Time.time >= nextOrder)
             {
                 nextOrder = Time.time + UnityEngine.Random.Range(orderEvery.x, orderEvery.y);
@@ -179,13 +189,41 @@ namespace ConductorChaos.Chaos
             for (int i = 0; i < orders.Count; i++)
                 if ((State)orders[i].State == State.Waiting) open++;
             if (open >= MaxOpen) return;
+            if (TrainMoving() && TryRandomPassenger(out var passenger)) ServerOrder(passenger);
+        }
+
+        private bool TrainMoving()
+        {
             if (!train) train = FindAnyObjectByType<TrainDrive>();
-            if (!train || !train.LocomotiveBody ||
-                TrainDrive.GuidedBodyVelocity(train.LocomotiveBody, train.LocomotiveBody.position).magnitude < 1f) return;
+            return train && train.LocomotiveBody &&
+                   TrainDrive.GuidedBodyVelocity(train.LocomotiveBody, train.LocomotiveBody.position).magnitude >= 1f;
+        }
+
+        private bool TryRandomPassenger(out PlaygroundPassenger passenger)
+        {
             var candidates = new List<PlaygroundPassenger>();
             foreach (var p in FindObjectsByType<PlaygroundPassenger>(FindObjectsInactive.Exclude))
                 if (p.IsSpawned && p.IsSeated && !Has(p.NetworkObject)) candidates.Add(p);
-            if (candidates.Count > 0) ServerOrder(candidates[UnityEngine.Random.Range(0, candidates.Count)]);
+            passenger = candidates.Count > 0 ? candidates[UnityEngine.Random.Range(0, candidates.Count)] : null;
+            return passenger;
+        }
+
+        /// <summary>Server: de geit springt uit de tas van `owner` en is meteen los.</summary>
+        internal bool ServerReleaseGoat(PlaygroundPassenger owner)
+        {
+            if (!IsServer || !owner) return false;
+            var asset = Resources.Load<GameObject>(ChaosGoat.Resource);
+            if (!asset || !asset.GetComponent<NetworkObject>())
+            {
+                Debug.LogWarning($"ChaosCoffee: Resources/{ChaosGoat.Resource} ontbreekt (Conductor Chaos > Art > Animals).");
+                return false;
+            }
+            Vector3 at = owner.transform.position + owner.transform.right * .7f;
+            if (Physics.Raycast(at + Vector3.up * 1f, Vector3.down, out var floor, 2f, ~0, QueryTriggerInteraction.Ignore)) at = floor.point;
+            var goat = Instantiate(asset, at + Vector3.up * .05f, owner.transform.rotation);
+            goat.GetComponent<NetworkObject>().Spawn(true);
+            goat.GetComponent<ChaosGoat>().ServerSetOwner(owner);
+            return true;
         }
 
         // ------------------------------------------------------------------ iedereen: kopje boven het hoofd, kop in de hand

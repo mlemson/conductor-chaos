@@ -38,8 +38,23 @@ namespace ConductorChaos.EditorTools
             Debug.Log($"[Animals] {made} prefabs gemaakt in {PrefabDir}.");
         }
 
+        // Onboard Chaos (OC-11): de geit staat in Resources (de server zet hem tijdens de rit neer) en heeft ChaosGoat.
+        // Los gebouwd, zodat de andere dierprefabs (en hun netwerk-ID's) niet opnieuw opgeslagen worden.
+        const string GoatPath = "Assets/Resources/" + ConductorChaos.Chaos.ChaosGoat.Resource + ".prefab";
+
+        [InitializeOnLoadMethod]
+        static void BuildGoatWhenMissing() => EditorApplication.delayCall += () =>
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode && !AssetDatabase.LoadAssetAtPath<GameObject>(GoatPath)) BuildGoat();
+        };
+
+        [MenuItem("Conductor Chaos/Art/Animals/Build Goat Prefab")]
+        public static void BuildGoat() =>
+            MakeAnimal("Goat", ConductorChaos.Chaos.ChaosGoat.Resource, 32f, PlaygroundAnimal.Temperament.Rascal, 1.3f, 0.9f, 0.3f, 3.4f,
+                GoatPath, go => go.AddComponent<ConductorChaos.Chaos.ChaosGoat>());
+
         static bool MakeAnimal(string model, string name, float mass, PlaygroundAnimal.Temperament temperament, float brace,
-            float walkSpeed, float stride, float runSpeed = 1.8f)
+            float walkSpeed, float stride, float runSpeed = 1.8f, string path = null, System.Action<GameObject> extra = null)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelDir}/{model}/{model}.fbx");
             if (!asset) { Debug.LogWarning($"[Animals] Model ontbreekt: {model}"); return false; }
@@ -67,8 +82,9 @@ namespace ConductorChaos.EditorTools
                 so.FindProperty("runSpeed").floatValue = runSpeed;
                 if (model == "Sheep") so.FindProperty("roamRadius").floatValue = 4f;
                 so.ApplyModifiedPropertiesWithoutUndo();
+                extra?.Invoke(go);
                 go.name = name;
-                PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");
+                PrefabUtility.SaveAsPrefabAsset(go, path ?? $"{PrefabDir}/{name}.prefab");
                 return true;
             }
             finally

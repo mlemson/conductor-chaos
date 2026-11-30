@@ -146,7 +146,7 @@ def build_ticket():
     w, h, t = 0.13, 0.07, 0.004
     body = mk.rounded_box(w * 0.66, h, t, 0.0015, 1, mat=P + "Ticket").transform(t=(-w * 0.17, 0, 0))
     stub = mk.rounded_box(w * 0.3, h, t, 0.0015, 1, mat=P + "TicketStub").transform(t=(w * 0.34, 0, 0))
-    return mk.merge(body, stub).transform(R=mk.rot_y(math.pi / 2) @ mk.rot_x(-0.25))
+    return mk.merge(body, stub).transform(R=mk.rot_z(-0.12) @ mk.rot_x(-0.25))           # dwars in de bek, hangt iets
 
 
 def build_scene():
@@ -166,8 +166,8 @@ def build_scene():
         sc.add(mk.Part("Ear_" + nm, build_ear(side), tuple(eroot - NECK), "Head", R, ao_group="head", gradient=0.0))
     ak.add_face(sc, P, head, "Head", NECK, EYE_X, EYE_Y, EYE_R, (0.0, MOUTH_Y), lid_mat=P + "Coat",
                 mouth_scale=0.75, eye_sink=0.30, eye_fwd=0.3)
-    tpos = np.array([0.055, 0.705, 0.57])
-    sc.add(mk.Part("Ticket", build_ticket(), tuple(tpos - NECK), "Head", mk.rot_y(0.35), visible=False,
+    tpos = np.array([0.0, 0.705, 0.6])                                 # dwars in de bek: steekt aan beide kanten uit
+    sc.add(mk.Part("Ticket", build_ticket(), tuple(tpos - NECK), "Head", mk.rot_y(0.15), visible=False,
                    ao_group="fx", gradient=0.0))
     marks = ak.alert_marks(P + "Alert", r0=0.05, length=0.08, width=0.024)
     sc.add(mk.Part("Fx_Alert", marks, tuple(np.array([-0.13, 1.02, 0.34]) - NECK), "Head", mk.rot_z(42 * DEG),

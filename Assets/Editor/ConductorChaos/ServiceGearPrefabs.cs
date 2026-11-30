@@ -50,6 +50,7 @@ namespace ConductorChaos.EditorTools
             Save(FireTool(ServiceGear.GearKind.Extinguisher, ServiceGear.ExtinguisherResource, "Prop_Extinguisher", "Nozzle", 4.5f, null), ServiceGear.ExtinguisherResource);
             Save(FireTool(ServiceGear.GearKind.Welder, ServiceGear.WelderResource, "Prop_Welder", "Flame", 2.5f, flame), ServiceGear.WelderResource);
             Save(FireTool(ServiceGear.GearKind.Mop, ServiceGear.MopResource, "Prop_Mop", "MopHead", 1.4f, null), ServiceGear.MopResource);
+            Save(FireTool(ServiceGear.GearKind.CatchNet, ServiceGear.CatchNetResource, "Prop_CatchNet", "NetHoop", 1.2f, null), ServiceGear.CatchNetResource);
             Save(LooseProp(ServiceGear.MopBucketResource, "Prop_MopBucket", 9f), ServiceGear.MopBucketResource);
             var mess = new GameObject(ChaosMess.Resource);
             mess.AddComponent<NetworkObject>();

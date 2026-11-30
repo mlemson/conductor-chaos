@@ -27,7 +27,8 @@ namespace ConductorChaos.Animals
     [RequireComponent(typeof(NetworkObject), typeof(Rigidbody))]
     public sealed class PlaygroundAnimal : NetworkBehaviour
     {
-        public enum Temperament { Wander, Blocker }
+        // Rascal (Onboard Chaos OC-11, de geit): ChaosGoat op hetzelfde object beslist waar hij heen rent.
+        public enum Temperament { Wander, Blocker, Rascal }
         enum Mood : byte { Idle, Walk, Graze, Startled, Fallen }
 
         [SerializeField] Temperament temperament = Temperament.Wander;
@@ -68,6 +69,12 @@ namespace ConductorChaos.Animals
         Vector3 deckRest;
         ServiceFreightWagon transportDeck;
         Mood shownMood = (Mood)255;
+        Chaos.ChaosGoat rascal;
+
+        /// <summary>Server (ChaosGoat): ren of loop naar een plek; na `seconds` kiest hij opnieuw.</summary>
+        internal void ServerRunTo(Vector3 to, float seconds) => Run(to, seconds);
+        internal void ServerWalkTo(Vector3 to, float seconds) => Walk(to, seconds);
+        internal bool IsBeingDragged { get; private set; }
 
         enum Cross : byte { None, Waiting, ToTrack, Holding, ToFar }
         Cross cross;
@@ -218,6 +225,7 @@ namespace ConductorChaos.Animals
             if (earL) earLRest = earL.localRotation;
             if (earR) earRRest = earR.localRotation;
             face = CharacterFace.OnModel(model);
+            rascal = GetComponent<Chaos.ChaosGoat>();
             home = target = lastPos = transform.position;
             gait = Random.value * 10f;
             if (IsServer)
@@ -266,6 +274,7 @@ namespace ConductorChaos.Animals
                     beingDragged = true;
                     break;
                 }
+            IsBeingDragged = beingDragged;
             var m = (Mood)mood.Value;
             if (m == Mood.Fallen) { if (!beingDragged) Recover(upright); return; }
             if (!upright) { SetMood(Mood.Fallen); fallenSince = -1f; return; }
@@ -284,6 +293,16 @@ namespace ConductorChaos.Animals
             body.AddTorque(tilt * 40f - new Vector3(w.x, 0f, w.z) * 9f, ForceMode.Acceleration);
 
             CheckGiveUp();
+            if (rascal && rascal.ServerControlled) return;                // in het vangnet: ChaosGoat stuurt het lijf
+            if (beingDragged && temperament == Temperament.Rascal)
+            {
+                // Geit: spartelt en trekt de andere kant op; met twee man gaat het makkelijker.
+                SetMood(Mood.Startled);
+                body.AddForce(Flat(transform.forward) * 7f + Random.insideUnitSphere * 4f, ForceMode.Acceleration);
+                body.AddTorque(Vector3.up * Mathf.Sin(Time.time * 9f) * 6f, ForceMode.Acceleration);
+                nextThink = Time.time + .3f;
+                return;
+            }
             if (beingDragged)
             {
                 transportDeck = null;
@@ -390,6 +409,7 @@ namespace ConductorChaos.Animals
             nextThink = Time.time + Random.Range(1.5f, 4f);
             if (cross != Cross.None && cross != Cross.Holding && ThinkCrossing()) return;
 
+            if (temperament == Temperament.Rascal && rascal && rascal.ServerThink(this)) return;
             var lure = AnimalLure.Nearest(transform.position, lureRadius);
             if (lure)
             {

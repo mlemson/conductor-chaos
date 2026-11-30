@@ -11,6 +11,8 @@
 //                   (ChaosMess) schrobt hem weg. De emmer ernaast is een los duwbaar voorwerp.
 //   Koffiekan       (OC-10) vasthouden; hangt de tuit boven een kopje (ChaosCoffeeCup), dan kantelt hij en schenkt.
 //                   Bijvullen: houd hem bij de kraan van de koffiekar.
+//   Vangnet         (OC-11) vasthouden; de hoepel schept laag over de vloer. Haal hem over de geit (ChaosGoat) en hij
+//                   zit erin en gaat mee tot je het net loslaat.
 using ConductorChaos.Chaos;
 using ConductorChaos.Playground;
 using ConductorChaos.Track;
@@ -23,7 +25,7 @@ namespace ConductorChaos.Stations
     [DisallowMultipleComponent, RequireComponent(typeof(Rigidbody))]
     public sealed class ServiceGear : NetworkBehaviour
     {
-        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher, Extinguisher, Welder, Mop, CoffeePot }
+        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher, Extinguisher, Welder, Mop, CoffeePot, CatchNet }
 
         public const string JerrycanResource = "ServiceGear_Jerrycan";
         public const string NozzleResource = "ServiceGear_FuelNozzle";
@@ -34,8 +36,9 @@ namespace ConductorChaos.Stations
         public const string MopBucketResource = "ChaosProp_MopBucket";        // los voorwerp, geen ServiceGear
         public const string CoffeePotResource = "ServiceGear_CoffeePot";
         public const string CoffeeCartResource = "ChaosProp_CoffeeCart";      // los voorwerp, geen ServiceGear
+        public const string CatchNetResource = "ServiceGear_CatchNet";
         public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource, ExtinguisherResource, WelderResource, MopResource,
-            CoffeePotResource };
+            CoffeePotResource, CatchNetResource };
         private const float PotLiters = .8f;                                   // vier kopjes
 
         private const float JerrycanLiters = 20f, HoseLength = 12f;
@@ -79,7 +82,10 @@ namespace ConductorChaos.Stations
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
         internal bool AimsInHand => kind != GearKind.Jerrycan;
         private bool IsFireTool => kind is GearKind.Extinguisher or GearKind.Welder;
-        private bool IsHandTool => IsFireTool || kind is GearKind.Mop or GearKind.CoffeePot;
+        private bool IsHandTool => IsFireTool || kind is GearKind.Mop or GearKind.CoffeePot or GearKind.CatchNet;
+        private bool IsSweeper => kind is GearKind.Mop or GearKind.CatchNet;          // schuin naar de vloer, rust erop
+        internal bool IsHeldByPlayer => holder;
+        internal Vector3 WorkPosition => workPoint ? workPoint.position : transform.position;
         private Vector3 lastMopHead;
         private readonly RaycastHit[] floorProbe = new RaycastHit[12];
         private float nextFoam;
@@ -132,7 +138,7 @@ namespace ConductorChaos.Stations
                 // Blusser en brander rechtop in de hand (model kijkt naar +Z); de dweil wijst met zijn kop vooruit.
                 var grip = RepairPoint.FindDeep(transform, "Grip");
                 if (grip) localGrip = transform.InverseTransformPoint(grip.position);
-                if (kind == GearKind.Mop && workPoint)
+                if (IsSweeper && workPoint)
                     toolFrame = Quaternion.LookRotation(transform.InverseTransformPoint(workPoint.position) - localGrip, Vector3.up);
                 if (kind == GearKind.Extinguisher && workPoint) spray = workPoint.gameObject.AddComponent<ChaosSpray>();
             }
@@ -200,8 +206,8 @@ namespace ConductorChaos.Stations
             if (holder && holder.TryGetControlHand(body, out var gripHand, out var palm, out _) && gripHand == hand)
             {
                 Vector3 aimForward = holder.CabAimForward;
-                if (kind == GearKind.Mop)                                       // dweilkop schuin naar de vloer
-                    aimForward = Quaternion.AngleAxis(38f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
+                if (IsSweeper)                                                  // dweilkop/hoepel schuin naar de vloer
+                    aimForward = Quaternion.AngleAxis(kind == GearKind.Mop ? 38f : 22f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
                 else if (kind == GearKind.CoffeePot && pouring.Value)          // schenken: kan kantelt naar voren
                     aimForward = Quaternion.AngleAxis(45f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
                 Quaternion aim = Quaternion.LookRotation(aimForward, Vector3.up) * Quaternion.Inverse(toolFrame);
@@ -213,7 +219,7 @@ namespace ConductorChaos.Stations
                     Vector3 anchor = rotation * Vector3.Scale(offset, transform.lossyScale);
                     position = hoseStart.position + Vector3.ClampMagnitude(position + anchor - hoseStart.position, HoseLength) - anchor;
                 }
-                if (kind == GearKind.Mop && workPoint) RestOnFloor(palm, ref position, ref rotation);
+                if (IsSweeper && workPoint) RestOnFloor(palm, ref position, ref rotation, kind == GearKind.Mop ? .04f : .32f);
                 body.MovePosition(position);
                 body.MoveRotation(rotation);
                 if (pusherBlade) PushTrackObstacles(holder.transform.position, position, rotation);
@@ -228,6 +234,13 @@ namespace ConductorChaos.Stations
             if (kind == GearKind.Mop)
             {
                 MopTick();
+                return;
+            }
+            if (kind == GearKind.CatchNet)
+            {
+                if (holder && workPoint)
+                    foreach (var goat in ChaosGoat.All)
+                        if (goat && goat.ServerTryNet(this, workPoint.position)) break;
                 return;
             }
             if (kind == GearKind.SnowPusher)
@@ -329,13 +342,13 @@ namespace ConductorChaos.Stations
 
         /// <summary>Server: vastgehouden gereedschap botst niet; de dweilkop mag dus niet door de vloer zakken. Raakt de
         /// lijn van greep naar kop de vloer, dan buigt de dweil daar af en rust de kop er net boven.</summary>
-        private void RestOnFloor(Vector3 palm, ref Vector3 position, ref Quaternion rotation)
+        private void RestOnFloor(Vector3 palm, ref Vector3 position, ref Quaternion rotation, float clearance)
         {
             Vector3 head = position + rotation * Vector3.Scale(transform.InverseTransformPoint(workPoint.position), transform.lossyScale);
             Vector3 reach = head - palm;
             float length = reach.magnitude;
             if (length < .05f) return;
-            int n = Physics.RaycastNonAlloc(palm, reach / length, floorProbe, length + .05f, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(palm, reach / length, floorProbe, length + clearance + .05f, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             Vector3 floor = default;
             for (int i = 0; i < n; i++)
@@ -348,7 +361,7 @@ namespace ConductorChaos.Stations
             }
             if (nearest == float.MaxValue) return;
             // Zelfde richting, maar zo schuin dat de kop over de hele steellengte net boven de vloer uitkomt.
-            float drop = Mathf.Clamp(palm.y - (floor.y + .04f), 0f, length);
+            float drop = Mathf.Clamp(palm.y - (floor.y + clearance), 0f, length);
             Vector3 flat = Vector3.ProjectOnPlane(reach, Vector3.up);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             Vector3 bent = flat.normalized * Mathf.Sqrt(length * length - drop * drop) + Vector3.down * drop;
@@ -468,7 +481,8 @@ namespace ConductorChaos.Stations
             Vector3 awayFromPump = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? -along : along;
             ChaosFire.EnsureOnServer();
             ChaosMess.EnsureOnServer();
-            foreach (var (resource, d) in new[] { (ExtinguisherResource, 2.2f), (WelderResource, 3.0f), (MopResource, 3.9f), (MopBucketResource, 4.7f) })
+            foreach (var (resource, d) in new[] { (ExtinguisherResource, 2.2f), (WelderResource, 3.0f), (MopResource, 3.9f), (MopBucketResource, 4.7f),
+                         (CatchNetResource, 5.4f) })
                 if (TryFloor(platform, edge + inward * 1.2f + awayFromPump * d, out var toolFloor, warn: false) ||
                     TryFloor(platform, edge + inward * 1.6f + awayFromPump * (d + 1f), out toolFloor))
                     Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
