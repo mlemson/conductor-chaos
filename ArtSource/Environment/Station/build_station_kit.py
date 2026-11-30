@@ -38,6 +38,9 @@ import station_building as building  # noqa: E402
 import station_platform as platform  # noqa: E402
 import station_props as props  # noqa: E402
 import tool_props as tools  # noqa: E402
+import chaos_props as chaos  # noqa: E402
+
+CHAOS_DIR = "Assets/Art/Models/Props/Chaos"   # eigen map: de stationsprefabbouwer bouwt hier niet alles opnieuw
 from station_common import GLYPHS, ROOT, mk, text_mesh, write_manifest  # noqa: E402
 from station_common import export as _export  # noqa: E402
 
@@ -148,6 +151,14 @@ def build_tools(manifest):
         export(name, "Props", nodes, density=3000, radius=0.03, manifest=manifest)
 
 
+def build_chaos(manifest, only=None):
+    """Onboard Chaos: gereedschap, koffie & eten, grote bagage, troep en vuur (ChaosPropPrefabs maakt de prefabs)."""
+    for name, (make, density, radius) in chaos.ASSETS.items():
+        if only and name not in only:
+            continue
+        export(name, None, make(), density=density, radius=radius, manifest=manifest, model_dir=CHAOS_DIR)
+
+
 def build_farm(manifest):
     """Boerderijdecor (schuur, stal, hek, poort, drinkbak, hooiberg, ...): zelfde prefabstraat als de stationsprops."""
     for name, (make, density, radius) in farm.ASSETS.items():
@@ -215,7 +226,7 @@ def build_building_variants(manifest):
         build_building_variant(manifest, name)
 
 
-ALL = ("props", "briefing", "tools", "farm", "service", "yard", "platform", "building", "variants", "main", "crew",
+ALL = ("props", "briefing", "tools", "chaos", "farm", "service", "yard", "platform", "building", "variants", "main", "crew",
        "glyphs")
 
 
@@ -229,6 +240,8 @@ def main(which=ALL):
         build_tools(manifest)
     if "farm" in which:
         build_farm(manifest)
+    if "chaos" in which:
+        build_chaos(manifest, [w for w in which if w.startswith(("Prop_", "Luggage_", "Mess_", "Fx_"))])
     if "service" in which:
         build_service(manifest)
     if "yard" in which:

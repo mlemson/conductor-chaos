@@ -2416,6 +2416,608 @@
         "Spot_Item_1",
         "Spot_Item_2"
       ]
+    },
+    "Prop_Extinguisher": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Extinguisher.fbx",
+      "category": "Building",
+      "tris": 1856,
+      "min": [
+        -0.101,
+        -0.006,
+        -0.17
+      ],
+      "max": [
+        0.137,
+        0.59,
+        0.285
+      ],
+      "nodes": [
+        "Prop_Extinguisher",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip",
+        "Nozzle"
+      ]
+    },
+    "Prop_Welder": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Welder.fbx",
+      "category": "Building",
+      "tris": 1432,
+      "min": [
+        -0.074,
+        -0.006,
+        -0.072
+      ],
+      "max": [
+        0.074,
+        0.473,
+        0.267
+      ],
+      "nodes": [
+        "Prop_Welder",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip",
+        "Flame"
+      ]
+    },
+    "Prop_Mop": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Mop.fbx",
+      "category": "Building",
+      "tris": 3628,
+      "min": [
+        -0.296,
+        -0.001,
+        -0.391
+      ],
+      "max": [
+        0.28,
+        0.093,
+        1.084
+      ],
+      "nodes": [
+        "Prop_Mop",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip",
+        "MopHead"
+      ]
+    },
+    "Prop_MopBucket": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_MopBucket.fbx",
+      "category": "Building",
+      "tris": 3120,
+      "min": [
+        -0.321,
+        0.0,
+        -0.182
+      ],
+      "max": [
+        0.242,
+        0.94,
+        0.187
+      ],
+      "nodes": [
+        "Prop_MopBucket",
+        "Mesh",
+        "Col_Main",
+        "Handle"
+      ]
+    },
+    "Prop_CatchNet": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_CatchNet.fbx",
+      "category": "Building",
+      "tris": 3160,
+      "min": [
+        -0.234,
+        -0.01,
+        -0.074
+      ],
+      "max": [
+        0.234,
+        0.309,
+        1.422
+      ],
+      "nodes": [
+        "Prop_CatchNet",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip",
+        "NetHoop"
+      ]
+    },
+    "Prop_CoffeePot": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_CoffeePot.fbx",
+      "category": "Building",
+      "tris": 1216,
+      "min": [
+        -0.098,
+        -0.004,
+        -0.169
+      ],
+      "max": [
+        0.098,
+        0.286,
+        0.213
+      ],
+      "nodes": [
+        "Prop_CoffeePot",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip",
+        "Spout"
+      ]
+    },
+    "Prop_CoffeeCup": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_CoffeeCup.fbx",
+      "category": "Building",
+      "tris": 672,
+      "min": [
+        -0.088,
+        0.0,
+        -0.088
+      ],
+      "max": [
+        0.088,
+        0.09,
+        0.088
+      ],
+      "nodes": [
+        "Prop_CoffeeCup",
+        "Mesh",
+        "Col_Main",
+        "Coffee"
+      ]
+    },
+    "Prop_Tray": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Tray.fbx",
+      "category": "Building",
+      "tris": 592,
+      "min": [
+        -0.243,
+        -0.011,
+        -0.224
+      ],
+      "max": [
+        0.243,
+        0.071,
+        0.224
+      ],
+      "nodes": [
+        "Prop_Tray",
+        "Mesh",
+        "Col_Main"
+      ]
+    },
+    "Prop_Sandwich": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Sandwich.fbx",
+      "category": "Building",
+      "tris": 1424,
+      "min": [
+        -0.132,
+        -0.004,
+        -0.13
+      ],
+      "max": [
+        0.132,
+        0.138,
+        0.13
+      ],
+      "nodes": [
+        "Prop_Sandwich",
+        "Mesh",
+        "Col_Main"
+      ]
+    },
+    "Prop_Toaster": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_Toaster.fbx",
+      "category": "Building",
+      "tris": 984,
+      "min": [
+        -0.222,
+        0.0,
+        -0.132
+      ],
+      "max": [
+        0.185,
+        0.259,
+        0.103
+      ],
+      "nodes": [
+        "Prop_Toaster",
+        "Mesh",
+        "Col_Main",
+        "Smoke"
+      ]
+    },
+    "Prop_CoffeeCart": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_CoffeeCart.fbx",
+      "category": "Building",
+      "tris": 7468,
+      "min": [
+        -0.584,
+        0.0,
+        -0.261
+      ],
+      "max": [
+        0.435,
+        1.012,
+        0.261
+      ],
+      "nodes": [
+        "Prop_CoffeeCart",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Col_3",
+        "Handle",
+        "Tap"
+      ]
+    },
+    "Luggage_Piano": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Piano.fbx",
+      "category": "Building",
+      "tris": 5420,
+      "min": [
+        -0.68,
+        0.0,
+        -0.3
+      ],
+      "max": [
+        0.68,
+        1.35,
+        0.26
+      ],
+      "nodes": [
+        "Luggage_Piano",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip_L",
+        "Grip_R"
+      ]
+    },
+    "Luggage_Plant": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Plant.fbx",
+      "category": "Building",
+      "tris": 8536,
+      "min": [
+        -0.403,
+        0.0,
+        -0.471
+      ],
+      "max": [
+        0.444,
+        1.608,
+        0.383
+      ],
+      "nodes": [
+        "Luggage_Plant",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip"
+      ]
+    },
+    "Luggage_Sofa": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Sofa.fbx",
+      "category": "Building",
+      "tris": 1088,
+      "min": [
+        -0.77,
+        0.0,
+        -0.41
+      ],
+      "max": [
+        0.77,
+        0.78,
+        0.39
+      ],
+      "nodes": [
+        "Luggage_Sofa",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip_L",
+        "Grip_R"
+      ]
+    },
+    "Luggage_Flamingo": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Flamingo.fbx",
+      "category": "Building",
+      "tris": 1992,
+      "min": [
+        -0.519,
+        0.006,
+        -0.585
+      ],
+      "max": [
+        0.519,
+        1.13,
+        0.521
+      ],
+      "nodes": [
+        "Luggage_Flamingo",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip"
+      ]
+    },
+    "Luggage_Clock": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Clock.fbx",
+      "category": "Building",
+      "tris": 1736,
+      "min": [
+        -0.28,
+        0.0,
+        -0.18
+      ],
+      "max": [
+        0.28,
+        1.82,
+        0.198
+      ],
+      "nodes": [
+        "Luggage_Clock",
+        "Mesh",
+        "Col_Main",
+        "Grip"
+      ]
+    },
+    "Luggage_BassCase": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_BassCase.fbx",
+      "category": "Building",
+      "tris": 5216,
+      "min": [
+        -0.366,
+        -0.007,
+        -0.224
+      ],
+      "max": [
+        0.366,
+        1.8,
+        0.195
+      ],
+      "nodes": [
+        "Luggage_BassCase",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip"
+      ]
+    },
+    "Luggage_Surfboard": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Surfboard.fbx",
+      "category": "Building",
+      "tris": 600,
+      "min": [
+        -0.28,
+        -0.1,
+        -1.08
+      ],
+      "max": [
+        0.28,
+        0.203,
+        1.05
+      ],
+      "nodes": [
+        "Luggage_Surfboard",
+        "Mesh",
+        "Col_Main",
+        "Grip"
+      ]
+    },
+    "Luggage_Birdcage": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Birdcage.fbx",
+      "category": "Building",
+      "tris": 3368,
+      "min": [
+        -0.24,
+        0.0,
+        -0.236
+      ],
+      "max": [
+        0.24,
+        0.8,
+        0.236
+      ],
+      "nodes": [
+        "Luggage_Birdcage",
+        "Mesh",
+        "Col_Main",
+        "Grip"
+      ]
+    },
+    "Luggage_Carpet": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Carpet.fbx",
+      "category": "Building",
+      "tris": 2076,
+      "min": [
+        -1.099,
+        -0.006,
+        -0.163
+      ],
+      "max": [
+        1.099,
+        0.326,
+        0.163
+      ],
+      "nodes": [
+        "Luggage_Carpet",
+        "Mesh",
+        "Col_Main",
+        "Grip_L",
+        "Grip_R"
+      ]
+    },
+    "Luggage_Armchair": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Luggage_Armchair.fbx",
+      "category": "Building",
+      "tris": 984,
+      "min": [
+        -0.44,
+        0.0,
+        -0.4
+      ],
+      "max": [
+        0.44,
+        1.08,
+        0.4
+      ],
+      "nodes": [
+        "Luggage_Armchair",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Grip_L",
+        "Grip_R"
+      ]
+    },
+    "Mess_CoffeePuddle": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_CoffeePuddle.fbx",
+      "category": "Building",
+      "tris": 1920,
+      "min": [
+        -0.432,
+        0.006,
+        -0.246
+      ],
+      "max": [
+        0.354,
+        0.015,
+        0.49
+      ],
+      "nodes": [
+        "Mess_CoffeePuddle",
+        "Mesh"
+      ]
+    },
+    "Mess_Mud": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_Mud.fbx",
+      "category": "Building",
+      "tris": 1520,
+      "min": [
+        -0.411,
+        0.006,
+        -0.328
+      ],
+      "max": [
+        0.79,
+        0.039,
+        0.389
+      ],
+      "nodes": [
+        "Mess_Mud",
+        "Mesh"
+      ]
+    },
+    "Mess_GoatDroppings": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_GoatDroppings.fbx",
+      "category": "Building",
+      "tris": 616,
+      "min": [
+        -0.124,
+        0.004,
+        -0.152
+      ],
+      "max": [
+        0.068,
+        0.064,
+        0.114
+      ],
+      "nodes": [
+        "Mess_GoatDroppings",
+        "Mesh"
+      ]
+    },
+    "Mess_Soot": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_Soot.fbx",
+      "category": "Building",
+      "tris": 852,
+      "min": [
+        -0.602,
+        0.004,
+        -0.373
+      ],
+      "max": [
+        0.544,
+        0.041,
+        0.417
+      ],
+      "nodes": [
+        "Mess_Soot",
+        "Mesh"
+      ]
+    },
+    "Mess_Foam": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Mess_Foam.fbx",
+      "category": "Building",
+      "tris": 2390,
+      "min": [
+        -0.236,
+        -0.016,
+        -0.221
+      ],
+      "max": [
+        0.221,
+        0.142,
+        0.16
+      ],
+      "nodes": [
+        "Mess_Foam",
+        "Mesh"
+      ]
+    },
+    "Fx_Flame": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Fx_Flame.fbx",
+      "category": "Building",
+      "tris": 726,
+      "min": [
+        -0.18,
+        0.0,
+        -0.157
+      ],
+      "max": [
+        0.189,
+        0.723,
+        0.15
+      ],
+      "nodes": [
+        "Fx_Flame",
+        "Flame_A",
+        "Flame_B",
+        "Flame_C",
+        "Flame_D",
+        "Flame_E",
+        "Flame_Mid",
+        "Flame_Core",
+        "Flame_Sparks"
+      ]
+    },
+    "Fx_Smoke": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Fx_Smoke.fbx",
+      "category": "Building",
+      "tris": 1710,
+      "min": [
+        -0.243,
+        0.018,
+        -0.234
+      ],
+      "max": [
+        0.221,
+        0.601,
+        0.203
+      ],
+      "nodes": [
+        "Fx_Smoke",
+        "Mesh"
+      ]
     }
   },
   "station": {
@@ -3314,6 +3916,580 @@
         "cells": 0.5,
         "cellSize": 0.4,
         "paint": 1.2
+      }
+    },
+    "M_Chaos_Orange": {
+      "ramp": [
+        "#B5531F",
+        "#DA6B2C",
+        "#E2722B",
+        "#EA7931",
+        "#B79282"
+      ],
+      "smoothness": 0.3,
+      "rampShift": 0.0,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.8,
+        "grime": 0.25
+      }
+    },
+    "M_Chaos_Brass": {
+      "ramp": [
+        "#5B4F3F",
+        "#8E784D",
+        "#C1A15B",
+        "#CFB377",
+        "#D9C08C"
+      ],
+      "smoothness": 0.45,
+      "rampShift": 0.05,
+      "opts": {
+        "cells": 0.3
+      }
+    },
+    "M_Chaos_MopStrands": {
+      "ramp": [
+        "#8C787B",
+        "#A89699",
+        "#C1B0B3",
+        "#CFBFC0",
+        "#E2D2CF"
+      ],
+      "smoothness": 0.05,
+      "rampShift": 0.1,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.3,
+        "paint": 1.2
+      }
+    },
+    "M_Chaos_Warning": {
+      "ramp": [
+        "#C68C2C",
+        "#F6BC33",
+        "#FABF34",
+        "#FBC838",
+        "#FDDB78"
+      ],
+      "smoothness": 0.3,
+      "rampShift": -0.1,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.8,
+        "grime": 0.25
+      }
+    },
+    "M_Chaos_WarningDark": {
+      "ramp": [
+        "#C68C2C",
+        "#F6BC33",
+        "#FABF34",
+        "#FBC838",
+        "#FDDB78"
+      ],
+      "smoothness": 0.3,
+      "rampShift": -0.45,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.8,
+        "grime": 0.25
+      }
+    },
+    "M_Chaos_Netting": {
+      "ramp": [
+        "#D3AA81",
+        "#E7C198",
+        "#EBC69D",
+        "#EECAA1",
+        "#FCDBB4"
+      ],
+      "smoothness": 0.05,
+      "rampShift": 0.0,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Chaos_Coffee": {
+      "ramp": [
+        "#462A21",
+        "#553022",
+        "#593323",
+        "#723F29",
+        "#A66739"
+      ],
+      "smoothness": 0.65,
+      "rampShift": -0.2,
+      "opts": {
+        "cells": 0.0,
+        "grime": 0.0,
+        "flat": 0.4
+      }
+    },
+    "M_Chaos_CoffeeDark": {
+      "ramp": [
+        "#462A21",
+        "#553022",
+        "#593323",
+        "#723F29",
+        "#A66739"
+      ],
+      "smoothness": 0.55,
+      "rampShift": -0.5,
+      "opts": {
+        "cells": 0.0,
+        "grime": 0.0,
+        "flat": 0.4
+      }
+    },
+    "M_Chaos_CoffeeLight": {
+      "ramp": [
+        "#693B2E",
+        "#774332",
+        "#804936",
+        "#8F5039",
+        "#B46D4B"
+      ],
+      "smoothness": 0.7,
+      "rampShift": 0.2,
+      "opts": {
+        "cells": 0.0,
+        "grime": 0.0,
+        "flat": 0.4
+      }
+    },
+    "M_Chaos_Bread": {
+      "ramp": [
+        "#D3AA81",
+        "#E7C198",
+        "#EBC69D",
+        "#EECAA1",
+        "#FCDBB4"
+      ],
+      "smoothness": 0.05,
+      "rampShift": 0.25,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.3
+      }
+    },
+    "M_Chaos_Crust": {
+      "ramp": [
+        "#885642",
+        "#9A6146",
+        "#DB945C",
+        "#EBA462",
+        "#F4B06C"
+      ],
+      "smoothness": 0.05,
+      "rampShift": -0.05,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.3
+      }
+    },
+    "M_Chaos_Lettuce": {
+      "ramp": [
+        "#6F8C35",
+        "#7A9B3C",
+        "#82A740",
+        "#92BC4B",
+        "#A3D25B"
+      ],
+      "smoothness": 0.15,
+      "rampShift": 0.1,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.3
+      }
+    },
+    "M_Chaos_Ham": {
+      "ramp": [
+        "#DABDAE",
+        "#E1C5B5",
+        "#E4C9B8",
+        "#E7CCBD",
+        "#EBD1C1"
+      ],
+      "smoothness": 0.15,
+      "rampShift": -0.25,
+      "opts": {
+        "cells": 0.3
+      }
+    },
+    "M_Chaos_Tomato": {
+      "ramp": [
+        "#872B2B",
+        "#AF3A38",
+        "#B83F3C",
+        "#BE443F",
+        "#D76552"
+      ],
+      "smoothness": 0.35,
+      "rampShift": 0.1,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Chaos_Piano": {
+      "ramp": [
+        "#693B2E",
+        "#774332",
+        "#804936",
+        "#8F5039",
+        "#B46D4B"
+      ],
+      "smoothness": 0.3,
+      "rampShift": 0.0,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.5,
+        "grime": 0.35
+      }
+    },
+    "M_Chaos_PianoDark": {
+      "ramp": [
+        "#693B2E",
+        "#774332",
+        "#804936",
+        "#8F5039",
+        "#B46D4B"
+      ],
+      "smoothness": 0.3,
+      "rampShift": -0.4,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.5,
+        "grime": 0.35
+      }
+    },
+    "M_Chaos_LeafDark": {
+      "ramp": [
+        "#2B3B37",
+        "#395251",
+        "#3D5655",
+        "#466162",
+        "#5B7A7A"
+      ],
+      "smoothness": 0.15,
+      "rampShift": 0.15,
+      "opts": {
+        "cells": 0.6,
+        "cellSize": 0.4,
+        "rim": 0.25
+      }
+    },
+    "M_Chaos_Plum": {
+      "ramp": [
+        "#553642",
+        "#6B4051",
+        "#7C4A5B",
+        "#864E63",
+        "#8C5667"
+      ],
+      "smoothness": 0.1,
+      "rampShift": 0.1,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.5,
+        "paint": 1.1
+      }
+    },
+    "M_Chaos_PlumDark": {
+      "ramp": [
+        "#553642",
+        "#6B4051",
+        "#7C4A5B",
+        "#864E63",
+        "#8C5667"
+      ],
+      "smoothness": 0.1,
+      "rampShift": -0.35,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.5
+      }
+    },
+    "M_Chaos_Pink": {
+      "ramp": [
+        "#8A2440",
+        "#D42A43",
+        "#D14959",
+        "#E6586D",
+        "#F2617B"
+      ],
+      "smoothness": 0.4,
+      "rampShift": 0.4,
+      "opts": {
+        "cells": 0.3,
+        "cellSize": 0.6,
+        "rim": 0.3
+      }
+    },
+    "M_Chaos_PinkDark": {
+      "ramp": [
+        "#8A2440",
+        "#D42A43",
+        "#D14959",
+        "#E6586D",
+        "#F2617B"
+      ],
+      "smoothness": 0.4,
+      "rampShift": -0.05,
+      "opts": {
+        "cells": 0.2
+      }
+    },
+    "M_Chaos_Teal": {
+      "ramp": [
+        "#204052",
+        "#295065",
+        "#2F5A71",
+        "#325E75",
+        "#4A7B9A"
+      ],
+      "smoothness": 0.25,
+      "rampShift": 0.0,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.8,
+        "grime": 0.25
+      }
+    },
+    "M_Chaos_TealDark": {
+      "ramp": [
+        "#204052",
+        "#295065",
+        "#2F5A71",
+        "#325E75",
+        "#4A7B9A"
+      ],
+      "smoothness": 0.25,
+      "rampShift": -0.35,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.8,
+        "grime": 0.25
+      }
+    },
+    "M_Chaos_Maroon": {
+      "ramp": [
+        "#511621",
+        "#5E1A28",
+        "#681E2D",
+        "#752434",
+        "#873142"
+      ],
+      "smoothness": 0.1,
+      "rampShift": 0.05,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.4,
+        "paint": 1.1
+      }
+    },
+    "M_Chaos_Mud": {
+      "ramp": [
+        "#462A21",
+        "#553022",
+        "#593323",
+        "#723F29",
+        "#A66739"
+      ],
+      "smoothness": 0.45,
+      "rampShift": 0.05,
+      "opts": {
+        "cells": 0.5,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_MudDark": {
+      "ramp": [
+        "#462A21",
+        "#553022",
+        "#593323",
+        "#723F29",
+        "#A66739"
+      ],
+      "smoothness": 0.4,
+      "rampShift": -0.35,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_MudWet": {
+      "ramp": [
+        "#6C422A",
+        "#814C32",
+        "#8D543A",
+        "#A56945",
+        "#E59843"
+      ],
+      "smoothness": 0.8,
+      "rampShift": 0.05,
+      "opts": {
+        "cells": 0.2,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_Dropping": {
+      "ramp": [
+        "#392828",
+        "#583430",
+        "#603935",
+        "#643C39",
+        "#714644"
+      ],
+      "smoothness": 0.5,
+      "rampShift": -0.3,
+      "opts": {
+        "cells": 0.0
+      }
+    },
+    "M_Chaos_Soot": {
+      "ramp": [
+        "#2A2730",
+        "#302629",
+        "#33303B",
+        "#403E4B",
+        "#4A4852"
+      ],
+      "smoothness": 0.05,
+      "rampShift": -0.15,
+      "opts": {
+        "cells": 0.4,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_SootLight": {
+      "ramp": [
+        "#2A2730",
+        "#302629",
+        "#33303B",
+        "#403E4B",
+        "#4A4852"
+      ],
+      "smoothness": 0.05,
+      "rampShift": 0.25,
+      "opts": {
+        "cells": 0.3,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_Foam": {
+      "ramp": [
+        "#C2CAEA",
+        "#C7D0F0",
+        "#DFDDEE",
+        "#E7E1EA",
+        "#FDF2EB"
+      ],
+      "smoothness": 0.2,
+      "rampShift": 0.3,
+      "opts": {
+        "cells": 0.2,
+        "cellSize": 0.3,
+        "grime": 0.0
+      }
+    },
+    "M_Chaos_Smoke": {
+      "ramp": [
+        "#6F696E",
+        "#7B7582",
+        "#8E8796",
+        "#958E9C",
+        "#B5AAAC"
+      ],
+      "smoothness": 0.05,
+      "rampShift": 0.1,
+      "opts": {
+        "cells": 0.3,
+        "cellSize": 0.3,
+        "grime": 0.0,
+        "rim": 0.15
+      }
+    },
+    "M_Chaos_SmokeDark": {
+      "ramp": [
+        "#6F696E",
+        "#7B7582",
+        "#8E8796",
+        "#958E9C",
+        "#B5AAAC"
+      ],
+      "smoothness": 0.05,
+      "rampShift": -0.3,
+      "opts": {
+        "cells": 0.3,
+        "cellSize": 0.3,
+        "grime": 0.0,
+        "rim": 0.15
+      }
+    },
+    "M_Chaos_Flame": {
+      "ramp": [
+        "#C68C2C",
+        "#F6BC33",
+        "#FABF34",
+        "#FBC838",
+        "#FDDB78"
+      ],
+      "smoothness": 0.2,
+      "rampShift": -0.05,
+      "opts": {
+        "emissive": 0.9,
+        "noShadow": 1,
+        "cells": 0.0,
+        "grime": 0.0,
+        "rim": 0.0,
+        "spec": 0.0,
+        "edge": 0.0
+      }
+    },
+    "M_Chaos_FlameOuter": {
+      "ramp": [
+        "#B5531F",
+        "#DA6B2C",
+        "#E2722B",
+        "#EA7931",
+        "#B79282"
+      ],
+      "smoothness": 0.2,
+      "rampShift": -0.3,
+      "opts": {
+        "emissive": 0.9,
+        "noShadow": 1,
+        "cells": 0.0,
+        "grime": 0.0,
+        "rim": 0.0,
+        "spec": 0.0,
+        "edge": 0.0
+      }
+    },
+    "M_Chaos_FlameRed": {
+      "ramp": [
+        "#9E3A22",
+        "#B8432A",
+        "#CD4C2C",
+        "#E06A48",
+        "#E79E80"
+      ],
+      "smoothness": 0.2,
+      "rampShift": -0.4,
+      "opts": {
+        "emissive": 0.9,
+        "noShadow": 1,
+        "cells": 0.0,
+        "grime": 0.0,
+        "rim": 0.0,
+        "spec": 0.0,
+        "edge": 0.0
       }
     }
   }
