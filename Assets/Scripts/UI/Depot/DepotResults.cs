@@ -52,7 +52,7 @@ namespace ConductorChaos.UI.Depot
             if (reward.DeliveredPost > 0)
                 Line(left, ref y, "cargo", GameLanguage.Format($"Bonusvracht bezorgd · {reward.DeliveredPost}"), GameLanguage.Format($"{DepotProgress.TicketsPerPost} per stuk"), reward.PostBonus);
             if (reward.DeliveredAnimals > 0)
-                Line(left, ref y, "cargo", GameLanguage.Format($"Schapen afgeleverd · {reward.DeliveredAnimals}"), null, reward.AnimalBonus);
+                Line(left, ref y, "cargo", GameLanguage.Format($"Dieren afgeleverd · {reward.DeliveredAnimals}"), null, reward.AnimalBonus);
             y += 10;
             DepotUi.Icon(left, "ticket", 30, y, 50);
             DepotUi.Txt(left, GameLanguage.Text("Totaal"), 92, y, 200, 50, 30, ChaosUI.Paper, true);

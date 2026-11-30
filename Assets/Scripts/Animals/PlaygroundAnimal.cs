@@ -63,6 +63,7 @@ namespace ConductorChaos.Animals
         float nextThink, moodUntil, fallenSince = -1f, gait, speedSeen, earTwitch;
         bool grounded;
         bool transportAnimal;
+        BoxCollider transportPlatform;
         float escapeAt, escapeSide, jumpUntil;
         Vector3 deckRest;
         ServiceFreightWagon transportDeck;
@@ -77,10 +78,11 @@ namespace ConductorChaos.Animals
 
         public bool IsDown => (Mood)mood.Value == Mood.Fallen;
 
-        internal void PrepareForTransport()
+        internal void PrepareForTransport(BoxCollider platform, float carryMass)
         {
             transportAnimal = true;
-            GetComponent<Rigidbody>().mass = 11f;
+            transportPlatform = platform;
+            GetComponent<Rigidbody>().mass = carryMass;
             roamRadius = 2.5f;
             brace = .8f;
         }
@@ -396,7 +398,9 @@ namespace ConductorChaos.Animals
                 Vector2 c = Random.insideUnitCircle * roamRadius;
                 Vector3 p = home + new Vector3(c.x, 0f, c.y);
                 if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) &&
-                    hit.normal.y > 0.8f && Mathf.Abs(hit.point.y - transform.position.y) < 0.8f)
+                    hit.normal.y > 0.8f && Mathf.Abs(hit.point.y - transform.position.y) < 0.8f &&
+                    (!transportPlatform || !ServiceStation.Contains(transportPlatform, home + Vector3.up * .3f) ||
+                     ServiceStation.Contains(transportPlatform, hit.point + Vector3.up * .3f)))
                 { Walk(hit.point, 12f); return; }
             }
             SetMood(r < 0.8f ? Mood.Graze : Mood.Idle);

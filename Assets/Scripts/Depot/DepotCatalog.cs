@@ -129,7 +129,7 @@ namespace ConductorChaos.Depot
                 Highlights = new[] { "Haarspeldbochten", "Sneeuwlawines" } },
             new LevelInfo { Index = 5, Scene = ServiceRun.FifthLevelScene, Label = "LEVEL 5", Name = "Door het woud", Photo = "Fernwood",
                 Summary = "Dicht loofbos, stammen op het spoor en twee bruggen onder tijdsdruk.", Distance = "± 950 m", Difficulty = 6,
-                Highlights = new[] { "Rollende boomstammen", "Beukenbos", "Bonus · schapen vervoeren" } },
+                Highlights = new[] { "Rollende boomstammen", "Beukenbos" } },
             new LevelInfo { Index = 6, Scene = ServiceRun.SixthLevelScene, Label = "LEVEL 6", Name = "Door de rode kloof", Photo = "Redrock",
                 Summary = "De woestijn in: langs de rode kloof, steenlawines en een schraagbrug over het ravijn.", Distance = "± 650 m", Difficulty = 7,
                 Highlights = new[] { "Bizonkudde", "Rotsboog" } },

@@ -576,8 +576,7 @@ namespace ConductorChaos.UI.Depot
             float stripHeight = crew ? 236 : 256;
             var strip = DepotUi.Panel(stage, GameLanguage.Text("Treinstel"), 24, top, 1552, stripHeight, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Txt(strip, GameLanguage.Text("Je treinstel"), 20, 10, 400, 40, 24, ChaosUI.Paper, true);
-            if (level == 5)
-                DepotUi.Txt(strip, GameLanguage.Text("Koppel een open goederenwagon voor de schapenbonus."), 410, 10, 780, 40, 16, ChaosUI.Muted);
+            DepotUi.Txt(strip, GameLanguage.Text("Met een open goederenwagon kun je dieren vervoeren voor bonuskaartjes."), 410, 10, 780, 40, 16, ChaosUI.Muted);
             DepotUi.Txt(strip, $"{loadout.Wagons.Count} / {train.MaxWagons} wagons", 1226, 10, 304, 40, 18, ChaosUI.Muted, true, TextAnchor.MiddleRight);
 
             // Loc en wagons delen één spoorhoogte en één schaal, zodat de wielen op één lijn staan en de maten kloppen.

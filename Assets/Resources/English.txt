@@ -484,7 +484,5 @@ Natte rails · rem eerder	Wet rails · brake earlier
 Voortgang wissen	Reset progression
 Opnieuw beginnen?	Start over?
 Je wist je kaartjes, gekochte treinen, wagons en upgrades, behaalde levels en beste tijden. Je begint opnieuw bij de intro.	This clears your tickets, purchased trains, wagons and upgrades, completed levels and best times. You will start again from the tutorial.
-Bonus · schapen vervoeren	Bonus · transport sheep
-Koppel een open goederenwagon voor de schapenbonus.	Attach a flatbed wagon for the sheep bonus.
-\nBonus: pak de schapen op het vertrekperron en zet ze in de open goederenwagon. In co-op proberen ze te ontsnappen. Verdien tot {0} kaartjes per schaap dat mee aankomt.	\nBonus: pick up the sheep at the departure platform and load them onto the flatbed wagon. In co-op they try to escape. Earn up to {0} tickets for each sheep that arrives.
-Schapen afgeleverd · {0}	Sheep delivered · {0}
+Met een open goederenwagon kun je dieren vervoeren voor bonuskaartjes.	Use a flatbed wagon to carry animals for bonus tickets.
+Dieren afgeleverd · {0}	Animals delivered · {0}

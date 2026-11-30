@@ -143,7 +143,7 @@ namespace ConductorChaos.UI
                         foreach (var point in wagon.GetComponentsInChildren<Track.RepairPoint>())
                             if (point.IsSpawned && point.IsBroken) repaired = false;
             reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, run.MusicDuration, done, repaired,
-                run.BonusPassengers, run.BonusPost, run.AnimalProgress);
+                run.BonusPassengers, run.BonusPost, run.DeliveredAnimals);
         }
 
         private void ShowResults(PlaygroundHost host, ServiceRun run)
@@ -248,8 +248,6 @@ namespace ConductorChaos.UI
             foreach (var objective in run.ActiveObjectives)
                 rows.Add(new ObjectiveCard.Row(objective is ServiceWaterDelivery ? $"{objective.Title} · {run.WaterPercent}% / 40%" : objective.Title,
                     run.ProgressOf(objective), objective.Target));
-            if (run.AnimalTarget > 0)
-                rows.Add(new ObjectiveCard.Row(GameLanguage.Text("Bonus · schapen vervoeren"), run.AnimalProgress, run.AnimalTarget));
             string icon = run.Objective ? run.Objective.Icon : "route";
             if (!ChaosUISpriteCatalog.Find(icon)) icon = "route";
             string step = run.CombinesObjectives ? CombinedStep(run) : NextServiceStep(run);
@@ -402,8 +400,6 @@ namespace ConductorChaos.UI
                 ServiceRun.SeventhLevelScene => GameLanguage.Text("\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden."),
                 _ => string.Empty
             });
-            if (run.AnimalTarget > 0)
-                text.Append(GameLanguage.Format($"\nBonus: pak de schapen op het vertrekperron en zet ze in de open goederenwagon. In co-op proberen ze te ontsnappen. Verdien tot {DepotProgress.TicketsPerAnimal} kaartjes per schaap dat mee aankomt."));
             if (run.HasStops)
                 text.Append(GameLanguage.Format($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. ") + (run.ForbiddenFreightEndsRun
                     ? GameLanguage.Text("Met verboden vracht eindigt de rit.") : GameLanguage.Format($"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden.")));
