@@ -3,11 +3,13 @@
 //   * Breng een volle kop (ChaosCoffeeCup) tot vlak bij hem: hij pakt hem aan, houdt hem even vast en kijkt blij.
 //   * Duurt het te lang, dan geeft hij het op en kijkt hij chagrijnig (telt als gemist).
 //   * Eén keer per rit doet een zittende reiziger zijn tas open en springt er een geit uit (ChaosGoat, OC-11).
+//   * Restauratiewagon (#276): in een scherpe bocht schiet af en toe een kopje van een tafeltje (dat valt om en morst).
 // Clients krijgen alleen de bestellingen en tonen zelf het zwevende kopje, de kop in de hand en het gezicht.
 using System;
 using System.Collections.Generic;
 using ConductorChaos.Characters;
 using ConductorChaos.Playground;
+using ConductorChaos.Stations;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -56,7 +58,9 @@ namespace ConductorChaos.Chaos
         private readonly NetworkVariable<int> served = new(), missed = new();
         private readonly Dictionary<ulong, float> until = new();             // server: einde van wachten/tonen per reiziger
         private readonly Dictionary<ulong, Shown> shown = new();
-        private float nextOrder, nextTick, goatAt;
+        private float nextOrder, nextTick, goatAt, nextSlide;
+        private readonly List<Rigidbody> tableCups = new();
+        private Vector3 lastHeading;
         private bool goatDone;
         private TrainDrive train;
 
@@ -99,6 +103,42 @@ namespace ConductorChaos.Chaos
         }
 
         // ------------------------------------------------------------------ server
+
+        /// <summary>Server: dit kopje staat op een tafeltje in de restauratiewagon en kan in een bocht wegschuiven.</summary>
+        internal void ServerRegisterTableCup(Rigidbody cup)
+        {
+            if (IsServer && cup) tableCups.Add(cup);
+        }
+
+        /// <summary>Server: zijwaartse versnelling van de trein (m/s²); boven ~1 m/s² glijdt er een kopje van tafel.</summary>
+        private void SlideCupsInCurves()
+        {
+            tableCups.RemoveAll(c => !c);
+            if (tableCups.Count == 0 || !TrainMoving()) { lastHeading = Vector3.zero; return; }
+            var loco = train.LocomotiveBody;
+            Vector3 v = TrainDrive.GuidedBodyVelocity(loco, loco.position);
+            v.y = 0f;
+            float speed = v.magnitude;
+            Vector3 heading = v / Mathf.Max(speed, .01f);
+            if (lastHeading != Vector3.zero)
+            {
+                float turn = Vector3.SignedAngle(lastHeading, heading, Vector3.up) * Mathf.Deg2Rad / Time.fixedDeltaTime;
+                float lateral = speed * Mathf.Abs(turn);
+                if (lateral > 1f && Time.time >= nextSlide)
+                {
+                    nextSlide = Time.time + UnityEngine.Random.Range(1.2f, 2.5f);
+                    var cup = tableCups[UnityEngine.Random.Range(0, tableCups.Count)];
+                    if (ServiceGear.IsStowed(cup))
+                    {
+                        ServiceGear.Unstow(cup);
+                        // Naar de buitenkant van de bocht, harder naarmate de bocht scherper is.
+                        Vector3 outward = Vector3.Cross(Vector3.up, heading) * -Mathf.Sign(turn);
+                        cup.AddForce(outward * Mathf.Clamp(lateral * .6f, .6f, 2.2f), ForceMode.VelocityChange);
+                    }
+                }
+            }
+            lastHeading = heading;
+        }
 
         /// <summary>Server: laat `passenger` koffie bestellen (ook voor tests en latere incidenten).</summary>
         internal bool ServerOrder(PlaygroundPassenger passenger)
@@ -170,6 +210,7 @@ namespace ConductorChaos.Chaos
                     }
                 }
             }
+            SlideCupsInCurves();
             if (!goatDone && Time.time >= goatAt)
             {
                 goatAt = Time.time + 20f;                                     // geen geschikte reiziger: zo nog eens

@@ -7,7 +7,7 @@ namespace ConductorChaos.Depot
 {
     public enum TrainKind : byte { Steam, Diesel, Modern, Futuristic }
 
-    public enum WagonKind : byte { Flatbed, Regional, Cargo, Cattle, Tank, DieselCoach, ModernCoach, FuturisticCoach, DieselCoachDoors }
+    public enum WagonKind : byte { Flatbed, Regional, Cargo, Cattle, Tank, DieselCoach, ModernCoach, FuturisticCoach, DieselCoachDoors, DiningCar }
 
     public sealed class TrainInfo
     {
@@ -106,6 +106,9 @@ namespace ConductorChaos.Depot
                 Seats = 10, Sprite = "diesel_coach", HasSet = true, Set = TrainKind.Diesel, Weight = 1, Breakdowns = new[] { "Dakventilator", "Aspot", "Remslang" } },
             new WagonInfo { Kind = WagonKind.ModernCoach, Name = "Modern rijtuig", Capacity = "Extra zitplaatsen", Category = CategoryPassengers,
                 Seats = 12, Sprite = "modern_coach", HasSet = true, Set = TrainKind.Modern, Weight = 1, Breakdowns = new[] { "Aircon", "Aspot", "Remslang" } },
+            // Onboard Chaos (#276): bar met koffieketel en tafeltjes; de koffiekar staat hier, kopjes schuiven in bochten.
+            new WagonInfo { Kind = WagonKind.DiningCar, Name = "Restauratiewagon", Capacity = "Koffie en broodjes; kopjes schuiven in de bocht", Category = CategoryPassengers,
+                Sprite = "dining", Cost = 900, Weight = 1, Breakdowns = new[] { "Dakventilator", "Aspot", "Remslang" } },
             new WagonInfo { Kind = WagonKind.FuturisticCoach, Name = "Futuristisch rijtuig", Capacity = "Extra zitplaatsen", Category = CategoryPassengers,
                 Seats = 12, Sprite = "futur_coach", HasSet = true, Set = TrainKind.Futuristic, Weight = 1, Breakdowns = new[] { "Koeler", "Aspot", "Remslang" } },
         };
@@ -156,7 +159,7 @@ namespace ConductorChaos.Depot
         }
 
         /// <summary>Het regionale rijtuig is het ene rijtuig van de lijn, met de zittende reizigers erin: maximaal één.</summary>
-        public static bool IsUnique(WagonKind kind) => kind is WagonKind.Regional or WagonKind.DieselCoachDoors;
+        public static bool IsUnique(WagonKind kind) => kind is WagonKind.Regional or WagonKind.DieselCoachDoors or WagonKind.DiningCar;
 
         public static int PassengerCoachIndex(List<WagonKind> wagons)
         {

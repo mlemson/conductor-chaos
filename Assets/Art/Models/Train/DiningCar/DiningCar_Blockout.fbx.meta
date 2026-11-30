@@ -1,0 +1,191 @@
+fileFormatVersion: 2
+guid: c615fce7df6d3045f6a2e7256eb1b99d
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Body
+    second: {fileID: 2100000, guid: d42fc342556ff9961cdf1b3d5ec43462, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_BodyLow
+    second: {fileID: 2100000, guid: c4490941d92cdc5b19c2813f05af7969, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Panel
+    second: {fileID: 2100000, guid: 457d8769d20fb0ea2985c2ccc2969418, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Cream
+    second: {fileID: 2100000, guid: 8b73353db97b2d12c09697ebaa98997d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Roof
+    second: {fileID: 2100000, guid: 02a31afdde6ca4775e31f59b7dd67c6d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Gold
+    second: {fileID: 2100000, guid: 08172f038ecb88baa18568678a9835ba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Seat
+    second: {fileID: 2100000, guid: 645c37bc00fc59c1108236ef7caf6816, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Head
+    second: {fileID: 2100000, guid: ba90862f07b88ca07da2c5792837e8e4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Wood
+    second: {fileID: 2100000, guid: d6e20a5707b598ada41311af4eeab172, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_WoodDark
+    second: {fileID: 2100000, guid: ae9efb330ec26383bffe794ac35d2e7c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Cloth
+    second: {fileID: 2100000, guid: 8c4cb6dc728b8f11a8b7176b2f194717, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Curtain
+    second: {fileID: 2100000, guid: 3a3626b2b54ecf4bcceb39adfdb5e529, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Brass
+    second: {fileID: 2100000, guid: 61731bc818d03cecb8aa17c350394caf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Cup
+    second: {fileID: 2100000, guid: 6b6c03a127efa9d771db40ecba5bb9c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Toast
+    second: {fileID: 2100000, guid: abece0de895fea0f317c160ef84cb983, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Flower
+    second: {fileID: 2100000, guid: b5d4cef3294630c05ebf9932ade1e7ac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Leaf
+    second: {fileID: 2100000, guid: 98eaca76a17238e6325530616f023f49, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Cake
+    second: {fileID: 2100000, guid: de7dad1d9c5abe169bf6ac4df47abe03, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Trim
+    second: {fileID: 2100000, guid: eb2a14a8cf65a6037db5f7e6a3a1f2d2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Wheel
+    second: {fileID: 2100000, guid: 353c13fe079d21a7cffdd24d600474d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Metal
+    second: {fileID: 2100000, guid: 35c667742c0073362199b653eece5405, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Interact
+    second: {fileID: 2100000, guid: bd95ef1af353730c5ff2acdc157b18be, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Inner
+    second: {fileID: 2100000, guid: 91839982f5992f54b4d18eb90582b4b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Floor
+    second: {fileID: 2100000, guid: 52fbd8e15aa0ad92cdd7913eb38e7920, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Smoke
+    second: {fileID: 2100000, guid: 7e96f79f6bc635c30d3bb8d254ad46b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Steam
+    second: {fileID: 2100000, guid: f08d8a3a93a6039b6f7a3dad25f09b0a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Go
+    second: {fileID: 2100000, guid: 7e62e1b01c4ae00a6ba155a496fcbddc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Glass
+    second: {fileID: 2100000, guid: bd647cc09b3ba1c65ec62518bb61f04a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_GlassShine
+    second: {fileID: 2100000, guid: 1c2e06aafd5ecb880144cd8e98d37133, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_GlassDark
+    second: {fileID: 2100000, guid: f95f2e443c03417c6bb1ef00be963338, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Lamp
+    second: {fileID: 2100000, guid: 2b666f0962dfa41d4159d324bcca0836, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DiningCar_Hot
+    second: {fileID: 2100000, guid: 1ed795d008600eb9cefe0bae29d2d901, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+    isReadable: 1
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

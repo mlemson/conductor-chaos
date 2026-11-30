@@ -529,7 +529,10 @@ namespace ConductorChaos.Stations
             ChaosMess.EnsureOnServer();
             ChaosCoffee.EnsureOnServer();
             var coach = train.ServiceCoachBody;
-            Rigidbody freight = null;
+            Rigidbody freight = null, dining = null;
+            foreach (var wagon in train.CoupledWagons)
+                if (wagon && wagon.TryGetComponent<ServiceFreightWagon>(out var car) && car.Kind == Depot.WagonKind.DiningCar)
+                    dining = wagon;
             foreach (var wagon in train.CoupledWagons)
                 if (wagon && wagon.TryGetComponent<ServiceFreightWagon>(out var bay) &&
                     bay.Kind is Depot.WagonKind.Cargo or Depot.WagonKind.Flatbed)
@@ -537,7 +540,23 @@ namespace ConductorChaos.Stations
                     freight = wagon;
                     break;
                 }
-            if (coach)
+            if (dining)
+            {
+                // Restauratiewagon (#276): de koffiekar staat hier, en op elk tafeltje een half vol kopje.
+                var cartSize = new Vector3(.57f, .52f, .28f);
+                if (TryOnboardSpot(dining, cartSize, dining.rotation, out var diningFloor))
+                    SpawnCoffeeCart(diningFloor, dining.rotation, dining);
+                foreach (var t in dining.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!t.name.StartsWith("Table_", System.StringComparison.Ordinal)) continue;
+                    var cup = Spawn(ChaosCoffeeCup.Resource, t.position + Vector3.up * .01f, dining.rotation, null);
+                    if (!cup) continue;
+                    cup.GetComponent<ChaosCoffeeCup>().Pour(.1f, LiquidKind.Coffee);
+                    Stow(cup, dining);
+                    ChaosCoffee.Current?.ServerRegisterTableCup(cup.GetComponent<Rigidbody>());
+                }
+            }
+            else if (coach)
             {
                 var cartSize = new Vector3(.57f, .52f, .28f);
                 if (TryOnboardSpot(coach, cartSize, coach.rotation, out var cartFloor))

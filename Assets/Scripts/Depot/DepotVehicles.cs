@@ -124,6 +124,9 @@ namespace ConductorChaos.Depot
             instance.transform.localRotation = Quaternion.identity;
             instance.transform.localScale = Vector3.one;
             PrepareVehicle(root, instance.transform);
+            // Restauratiewagon (#276): de ketel op de bar vult de koffiekan bij, net als de kraan van de koffiekar.
+            if (kind == WagonKind.DiningCar && RepairPoint.FindDeep(instance.transform, "Bar_Urn_Tap") is { } tap)
+                instance.gameObject.AddComponent<Chaos.ChaosCoffeeCart>().Configure(tap);
             return instance.transform;
         }
 

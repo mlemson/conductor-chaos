@@ -22,3 +22,4 @@ MonoBehaviour:
   dieselCoachDoors: {fileID: 919132149155446097, guid: af711d602ce617b5bdad8446bca8fe85, type: 3}
   modernCoach: {fileID: 919132149155446097, guid: 5a15ce8850d11da76dc6761527d4daeb, type: 3}
   futuristicCoach: {fileID: 919132149155446097, guid: 6b8dd0b55fbd3a2b189f3d8b3d04f070, type: 3}
+  diningCar: {fileID: 919132149155446097, guid: c615fce7df6d3045f6a2e7256eb1b99d, type: 3}

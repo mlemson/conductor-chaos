@@ -20,6 +20,7 @@ namespace ConductorChaos.Depot
         public GameObject dieselCoachDoors;
         public GameObject modernCoach;
         public GameObject futuristicCoach;
+        public GameObject diningCar;
 
         private static DepotModels cached;
 
@@ -49,6 +50,7 @@ namespace ConductorChaos.Depot
             WagonKind.DieselCoachDoors => dieselCoachDoors,
             WagonKind.ModernCoach => modernCoach,
             WagonKind.FuturisticCoach => futuristicCoach,
+            WagonKind.DiningCar => diningCar,
             _ => null
         };
     }
