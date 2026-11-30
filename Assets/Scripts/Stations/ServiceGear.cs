@@ -3,7 +3,13 @@
 //   Jerrycan        20 liter diesel. Houd hem vast met de tuit boven de gele vuldop van de diesel: dan loopt hij leeg in de tank.
 //   Pompslang       spuitmond aan een dieselpomp op het perron. Vasthouden bij de vuldop = tanken.
 //   Sneeuwschuiver  breed blad: duwt lage obstakels van het spoor terwijl je hem vasthoudt.
+//   Brandblusser    (Onboard Chaos OC-07) vasthouden en met de andere hand knijpen = schuim spuiten: blust vuur
+//                   (ChaosFire), duwt lichte spullen weg en duwt jou een beetje terug. Beperkte vulling.
+//   Lasbrander      (OC-08) zelfde trigger = vlam aan: last kapotte onderdelen dicht (RepairPoint-bout, stoomleiding)
+//                   en steekt alles wat brandbaar is aan, ook mensen, per ongeluk of expres.
+using ConductorChaos.Chaos;
 using ConductorChaos.Playground;
+using ConductorChaos.Track;
 using ConductorChaos.Yard;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,15 +19,18 @@ namespace ConductorChaos.Stations
     [DisallowMultipleComponent, RequireComponent(typeof(Rigidbody))]
     public sealed class ServiceGear : NetworkBehaviour
     {
-        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher }
+        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher, Extinguisher, Welder }
 
         public const string JerrycanResource = "ServiceGear_Jerrycan";
         public const string NozzleResource = "ServiceGear_FuelNozzle";
         public const string PusherResource = "ServiceGear_SnowPusher";
-        public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource };
+        public const string ExtinguisherResource = "ServiceGear_Extinguisher";
+        public const string WelderResource = "ServiceGear_Welder";
+        public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource, ExtinguisherResource, WelderResource };
 
         private const float JerrycanLiters = 20f, HoseLength = 12f;
         private const float PushAcceleration = 22f, MaxPushSpeed = 2.7f;
+        private const float ExtinguisherSeconds = 18f, SprayRange = 3.2f, SprayAngle = 26f, WeldEvery = .5f;
         private static readonly float[] PusherPlatformOffsets = { 5.5f, -5.5f, 3.5f, -3.5f, 7.5f, -7.5f, 1.5f, -1.5f, 0f };
 
         [SerializeField] private GearKind kind;
@@ -32,11 +41,20 @@ namespace ConductorChaos.Stations
         [Tooltip("Spuitmond: model van de pomp die op het perron komt te staan.")]
         [SerializeField] private GameObject pumpModel;
         [SerializeField] private Material hoseMaterial;
+        [Tooltip("Blusser en lasbrander: waar het schuim/de vlam uitkomt (Nozzle / Flame in het model).")]
+        [SerializeField] private Transform workPoint;
+        [Tooltip("Lasbrander: de vlam (ChaosFlameVisual) op de brander.")]
+        [SerializeField] private ChaosFlameVisual torchFlame;
 
         private readonly NetworkVariable<float> liters = new(JerrycanLiters);
         private readonly NetworkVariable<bool> pouring = new();
         private readonly NetworkVariable<Vector3> pumpPosition = new();
         private readonly NetworkVariable<Quaternion> pumpRotation = new(Quaternion.identity);
+        private readonly NetworkVariable<bool> firing = new();
+        private readonly NetworkVariable<float> charge = new(1f);
+        private ChaosSpray spray;
+        private float nextWeld;
+        private readonly Collider[] toolHits = new Collider[24];
 
         private Rigidbody body;
         private GameObject pump;
@@ -50,6 +68,8 @@ namespace ConductorChaos.Stations
         internal GearKind Kind => kind;
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
         internal bool AimsInHand => kind != GearKind.Jerrycan;
+        private bool IsFireTool => kind is GearKind.Extinguisher or GearKind.Welder;
+        internal float Charge => charge.Value;
         internal Rigidbody Body => body;
 
         /// <summary>Door de prefabbouwer.</summary>
@@ -60,6 +80,14 @@ namespace ConductorChaos.Stations
             hoseIn = hose;
             pumpModel = pumpAsset;
             hoseMaterial = hoseLook;
+        }
+
+        /// <summary>Door de prefabbouwer: brandblusser of lasbrander.</summary>
+        public void ConfigureFireTool(GearKind gear, Transform work, ChaosFlameVisual flame)
+        {
+            kind = gear;
+            workPoint = work;
+            torchFlame = flame;
         }
 
         private void Awake()
@@ -76,6 +104,13 @@ namespace ConductorChaos.Stations
                 if (grip) localGrip = grip.localPosition;
                 if (pusherBlade)
                     toolFrame = Quaternion.LookRotation(pusherBlade.transform.localPosition - localGrip, Vector3.up);
+            }
+            else if (IsFireTool)
+            {
+                // Rechtop in de hand (model kijkt naar +Z), gegrepen bij de hendel/de fles.
+                var grip = RepairPoint.FindDeep(transform, "Grip");
+                if (grip) localGrip = transform.InverseTransformPoint(grip.position);
+                if (kind == GearKind.Extinguisher && workPoint) spray = workPoint.gameObject.AddComponent<ChaosSpray>();
             }
             else if (spout)
             {
@@ -154,6 +189,11 @@ namespace ConductorChaos.Stations
             }
             else if (hand) Release(hand);
 
+            if (IsFireTool)
+            {
+                FireToolTick();
+                return;
+            }
             if (kind == GearKind.SnowPusher)
                 return;
             if (!spout) return;
@@ -166,6 +206,13 @@ namespace ConductorChaos.Stations
 
         private void Update()
         {
+            if (IsFireTool)
+            {
+                bool on = IsSpawned && firing.Value;
+                if (spray) spray.SetOn(on);
+                if (torchFlame) torchFlame.SetSize(on ? 1f : 0f, false);
+                return;
+            }
             if (!spout) return;
             spout.Open = IsSpawned && pouring.Value;
             spout.GuidedInlet = spout.Open ? NearbyDieselFiller() : null;
@@ -189,6 +236,59 @@ namespace ConductorChaos.Stations
                 float velocityGain = MaxPushSpeed - Vector3.Dot(obstacle.linearVelocity, away);
                 if (velocityGain > 0f)
                     obstacle.AddForce(away * Mathf.Min(velocityGain, PushAcceleration * Time.fixedDeltaTime), ForceMode.VelocityChange);
+            }
+        }
+
+        /// <summary>Server: blusser spuit of lasbrander brandt zolang de houder met zijn andere hand knijpt.</summary>
+        private void FireToolTick()
+        {
+            float dt = Time.fixedDeltaTime;
+            bool pressing = false;
+            bool held = holder && holder.TryGetToolTrigger(body, out pressing);
+            bool on = held && pressing && (kind == GearKind.Welder || charge.Value > 0f);
+            if (firing.Value != on) firing.Value = on;
+            if (!on || !workPoint) return;
+            var fire = ChaosFire.EnsureOnServer();
+            Vector3 tip = workPoint.position, direction = transform.forward;
+            if (kind == GearKind.Extinguisher)
+            {
+                charge.Value = Mathf.Max(0f, charge.Value - dt / ExtinguisherSeconds);
+                if (fire) fire.ServerCool(tip, direction, SprayRange, SprayAngle, dt * .9f);
+                Blow(tip, direction);
+                if (holder.TryGetComponent<Rigidbody>(out var holderBody))
+                    holderBody.AddForce(Vector3.ProjectOnPlane(-direction, Vector3.up) * 4f, ForceMode.Acceleration);
+                return;
+            }
+            Vector3 hot = tip + direction * .1f;
+            if (fire) fire.ServerHeat(hot, .15f, dt);
+            if (Time.time < nextWeld) return;
+            int n = Physics.OverlapSphereNonAlloc(hot, .16f, toolHits, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+            {
+                var point = toolHits[i].GetComponentInParent<RepairPoint>();
+                if (point && point.IsBroken && toolHits[i] == point.BoltCollider)
+                {
+                    point.ServerHit(point.MinImpactSpeed + .5f);
+                    nextWeld = Time.time + WeldEvery;
+                }
+                else if (toolHits[i].GetComponentInParent<TrainDrive>() is { } train)
+                    train.TryRepairSteamPipe(toolHits[i], 2f);
+            }
+        }
+
+        /// <summary>Server: het schuim duwt lichte losse spullen in de straal weg.</summary>
+        private void Blow(Vector3 tip, Vector3 direction)
+        {
+            float cos = Mathf.Cos(SprayAngle * Mathf.Deg2Rad);
+            int n = Physics.OverlapSphereNonAlloc(tip + direction * SprayRange * .5f, SprayRange * .5f, toolHits, ~0,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var other = toolHits[i].attachedRigidbody;
+                if (!other || other == body || other.isKinematic || other.mass > 25f || other.GetComponentInParent<PlaygroundPlayer>() == holder) continue;
+                Vector3 to = other.worldCenterOfMass - tip;
+                if (Vector3.Dot(to.normalized, direction) < cos) continue;
+                other.AddForce(direction * 7f, ForceMode.Acceleration);
             }
         }
 
@@ -221,7 +321,7 @@ namespace ConductorChaos.Stations
         internal static void SpawnAtDeparture(ServiceStation departure, Transform train, bool diesel, bool snow)
         {
             var platform = departure ? departure.Platform : null;
-            if (!platform || !train || (!diesel && !snow)) return;
+            if (!platform || !train) return;
             Physics.SyncTransforms();
             Vector3 along = platform.size.x >= platform.size.z ? platform.transform.right : platform.transform.forward;
             along = Vector3.ProjectOnPlane(along, Vector3.up).normalized;
@@ -248,6 +348,13 @@ namespace ConductorChaos.Stations
                         Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
             }
             if (snow) SpawnPusher(platform, edge + inward * 1.6f, along);
+            // Onboard Chaos: brandblusser en lasbrander liggen bij elke dienst klaar, aan de andere kant van de loc.
+            Vector3 awayFromPump = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? -along : along;
+            ChaosFire.EnsureOnServer();
+            foreach (var (resource, d) in new[] { (ExtinguisherResource, 2.2f), (WelderResource, 3.0f) })
+                if (TryFloor(platform, edge + inward * 1.2f + awayFromPump * d, out var toolFloor, warn: false) ||
+                    TryFloor(platform, edge + inward * 1.6f + awayFromPump * (d + 1f), out toolFloor))
+                    Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
         }
 
         private static void SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)

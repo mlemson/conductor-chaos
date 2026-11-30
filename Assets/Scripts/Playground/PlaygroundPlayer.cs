@@ -51,6 +51,26 @@ namespace ConductorChaos.Playground
             pressing = inLeft ? rightHeld && right is { HasGrip: false } : inRight && leftHeld && left is { HasGrip: false };
             return inLeft || inRight;
         }
+        /// <summary>Server: houdt de speler `tool` in één hand, en knijpt hij met de andere (lege) hand? Zelfde trigger als de
+        /// kaartjestang: blusser spuiten, lasbrander aan (Onboard Chaos).</summary>
+        internal bool TryGetToolTrigger(Rigidbody tool, out bool pressing)
+        {
+            bool inLeft = leftHeld && left != null && left.IsHoldingBody(tool);
+            bool inRight = rightHeld && right != null && right.IsHoldingBody(tool);
+            pressing = inLeft ? rightHeld && right is { HasGrip: false } : inRight && leftHeld && left is { HasGrip: false };
+            return inLeft || inRight;
+        }
+
+        /// <summary>Server: brandende speler raakt `seconds` lang de controle kwijt en rent in paniek alle kanten op.</summary>
+        internal void ServerPanic(float seconds)
+        {
+            if (!IsServer) return;
+            if (Time.time >= panicUntil) panicYaw = requestedYaw + Random.Range(-60f, 60f);
+            panicUntil = Mathf.Max(panicUntil, Time.time + seconds);
+        }
+        internal bool IsPanicking => Time.time < panicUntil;
+        private float panicUntil, panicYaw;
+
         internal bool TryGetControlHand(Rigidbody candidate, out Transform hand, out Vector3 position, out Collider surface, bool useAim = false)
         {
             var holding = leftHeld && left != null && left.IsHoldingBody(candidate) ? left
@@ -402,6 +422,14 @@ namespace ConductorChaos.Playground
                 sprinting = crouching = false;
                 left.Release();
                 right.Release();
+            }
+            if (Time.time < panicUntil)
+            {
+                // Brand (Onboard Chaos): rennen en zigzaggen, eigen input telt even niet; de volgende input herstelt alles.
+                panicYaw += Mathf.Sin(Time.time * 2.7f) * 220f * Time.fixedDeltaTime;
+                requestedYaw = panicYaw;
+                requestedMove = Vector2.up;
+                sprinting = true;
             }
             Quaternion facing = Quaternion.Euler(0f, requestedYaw, 0f);
             float uprightControl = Mathf.InverseLerp(0.15f, 0.75f, Vector3.Dot(body.rotation * Vector3.up, Vector3.up));
