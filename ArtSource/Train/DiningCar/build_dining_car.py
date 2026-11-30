@@ -9,7 +9,8 @@ Binnen (gangpad 1,0 m breed, dus de koffiekar kan erdoor):
     banken die naar elkaar kijken), gordijnen bij de ramen en messing wandlampjes;
   * rechts van de deur aan de perronkant nog een tafelvak, aan de overkant de bar: houten toonbank met messing
     koffieketel, broodrooster met sneetjes, kopjes op een rij en een taartstolp. Knopen `Bar_Top` (bovenkant van de
-    toonbank, voor spullen die je erop zet) en `Bar_Urn_Tap` (kraantje van de ketel: de koffiekan vult hier bij).
+    toonbank, voor spullen die je erop zet), `Bar_Urn_Tap` (kraantje van de ketel: de koffiekan vult hier bij) en
+    `Bar_Toaster` (bovenkant van het broodrooster: daar slaat tijdens de rit soms de vlam in, ChaosFire).
   * vaste lege ankers `Table_1..5` (midden van elk tafelblad) voor kopjes/broodjes uit de gameplay.
 
 Onderhoudspunten zoals het rijtuig: `RepairPoint_Vent` (dakventilator), `RepairPoint_AxleBox`, `RepairPoint_BrakeHose`.
@@ -126,7 +127,7 @@ def bar(c, x0, x1):
                      .transform(t=(sx, h + 0.095, uz - 0.12)),
                      mk.lathe([(0.0, 0.0), (0.12, 0.0), (0.12, 0.012), (0.1, 0.1), (0.05, 0.15), (0.0, 0.16)], 12,
                               mat=c.m("GlassShine")).transform(t=(sx, h + 0.098, uz - 0.12)))
-    return mk.merge(*parts, urn, knob, tap, toaster, *cups, stand), tap_point, (x0 + x1) / 2, h
+    return mk.merge(*parts, urn, knob, tap, toaster, *cups, stand), tap_point, (x0 + x1) / 2, h, (tx, h + 0.17, uz)
 
 
 def curtains(c, wins, near):
@@ -198,7 +199,7 @@ def build_dining_car():
     m, a = booth(c, 3.31, -1, True)
     pieces.append(m)
     anchors.append(a)
-    bar_mesh, tap_point, bar_x, bar_h = bar(c, 1.05, 3.35)
+    bar_mesh, tap_point, bar_x, bar_h, toaster_top = bar(c, 1.05, 3.35)
     pieces.append(bar_mesh)
     pieces += curtains(c, near[1:], True) + curtains(c, wins, False)
     pieces += sconces(c, (-2.2, -1.1, 1.65, 2.75), True) + sconces(c, (-2.2, -1.1), False)
@@ -207,6 +208,7 @@ def build_dining_car():
         c.add(f"Table_{k + 1}", None, a)
     c.add("Bar_Top", None, (bar_x, bar_h, (Z_FAR_IN + ZC - AISLE) / 2))
     c.add("Bar_Urn_Tap", None, tap_point)
+    c.add("Bar_Toaster", None, toaster_top)
 
     c.underframe((-2.30, 2.30))
     c.axle_box("AxleBox", -2.30)

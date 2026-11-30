@@ -3,6 +3,8 @@
 //     speler. Zonder object (bv. een kortsluiting) hangt hij op een vaste plek in de wereld.
 //   * Vuur groeit in een paar seconden; een volle brand springt af en toe over op iets brandbaars vlakbij (hooguit
 //     MaxFires tegelijk). Voorwerpen branden uit na een tijdje, mensen en dieren na een paar seconden.
+//   * Restauratiewagon (#276): tijdens de rit vliegt het broodrooster op de bar één keer in brand (Kind.Fixture: een
+//     brand op een vast punt in een wagon, rijdt mee en kan overslaan op wie of wat er vlakbij staat).
 //   * Een brandende speler raakt kort de controle kwijt (rent in paniek); een brandende reiziger of dier die los staat
 //     springt alle kanten op. Blussen (brandblusser) koelt het vuur af; de lasbrander warmt dingen op tot ze vlam vatten.
 // Clients krijgen alleen de lijst met branden en tonen zelf de vlammen (Fx_Flame met licht, ChaosFlameVisual).
@@ -25,7 +27,7 @@ namespace ConductorChaos.Chaos
         private const float GrowSeconds = 3.5f, SpreadRadius = 1.1f, SpreadEvery = 4.5f, SpreadChance = .35f;
         private const float ObjectBurnSeconds = 28f, PersonBurnSeconds = 9f, IgniteHeatSeconds = .7f;
 
-        public enum Kind : byte { Object, Passenger, Player, Animal, Spot }
+        public enum Kind : byte { Object, Passenger, Player, Animal, Spot, Fixture }
 
         public struct Fire : INetworkSerializable, IEquatable<Fire>
         {
@@ -63,6 +65,8 @@ namespace ConductorChaos.Chaos
         private readonly Dictionary<ushort, ChaosFlameVisual> visuals = new();
         private readonly Collider[] nearby = new Collider[32];
         private ushort nextId = 1;
+        private float toasterAt;
+        private bool toasterDone;
 
         internal static ChaosFire Current { get; private set; }
         internal int Count => fires?.Count ?? 0;
@@ -74,6 +78,7 @@ namespace ConductorChaos.Chaos
         public override void OnNetworkSpawn()
         {
             Current = this;
+            toasterAt = Time.time + UnityEngine.Random.Range(80f, 170f);
             fires.OnListChanged += _ => SyncVisuals();
             SyncVisuals();
         }
@@ -142,6 +147,28 @@ namespace ConductorChaos.Chaos
             return true;
         }
 
+        /// <summary>Server: brand op een vast punt van een voertuig (broodrooster, kortsluiting): rijdt mee met de wagon.</summary>
+        internal bool ServerIgniteFixture(NetworkObject vehicle, Vector3 point)
+        {
+            if (!IsServer || !vehicle || !vehicle.IsSpawned || fires.Count >= MaxFires) return false;
+            Add(new Fire { Target = vehicle, Local = vehicle.transform.InverseTransformPoint(point), Kind = (byte)Kind.Fixture }, null);
+            return true;
+        }
+
+        /// <summary>Server: het broodrooster in de restauratiewagon, alleen tijdens de rit. true = gelukt (of geen wagon).</summary>
+        private bool TryToasterFire()
+        {
+            foreach (var wagon in FindObjectsByType<ServiceFreightWagon>(FindObjectsInactive.Exclude))
+            {
+                if (wagon.Kind != Depot.WagonKind.DiningCar || !wagon.IsSpawned) continue;
+                var body = wagon.Body;
+                if (!body || TrainDrive.GuidedBodyVelocity(body, body.position).magnitude < 1f) return false;
+                foreach (var t in wagon.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Bar_Toaster") return ServerIgniteFixture(wagon.NetworkObject, t.position);
+            }
+            return true;
+        }
+
         /// <summary>Server: een losse brand op een vaste plek (kortsluiting, brandende olie...).</summary>
         internal void ServerIgniteSpot(Vector3 point)
         {
@@ -194,6 +221,11 @@ namespace ConductorChaos.Chaos
         {
             if (!IsServer || !IsSpawned) return;
             float dt = Time.fixedDeltaTime;
+            if (!toasterDone && Time.time >= toasterAt)
+            {
+                toasterAt = Time.time + 15f;                                   // trein staat stil: zo nog eens
+                toasterDone = TryToasterFire();
+            }
             for (int i = fires.Count - 1; i >= 0; i--)
             {
                 var fire = fires[i];
@@ -289,7 +321,7 @@ namespace ConductorChaos.Chaos
                 if (!visuals.TryGetValue(fire.Id, out var visual) || !visual)
                 {
                     visual = Instantiate(flameVisual).GetComponent<ChaosFlameVisual>();
-                    visual.SetBulk(fire.Target.TryGet(out var target) ? Bulk(target) : 1f);
+                    visual.SetBulk((Kind)fire.Kind == Kind.Fixture ? .8f : fire.Target.TryGet(out var target) ? Bulk(target) : 1f);
                     visuals[fire.Id] = visual;
                 }
                 visual.SetSize(fire.Size / 255f, (Kind)fire.Kind is Kind.Player or Kind.Passenger or Kind.Animal);
