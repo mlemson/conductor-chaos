@@ -7,9 +7,9 @@ using UnityEngine.SceneManagement;
 
 namespace ConductorChaos.Stations
 {
-    public sealed class ServiceTickets : ServiceObjective
+    public sealed partial class ServiceTickets : ServiceObjective
     {
-        private enum Boarding { Waiting, ToDoor, ThroughDoor, ToAisle, ToRow, Riding, Returning, Fleeing, Reseating, Loose }
+        private enum Boarding { Waiting, ToDoor, ThroughDoor, ToAisle, ToRow, Riding, Returning, Fleeing, Reseating, Loose, Fussing }
         private const float Aisle = -1.30f, CoachFloor = .13f;
         private sealed class Boarder
         {
@@ -19,6 +19,8 @@ namespace ConductorChaos.Stations
             internal Boarding Stage;
             internal int Seat = -1;
             internal bool Started, Aboard, ReachedAisle;
+            internal bool SharesFare, WasGuided, HeldLastTick;
+            internal int Triplet = -1;
             internal float RecoverAt, RunTo;
 
             internal Boarder(PassengerTicket ticket, ServiceStop stop = null)
@@ -94,12 +96,18 @@ namespace ConductorChaos.Stations
                 SceneManager.MoveGameObjectToScene(passenger.gameObject, gameObject.scene);
                 int excluded = manifest.IsReady ? manifest.ExcludedTraveller : -1;
                 int appearance = count == 2 && excluded >= 0 ? excluded : PickAllowedType(excluded);
-                passenger.GetComponent<PlaygroundPassenger>().SelectStopAppearance((byte)appearance);
+                bool disguise = count == 0 && excluded != 3 && disguisedRider == null;
+                if (count == 1 && excluded != 3 && Random.value < .67f) appearance = 3;
+                var actor = passenger.GetComponent<PlaygroundPassenger>();
+                actor.SelectStopAppearance((byte)(disguise ? 3 : appearance));
+                if (disguise) actor.SelectDisguise((byte)(excluded == 0 ? 1 : 0));
                 passenger.Spawn(destroyWithScene: true);
                 var extra = passenger.GetComponent<PassengerTicket>();
                 if (manifest.IsReady) extra.ServerSetFare(manifest, manifest.PickFare(count != 3));
                 else if (count == 2) extra.ServerSetWrong();
-                roster.Add(new Boarder(extra));
+                var entry = new Boarder(extra);
+                if (disguise) disguisedRider = entry;
+                roster.Add(entry);
                 count++;
                 Physics.SyncTransforms();
             }
@@ -132,9 +140,9 @@ namespace ConductorChaos.Stations
             return appearance >= excluded ? appearance + 1 : appearance;
         }
 
-        private int FreeSeat()
+        private int FreeSeat(int exclude = -1)
         {
-            int taken = 0;
+            int taken = exclude < 0 ? 0 : 1 << exclude;
             for (int i = RequiredBoarders; i < roster.Count; i++)
                 if (roster[i].Seat >= 0)
                     taken |= 1 << roster[i].Seat;
@@ -179,7 +187,7 @@ namespace ConductorChaos.Stations
             {
                 var entry = roster[i];
                 var ticket = entry.Ticket;
-                if (!ticket || !ticket.IsSpawned || !ticket.IsPunched) continue;
+                if (!ticket || !ticket.IsSpawned || (!ticket.IsPunched && entry.Triplet < 0)) continue;
                 bool required = i < RequiredBoarders;
                 var approach = outside;
                 var entrance = doorway;
@@ -190,6 +198,11 @@ namespace ConductorChaos.Stations
                 var passenger = ticket.GetComponent<PlaygroundPassenger>();
                 var body = ticket.GetComponent<Rigidbody>();
                 Vector2 sitting = entry.Seat < 0 ? new Vector2(i == 0 ? -1.70f : 1.45f, -2.04f) : BonusSeats[entry.Seat];
+                if (entry.Stage == Boarding.Fussing)
+                {
+                    TickFussing(entry, passenger, body, wagon, coach);
+                    continue;
+                }
                 if (entry.Stage is Boarding.Riding or Boarding.Fleeing or Boarding.Reseating or Boarding.Loose)
                 {
                     TickRider(entry, passenger, body, wagon, coach, sitting, required);
@@ -232,6 +245,8 @@ namespace ConductorChaos.Stations
                         break;
                 }
             }
+            if (run.Phase is (ServiceRun.RunPhase.Travelling or ServiceRun.RunPhase.Arrival) && coach.isKinematic)
+                TickPassengerPranks(run, wagon, coach);
         }
 
         private static void KeepSeat(Rigidbody body, Transform wagon, Rigidbody coach, Vector2 seat)
@@ -348,7 +363,7 @@ namespace ConductorChaos.Stations
         {
             int count = 0;
             foreach (var entry in roster)
-                if ((entry.Stop != null) == atStop && entry.Aboard && entry.Ticket && entry.Ticket.IsSpawned) count++;
+                if (!entry.SharesFare && (entry.Stop != null) == atStop && entry.Aboard && entry.Ticket && entry.Ticket.IsSpawned) count++;
             return count;
         }
 

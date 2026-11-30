@@ -138,6 +138,38 @@ namespace ConductorChaos.Stations
         public ServiceStation Arrival => arrival;
         public RunPhase Phase => phase.Value;
         internal int BonusPassengers => bonusPassengers.Value;
+        private readonly NetworkVariable<byte> helpedPassengers = new();
+        private readonly NetworkVariable<byte> tripletSeating = new();
+        private readonly NetworkVariable<double> tripletsAt = new();
+
+        internal int PassengerHelpBonus => ((helpedPassengers.Value & 1) != 0 ? 45 : 0) +
+            ((helpedPassengers.Value & 2) != 0 ? 10 : 0);
+
+        internal void RecordPassengerHelp(bool triplets)
+        {
+            if (IsServer && Phase is (RunPhase.Travelling or RunPhase.Arrival))
+                helpedPassengers.Value |= (byte)(triplets ? 1 : 2);
+        }
+
+        internal void RevealTriplets()
+        {
+            if (IsServer) tripletsAt.Value = NetworkManager.ServerTime.Time;
+        }
+
+        internal void RecordTripletSeating(int sitting, bool coatHung)
+        {
+            if (IsServer) tripletSeating.Value = (byte)(sitting + (coatHung ? 4 : 0));
+        }
+
+        internal string TripletsNotice
+        {
+            get
+            {
+                if (tripletsAt.Value <= 0d || NetworkManager.ServerTime.Time - tripletsAt.Value >= 9d) return null;
+                int sitting = tripletSeating.Value & 3;
+                return GameLanguage.Format($"Drie kinderen in één jas! Help ze zitten ({sitting}/3) en hang de jas op.");
+            }
+        }
         private ServiceStop[] stops = System.Array.Empty<ServiceStop>();
         private ServiceTickets stopTickets;
         private ServiceNoticeboard noticeboard;

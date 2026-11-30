@@ -1,5 +1,7 @@
+using ConductorChaos.Chaos;
 using ConductorChaos.Characters;
 using ConductorChaos.Nature;
+using ConductorChaos.Track;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -18,6 +20,30 @@ namespace ConductorChaos.Playground
         [SerializeField] private GameObject[] stopModels;
         private readonly NetworkVariable<byte> stopAppearance = new();
         private readonly NetworkVariable<byte> look = new();
+        private readonly NetworkVariable<byte> raincoatType = new();
+        private readonly NetworkVariable<bool> planeAway = new();
+        private readonly NetworkVariable<byte> markedSeat = new();
+        private TextMesh seatLabel;
+        private float planeThrownAt = -10f;
+        private bool posingThrow;
+        private byte initialDisguise;
+        private int costumeLook = -1;
+        private GameObject raincoat;
+        private CapsuleCollider torso;
+        private Vector3 normalCapsuleCenter;
+        private float normalCapsuleHeight;
+        private readonly System.Collections.Generic.List<Renderer> hiddenInCoat = new();
+        internal Transform PaperPlane { get; private set; }
+        internal bool Disguised => raincoatType.Value != 0;
+        internal Transform RaincoatGrip => raincoat ? RepairPoint.FindDeep(raincoat.transform, "TicketGrip") : null;
+        internal bool ReadyToThrowPlane => PaperPlane && !planeAway.Value && !Disguised && seated && !IsFrozen;
+        internal void SelectDisguise(byte travellerType)
+        {
+            initialDisguise = (byte)(travellerType + 1);
+            costumeLook = 0;
+        }
+
+        internal void SelectTripletLook(int index) => costumeLook = index;
         private byte initialStopAppearance;
         internal int StopAppearanceCount => (stopModels?.Length ?? 0) + 1;
         internal int TravellerType { get; private set; } = -1;
@@ -74,7 +100,11 @@ namespace ConductorChaos.Playground
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) stopAppearance.Value = initialStopAppearance;
+            if (IsServer)
+            {
+                stopAppearance.Value = initialStopAppearance;
+                raincoatType.Value = initialDisguise;
+            }
             int appearance = stopAppearance.Value;
             if (appearance > 0 && appearance < StopAppearanceCount && stopModels[appearance - 1] && transform.childCount > 0)
             {
@@ -107,7 +137,11 @@ namespace ConductorChaos.Playground
                     _ => -1
                 }
             };
-            if (IsServer) look.Value = (byte)Random.Range(0, (wardrobe ? wardrobe.LookCount(kind) : 0) + 1);
+            if (IsServer)
+            {
+                int availableLooks = wardrobe ? wardrobe.LookCount(kind) : 0;
+                look.Value = (byte)(costumeLook < 0 ? Random.Range(0, availableLooks + 1) : Mathf.Min(costumeLook, availableLooks));
+            }
             if (wardrobe && model) wardrobe.Dress(model, kind, look.Value);
             Transform left = null, right = null;
             if (model)
@@ -118,6 +152,10 @@ namespace ConductorChaos.Playground
                 }
             if (!model || !left || !right) { Debug.LogError("Passenger model or arm anchors missing.", this); return; }
             face = CharacterFace.OnModel(model);
+            PaperPlane = RepairPoint.FindDeep(model, "Prop_Plane");
+            torso = GetComponent<CapsuleCollider>();
+            normalCapsuleCenter = torso.center;
+            normalCapsuleHeight = torso.height;
             waitingForward = transform.forward;
             leftArmVisual = left;
             rightArmVisual = right;
@@ -131,6 +169,10 @@ namespace ConductorChaos.Playground
             rightArm = MakeArm(right, out rightShoulder, out rightCollider);
             if (leftCollider && rightCollider) Physics.IgnoreCollision(leftCollider, rightCollider);
             legs = PlaygroundLegRig.Create(model, body, IsServer);
+            raincoatType.OnValueChanged += PresentDisguise;
+            planeAway.OnValueChanged += PresentPaperPlane;
+            PresentDisguise(0, raincoatType.Value);
+            PresentPaperPlane(false, planeAway.Value);
             frozen.OnValueChanged += OnFrozenChanged;
             if (frozen.Value) ShowFrozen(true);
             if (IsServer)
@@ -260,6 +302,80 @@ namespace ConductorChaos.Playground
             float swing = Mathf.Sin(boardingStride) * 18f;
             PoseLegs(swing, -swing);
             return delta.sqrMagnitude < .018f * .018f;
+        }
+
+        internal void RevealRaincoat()
+        {
+            if (IsServer) raincoatType.Value = 0;
+        }
+
+        internal void SetPaperPlaneAway(bool away)
+        {
+            if (IsServer) planeAway.Value = away;
+        }
+
+        internal void MarkSeat(int index)
+        {
+            if (IsServer) markedSeat.Value = (byte)(index + 1);
+        }
+
+        private void PresentMarkedSeat()
+        {
+            if (markedSeat.Value == 0)
+            {
+                if (seatLabel) Destroy(seatLabel.gameObject);
+                seatLabel = null;
+                return;
+            }
+            var run = Stations.ServiceRun.Active;
+            var coach = run && run.Train ? run.Train.ServiceCoachBody : null;
+            if (!coach) return;
+            if (!seatLabel) seatLabel = RaincoatLook.Label(coach.transform, "Vrije stoel", Vector3.zero);
+            var point = Stations.ServiceTickets.BonusSeatPoint(markedSeat.Value - 1);
+            seatLabel.transform.localPosition = new Vector3(point.x, .86f, point.y);
+            var camera = Camera.main;
+            if (camera) seatLabel.transform.rotation = Quaternion.LookRotation(camera.transform.forward);
+        }
+
+        private void PresentPaperPlane(bool before, bool away)
+        {
+            if (PaperPlane)
+            {
+                PaperPlane.gameObject.SetActive(!away);
+                if (away) planeThrownAt = Time.time;
+            }
+        }
+
+        private void PresentDisguise(byte before, byte adult)
+        {
+            if (adult == 0)
+            {
+                if (raincoat)
+                {
+                    Destroy(raincoat);
+                    foreach (var renderer in hiddenInCoat)
+                        if (renderer) renderer.enabled = true;
+                    hiddenInCoat.Clear();
+                    torso.center = normalCapsuleCenter;
+                    torso.height = normalCapsuleHeight;
+                    TravellerType = 3;
+                }
+            }
+            else
+            {
+                TravellerType = adult - 1;
+                raincoat = RaincoatLook.Create(transform, true, TravellerType);
+                if (!raincoat) return;
+                foreach (var renderer in transform.GetChild(0).GetComponentsInChildren<Renderer>(true))
+                    if (renderer.enabled)
+                    {
+                        renderer.enabled = false;
+                        hiddenInCoat.Add(renderer);
+                    }
+                torso.center = new Vector3(0f, .72f, 0f);
+                torso.height = 1.47f;
+            }
+            if (TryGetComponent<PassengerTicket>(out var ticket)) ticket.PresentDisguise(adult != 0);
         }
 
         private void OnFrozenChanged(bool before, bool now) => ShowFrozen(now);
@@ -408,14 +524,36 @@ namespace ConductorChaos.Playground
 
         private void LateUpdate()
         {
-            if (!IsSpawned || IsServer || !leftArmVisual || !rightArmVisual) return;
-            leftArmVisual.localRotation = leftArmPose.Value;
-            rightArmVisual.localRotation = rightArmPose.Value;
-            legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
+            if (!IsSpawned) return;
+            if (markedSeat.Value != 0 || seatLabel) PresentMarkedSeat();
+            if (!leftArmVisual || !rightArmVisual) return;
+            if (!IsServer)
+            {
+                leftArmVisual.localRotation = leftArmPose.Value;
+                rightArmVisual.localRotation = rightArmPose.Value;
+                legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
+            }
+            float elapsed = Time.time - planeThrownAt;
+            if (elapsed < .48f && !leftArm)
+            {
+                float swing = Mathf.Sin(Mathf.PI * elapsed / .48f);
+                leftArmVisual.localRotation = leftArmPose.Value * Quaternion.Euler(-68f * swing, 0f, 13f * swing);
+                posingThrow = true;
+            }
+            else if (posingThrow)
+            {
+                leftArmVisual.localRotation = leftArmPose.Value;
+                posingThrow = false;
+            }
         }
 
         public override void OnNetworkDespawn()
         {
+            if (seatLabel) Destroy(seatLabel.gameObject);
+            seatLabel = null;
+            raincoatType.OnValueChanged -= PresentDisguise;
+            planeAway.OnValueChanged -= PresentPaperPlane;
+            if (raincoat) PresentDisguise(raincoatType.Value, 0);
             frozen.OnValueChanged -= OnFrozenChanged;
             legs?.Dispose();
             legs = null;

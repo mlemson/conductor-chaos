@@ -499,3 +499,9 @@ Bonus · Breng {0} naar {1}. +{2} per dier.	Bonus · Take {0} to {1}. +{2} per a
 Bonus · Zet {0} op de trein. +{1} per afgeleverd dier.	Bonus · Load {0} onto the train. +{1} per animal delivered.
 Bonus · Vervoer {0} veilig naar {1}. +{2} per dier.	Bonus · Bring {0} safely to {1}. +{2} per animal.
 Dieren afgeleverd · {0}	Animals delivered · {0}
+Vrije stoel	Free seat
+Vliegtuigje terugbrengen	Return the paper plane
+Hang de regenjas hier	Hang the raincoat here
+Drie kinderen in één jas! Help ze zitten ({0}/3) en hang de jas op.	Three kids in one coat! Seat them ({0}/3) and hang up the coat.
+Reizigers geholpen	Passengers helped
+Inclusief {0} extra reizigers	Includes {0} extra passengers

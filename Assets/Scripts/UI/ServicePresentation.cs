@@ -143,7 +143,8 @@ namespace ConductorChaos.UI
                         foreach (var point in wagon.GetComponentsInChildren<Track.RepairPoint>())
                             if (point.IsSpawned && point.IsBroken) repaired = false;
             reward = DepotProgress.AwardWin(level != null ? level.Index : 0, run.TimeLeft, run.MusicDuration, done, repaired,
-                run.BonusPassengers, run.BonusPost, run.DeliveredAnimals, ServiceAnimalTransport.TicketsPerAnimal(run.OfferedAnimals));
+                run.BonusPassengers, run.BonusPost, run.DeliveredAnimals, ServiceAnimalTransport.TicketsPerAnimal(run.OfferedAnimals),
+                run.PassengerHelpBonus);
         }
 
         private void ShowResults(PlaygroundHost host, ServiceRun run)
@@ -269,7 +270,7 @@ namespace ConductorChaos.UI
             }
 
             string warning = run.SteamWarning ?? (ServiceIncidents.Active ? ServiceIncidents.Active.Warning : null) ?? SuitcaseWarning(run) ??
-                             ColdWarning() ?? BreakdownNotice.For(run) ?? WeatherWarning(run) ?? StopNotice(run);
+                             ColdWarning() ?? BreakdownNotice.For(run) ?? run.TripletsNotice ?? WeatherWarning(run) ?? StopNotice(run);
             if (warningPanel.activeSelf != (warning != null)) warningPanel.SetActive(warning != null);
             if (warning != null) warningText.text = warning;
             foreach (var objective in run.ActiveObjectives)

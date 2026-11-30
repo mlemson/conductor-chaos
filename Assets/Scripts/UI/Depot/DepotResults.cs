@@ -47,8 +47,12 @@ namespace ConductorChaos.UI.Depot
             if (level.Index > 0) Line(left, ref y, "speed-gauge", GameLanguage.Format($"Tijd over: {DepotUi.Time(reward.SecondsLeft)}"), GameLanguage.Format($"tot {DepotProgress.TimeBonusMax} bij veel tijd over"), reward.TimeBonus);
             Line(left, ref y, "ticket", GameLanguage.Format($"Opdrachten gehaald: {reward.ObjectivesDone}"), GameLanguage.Format($"{DepotProgress.TicketsPerObjective} per opdracht"), reward.ObjectiveBonus);
             if (level.Index > 0) Line(left, ref y, "wrench", reward.RepairBonus > 0 ? GameLanguage.Text("Alle storingen gerepareerd") : GameLanguage.Text("Nog iets kapot bij aankomst"), null, reward.RepairBonus);
-            if (reward.ExtraPassengers > 0)
-                Line(left, ref y, "player-group", GameLanguage.Format($"Extra reizigers · {reward.ExtraPassengers}"), GameLanguage.Format($"{DepotProgress.TicketsPerExtraPassenger} per reiziger"), reward.PassengerBonus);
+            if (reward.ExtraPassengers > 0 || reward.PassengerHelpBonus > 0)
+                Line(left, ref y, "player-group", reward.PassengerHelpBonus > 0 ? GameLanguage.Text("Reizigers geholpen") :
+                    GameLanguage.Format($"Extra reizigers · {reward.ExtraPassengers}"), reward.PassengerHelpBonus > 0 && reward.ExtraPassengers > 0
+                    ? GameLanguage.Format($"Inclusief {reward.ExtraPassengers} extra reizigers") :
+                    reward.ExtraPassengers > 0 ? GameLanguage.Format($"{DepotProgress.TicketsPerExtraPassenger} per reiziger") : null,
+                    reward.PassengerBonus + reward.PassengerHelpBonus);
             if (reward.DeliveredPost > 0)
                 Line(left, ref y, "cargo", GameLanguage.Format($"Bonusvracht bezorgd · {reward.DeliveredPost}"), GameLanguage.Format($"{DepotProgress.TicketsPerPost} per stuk"), reward.PostBonus);
             if (reward.DeliveredAnimals > 0)

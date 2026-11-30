@@ -25,6 +25,10 @@ namespace ConductorChaos.Playground
         readonly NetworkVariable<bool> wrong = new(false);
         readonly NetworkVariable<byte> fare = new();
         private TextMesh[] fareMarks;
+        private readonly NetworkVariable<bool> sharedTicket = new();
+        private Vector3 gripOffset;
+        private Transform cardHand;
+        private Quaternion gripRotation;
         private static Material fareInk;
         internal int Fare => fare.Value - 1;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -57,6 +61,24 @@ namespace ConductorChaos.Playground
             wrong.Value = !manifest.Admits(TravellerType, color);
         }
 
+        internal void ServerShare(PassengerTicket original)
+        {
+            if (!IsServer || !IsSpawned || !original.IsPunched) return;
+            sharedTicket.Value = true;
+            fare.Value = original.fare.Value;
+            punched.Value = true;
+        }
+
+        internal void PresentDisguise(bool disguised)
+        {
+            if (!ticket) return;
+            var actor = GetComponent<PlaygroundPassenger>();
+            var anchor = disguised && actor ? actor.RaincoatGrip : null;
+            ticket.SetParent(anchor ? anchor : cardHand, false);
+            ticket.SetLocalPositionAndRotation(anchor ? Vector3.zero : gripOffset,
+                anchor ? Quaternion.Euler(12f, 0f, -12f) : gripRotation);
+        }
+
         public override void OnNetworkSpawn()
         {
             Transform model = transform.childCount > 0 ? transform.GetChild(0) : null;
@@ -67,6 +89,7 @@ namespace ConductorChaos.Playground
 
             modelTicket = RepairPoint.FindDeep(arm, "Prop_Ticket");
             Transform hand = RepairPoint.FindDeep(arm, "Hand_R");
+            cardHand = hand ? hand : arm;
             Quaternion hold = Quaternion.Euler(8f, 0f, -32f);
             ticket = Instantiate(ticketPrefab, hand ? hand : arm).transform;
             ticket.name = "Ticket";
@@ -74,16 +97,21 @@ namespace ConductorChaos.Playground
             // The inner edge is in the palm, with the printed end and punch area sticking out.
             ticket.localPosition = (hand ? Vector3.zero : Vector3.down * .21f) +
                 new Vector3(0f, -.035f, .05f) + hold * Vector3.right * .035f;
+            gripOffset = ticket.localPosition;
+            gripRotation = hold;
+            if (TryGetComponent<PlaygroundPassenger>(out var passenger)) PresentDisguise(passenger.Disguised);
             foreach (var c in ticket.GetComponentsInChildren<Collider>(true)) Destroy(c);
             hole = RepairPoint.FindDeep(ticket, "Ticket_Hole");
             if (IsServer)
             {
                 punched.Value = false;
+                sharedTicket.Value = false;
                 wrong.Value = false;
                 fare.Value = 0;
                 ticketCollider = AddTicketCollider(ticket);
                 if (modelTicket) modelTicketCollider = AddTicketCollider(modelTicket);
             }
+            sharedTicket.OnValueChanged += OnWrongChanged;
             wrong.OnValueChanged += OnWrongChanged;
             fare.OnValueChanged += OnFareChanged;
             punched.OnValueChanged += OnPunched;
@@ -111,6 +139,12 @@ namespace ConductorChaos.Playground
         void ShowTicket()
         {
             if (!ticket) return;
+            if (sharedTicket.Value)
+            {
+                ticket.gameObject.SetActive(false);
+                if (modelTicket) modelTicket.gameObject.SetActive(false);
+                return;
+            }
             if (Fare >= 0)
             {
                 if (modelTicket) modelTicket.gameObject.SetActive(false);
@@ -197,6 +231,7 @@ namespace ConductorChaos.Playground
 
         public override void OnNetworkDespawn()
         {
+            sharedTicket.OnValueChanged -= OnWrongChanged;
             wrong.OnValueChanged -= OnWrongChanged;
             fare.OnValueChanged -= OnFareChanged;
             fareMarks = null;
@@ -221,7 +256,7 @@ namespace ConductorChaos.Playground
         /// <summary>Server: een nieuw (ongeknipt) kaartje, bijvoorbeeld voor de volgende rit.</summary>
         public void ServerNewTicket()
         {
-            if (!IsServer) return;
+            if (!IsServer || sharedTicket.Value) return;
             punched.Value = false;
         }
 
