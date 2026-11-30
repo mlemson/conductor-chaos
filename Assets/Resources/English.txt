@@ -481,3 +481,10 @@ Natte rails · rem eerder	Wet rails · brake earlier
 \nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.	\nThe train accelerates more slowly on wet rails and takes longer to stop. Brake early, especially before bends and switches.
 \nJe mag vertrekken met openstaande opdrachten.	\nYou can depart with unfinished objectives.
 \nDiesel tanken? Houd de spuitmond of een jerrycan bij de gele vuldop. Laat los om te stoppen.	\nTo refuel the diesel, hold the nozzle or a fuel can near the yellow cap. Release it to stop.
+Voortgang wissen	Reset progression
+Opnieuw beginnen?	Start over?
+Je wist je kaartjes, gekochte treinen, wagons en upgrades, behaalde levels en beste tijden. Je begint opnieuw bij de intro.	This clears your tickets, purchased trains, wagons and upgrades, completed levels and best times. You will start again from the tutorial.
+Bonus · schapen vervoeren	Bonus · transport sheep
+Koppel een open goederenwagon voor de schapenbonus.	Attach a flatbed wagon for the sheep bonus.
+\nBonus: pak de schapen op het vertrekperron en zet ze in de open goederenwagon. In co-op proberen ze te ontsnappen. Verdien tot {0} kaartjes per schaap dat mee aankomt.	\nBonus: pick up the sheep at the departure platform and load them onto the flatbed wagon. In co-op they try to escape. Earn up to {0} tickets for each sheep that arrives.
+Schapen afgeleverd · {0}	Sheep delivered · {0}

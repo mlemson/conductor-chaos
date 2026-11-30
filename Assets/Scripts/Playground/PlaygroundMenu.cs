@@ -22,12 +22,12 @@ namespace ConductorChaos.Playground
         private static PlaygroundMenu instance;
         private Screen screen;
         private Canvas canvas;
-        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, languagePanel;
+        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, languagePanel, resetProgressPanel;
         private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
         private bool frameRateLimited;
         private (int FrameRate, int VSync)? previousFramePacing;
-        private Button playButton, resumeButton, settingsBack, routesBack;
+        private Button playButton, resumeButton, settingsBack, routesBack, resetProgressButton, cancelReset;
         private RectTransform routesPanel;
         private Text routesStatus;
         private readonly Button[] routeButtons = new Button[ServiceRun.ServiceScenes.Length];
@@ -134,6 +134,8 @@ namespace ConductorChaos.Playground
                 V(.02f, 0f), V(.25f, 1f));
             LanguageButton(languageRow, GameLanguage.Language.Dutch, "Nederlands", V(.29f, .12f), V(.61f, .88f), highlightSelection: true);
             LanguageButton(languageRow, GameLanguage.Language.English, "English", V(.64f, .12f), V(.97f, .88f), highlightSelection: true);
+            resetProgressButton = ChaosUI.Action(settingsPanel, "Reset progression", GameLanguage.Text("Voortgang wissen"),
+                V(.61f, .905f), V(.965f, .97f), ChaosUI.TrainRed, ChaosUI.Paper, ShowResetProgress, 17);
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
             ChaosUI.Label(pausePanel, "Heading", GameLanguage.Text("Gepauzeerd"), 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
@@ -147,6 +149,42 @@ namespace ConductorChaos.Playground
             }, 20, iconKey: "back");
             ChaosUI.Label(pausePanel, "Notice", GameLanguage.Text("De wereld blijft actief terwijl dit menu open is."), 15, ChaosUI.Muted, TextAnchor.MiddleCenter, FontStyle.Normal, V(.05f, .02f), V(.95f, .13f));
             if (!GameLanguage.HasSelection) BuildLanguagePicker(root);
+            BuildResetProgress(root);
+        }
+
+        private void BuildResetProgress(RectTransform root)
+        {
+            resetProgressPanel = ChaosUI.Panel(root, "Reset progression overlay", V(0, 0), V(1, 1), new Color(.08f, .055f, .067f, .75f));
+            resetProgressPanel.GetComponent<Image>().raycastTarget = true;
+            var dialog = ChaosUI.MenuPanel(resetProgressPanel, "Reset progression", V(.29f, .31f), V(.71f, .69f));
+            ChaosUI.Label(dialog, "Heading", GameLanguage.Text("Opnieuw beginnen?"), 34, ChaosUI.Paper,
+                TextAnchor.MiddleLeft, FontStyle.Bold, V(.07f, .72f), V(.93f, .91f));
+            ChaosUI.Label(dialog, "Consequences", GameLanguage.Text("Je wist je kaartjes, gekochte treinen, wagons en upgrades, behaalde levels en beste tijden. Je begint opnieuw bij de intro."),
+                21, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.07f, .36f), V(.93f, .70f));
+            cancelReset = ChaosUI.Action(dialog, "Cancel", GameLanguage.Text("Annuleren"), V(.07f, .09f), V(.46f, .29f),
+                ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 21);
+            var confirm = ChaosUI.Action(dialog, "Confirm", GameLanguage.Text("Voortgang wissen"), V(.49f, .09f), V(.93f, .29f),
+                ChaosUI.TrainRed, ChaosUI.Paper, ConfirmResetProgress, 20);
+            cancelReset.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = confirm };
+            confirm.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = cancelReset };
+            resetProgressPanel.gameObject.SetActive(false);
+        }
+
+        private bool CanResetProgress => screen == Screen.Main && (!networkHost || networkHost.CanStart);
+
+        private void ShowResetProgress()
+        {
+            if (!CanResetProgress) return;
+            settingsPanel.gameObject.SetActive(false);
+            resetProgressPanel.gameObject.SetActive(true);
+            Select(cancelReset);
+        }
+
+        private void ConfirmResetProgress()
+        {
+            if (!CanResetProgress) { ShowSettings(); return; }
+            DepotProgress.ResetProgress();
+            ShowLobby();
         }
 
         private void BuildLanguagePicker(RectTransform root)
@@ -262,6 +300,7 @@ namespace ConductorChaos.Playground
             lobbyPanel.gameObject.SetActive(screen == Screen.Main);
             routesPanel.gameObject.SetActive(false); // vervangen door de levelkeuze in DepotScreens (#239)
             settingsPanel.gameObject.SetActive(false);
+            resetProgressPanel.gameObject.SetActive(false);
             pausePanel.gameObject.SetActive(screen == Screen.Pause);
             Select(screen == Screen.Routes ? null :
                 screen == Screen.Main ? playButton : screen == Screen.Pause ? resumeButton : null);
@@ -272,6 +311,8 @@ namespace ConductorChaos.Playground
             lobbyPanel.gameObject.SetActive(false);
             pausePanel.gameObject.SetActive(false);
             settingsPanel.gameObject.SetActive(true);
+            resetProgressPanel.gameObject.SetActive(false);
+            resetProgressButton.interactable = CanResetProgress;
             Select(settingsBack);
         }
 
@@ -481,6 +522,7 @@ namespace ConductorChaos.Playground
             service.Present(networkHost, run, screen == Screen.Service, screen == Screen.Game && run, depot.Current != DepotScreens.Mode.Hidden);
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
             if (screen == Screen.Routes) { if (!depot.Back()) SetScreen(Screen.Main); }
+            else if (resetProgressPanel.gameObject.activeSelf) ShowSettings();
             else if (screen == Screen.Service && depot.Current != DepotScreens.Mode.Hidden) depot.Back();
             else if (screen == Screen.Game) SetScreen(Screen.Pause);
             else if (settingsPanel.gameObject.activeSelf) ShowLobby();

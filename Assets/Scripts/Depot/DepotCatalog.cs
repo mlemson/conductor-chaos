@@ -19,7 +19,6 @@ namespace ConductorChaos.Depot
         public int UnlockLevel;   // te koop zodra dit level één keer gehaald is (0 = meteen)
         public float MaximumSpeed, AccelerationRate;
         public string[] Breakdowns;
-        public WagonKind SetCoach;
     }
 
     public sealed class WagonInfo
@@ -61,7 +60,7 @@ namespace ConductorChaos.Depot
                 Description = "De trouwe rode stoomloc waar elke crew mee begint. Traag, maar vergevingsgezind.",
                 SpecialTitle = "Kolen scheppen", SpecialText = "Houd de ketel bij vanaf de kolenwagen, anders zakt de druk.", SpecialIcon = "coal",
                 Speed = 2, Acceleration = 2, MaxWagons = 3, Cost = 0, MaximumSpeed = 6f, AccelerationRate = 2f,
-                Breakdowns = new[] { "Stoomleiding" }, Sprite = "steam", SetCoach = WagonKind.Regional
+                Breakdowns = new[] { "Stoomleiding" }, Sprite = "steam"
             },
             new TrainInfo
             {
@@ -69,7 +68,7 @@ namespace ConductorChaos.Depot
                 Description = "Geen kolen scheppen meer, wel tanken. Iets sneller dan stoom en zonder oververhitte ketel.",
                 SpecialTitle = "Dieseltank", SpecialText = "De tank raakt leeg: neem jerrycans mee of tank bij aan de pomp op het perron.", SpecialIcon = "speed-gauge",
                 Speed = 3, Acceleration = 3, MaxWagons = 4, Cost = 1000, MaximumSpeed = 8f, AccelerationRate = 2.4f,
-                Breakdowns = new[] { "Dakventilator", "Motorluik", "Aspot", "Remslang" }, Sprite = "diesel", SetCoach = WagonKind.DieselCoachDoors
+                Breakdowns = new[] { "Dakventilator", "Motorluik", "Aspot", "Remslang" }, Sprite = "diesel"
             },
             new TrainInfo
             {
@@ -77,7 +76,7 @@ namespace ConductorChaos.Depot
                 Description = "Snel en elektrisch, met brede schuifdeuren. Geen brandstof, maar vaker storingen onderweg.",
                 SpecialTitle = "Stroomafnemer", SpecialText = "Valt de stroomafnemer uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
                 Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, UnlockLevel = 4, MaximumSpeed = 10f, AccelerationRate = 2.8f,
-                Breakdowns = new[] { "Stroomafnemer", "Omvormer", "Aspot", "Remslang" }, Sprite = "modern", SetCoach = WagonKind.ModernCoach
+                Breakdowns = new[] { "Stroomafnemer", "Omvormer", "Aspot", "Remslang" }, Sprite = "modern"
             },
             new TrainInfo
             {
@@ -85,7 +84,7 @@ namespace ConductorChaos.Depot
                 Description = "Het snelste wat het depot heeft. Geen brandstof, wel de meeste storingen.",
                 SpecialTitle = "Energiecel", SpecialText = "Valt de energiecel uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
                 Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, UnlockLevel = 6, MaximumSpeed = 12f, AccelerationRate = 3.2f,
-                Breakdowns = new[] { "Stroomafnemer", "Energiecel", "Aspot", "Remslang" }, Sprite = "futur", SetCoach = WagonKind.FuturisticCoach
+                Breakdowns = new[] { "Stroomafnemer", "Energiecel", "Aspot", "Remslang" }, Sprite = "futur"
             },
         };
 
@@ -130,7 +129,7 @@ namespace ConductorChaos.Depot
                 Highlights = new[] { "Haarspeldbochten", "Sneeuwlawines" } },
             new LevelInfo { Index = 5, Scene = ServiceRun.FifthLevelScene, Label = "LEVEL 5", Name = "Door het woud", Photo = "Fernwood",
                 Summary = "Dicht loofbos, stammen op het spoor en twee bruggen onder tijdsdruk.", Distance = "± 950 m", Difficulty = 6,
-                Highlights = new[] { "Rollende boomstammen", "Beukenbos" } },
+                Highlights = new[] { "Rollende boomstammen", "Beukenbos", "Bonus · schapen vervoeren" } },
             new LevelInfo { Index = 6, Scene = ServiceRun.SixthLevelScene, Label = "LEVEL 6", Name = "Door de rode kloof", Photo = "Redrock",
                 Summary = "De woestijn in: langs de rode kloof, steenlawines en een schraagbrug over het ravijn.", Distance = "± 650 m", Difficulty = 7,
                 Highlights = new[] { "Bizonkudde", "Rotsboog" } },
@@ -139,7 +138,7 @@ namespace ConductorChaos.Depot
                 Highlights = new[] { "Zandstorm", "Goudmijn" } },
         };
 
-        /// <summary>Treinstel voor een nieuwe speler. Niets is verplicht: alles mag in of op elke wagon mee.</summary>
+        /// <summary>Vaste samenstelling voor de intro en de eerste dienst.</summary>
         public static readonly WagonKind[] StarterWagons = { WagonKind.Regional, WagonKind.Flatbed };
 
         public static TrainInfo Train(TrainKind kind) => Trains[(int)kind];

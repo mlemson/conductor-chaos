@@ -140,6 +140,12 @@ namespace ConductorChaos.Stations
         private ServiceNoticeboard noticeboard;
         private readonly NetworkVariable<int> bonusPost = new();
         internal int BonusPost => bonusPost.Value;
+        private ServiceAnimalTransport animalTransport;
+        private readonly NetworkVariable<int> animalTarget = new();
+        private readonly NetworkVariable<int> animalProgress = new();
+        internal int AnimalTarget => animalTarget.Value;
+        internal int AnimalProgress => animalProgress.Value;
+        internal bool OffersAnimalTransport => gameObject.scene.name == FifthLevelScene;
         internal bool HasStops => stops.Length != 0;
         private readonly NetworkVariable<int> manifestCard = new();
         private readonly NetworkVariable<bool> forbiddenFreight = new();
@@ -463,6 +469,11 @@ namespace ConductorChaos.Stations
                     ServiceGear.SpawnAtDeparture(departure, train.transform, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
                 }
+                if (OffersAnimalTransport && plan != null && plan.Contains(Depot.WagonKind.Flatbed))
+                {
+                    animalTransport = ServiceAnimalTransport.Spawn(departure, train, NetworkManager);
+                    animalTarget.Value = animalTransport?.Target ?? 0;
+                }
             }
             initialTrainPosition = train.transform.position;
             phase.Value = RunPhase.Briefing;
@@ -714,6 +725,7 @@ namespace ConductorChaos.Stations
                 if (value < objective.Target) complete = false;
             }
             progress.Value = total;
+            if (animalTransport != null) animalProgress.Value = animalTransport.Count(docked);
             if (TimerRunning && docked && complete && ManifestFreightReady) Finish(true);
         }
 

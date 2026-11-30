@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using ConductorChaos.Characters;
 using ConductorChaos.Playground;
+using ConductorChaos.Stations;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -61,6 +62,10 @@ namespace ConductorChaos.Animals
         Vector3 fleeFrom;
         float nextThink, moodUntil, fallenSince = -1f, gait, speedSeen, earTwitch;
         bool grounded;
+        bool transportAnimal;
+        float escapeAt, escapeSide, jumpUntil;
+        Vector3 deckRest;
+        ServiceFreightWagon transportDeck;
         Mood shownMood = (Mood)255;
 
         enum Cross : byte { None, Waiting, ToTrack, Holding, ToFar }
@@ -71,6 +76,14 @@ namespace ConductorChaos.Animals
         const float GiveUpDistance = 2.9f;        // zo ver van de spoorlijn geduwd geeft een koppig dier het op
 
         public bool IsDown => (Mood)mood.Value == Mood.Fallen;
+
+        internal void PrepareForTransport()
+        {
+            transportAnimal = true;
+            GetComponent<Rigidbody>().mass = 11f;
+            roamRadius = 2.5f;
+            brace = .8f;
+        }
         /// <summary>Server: dit dier is nog in de stormloop of staat op het spoor (kudde-incident niet klaar).</summary>
         public bool CrossingBusy => cross != Cross.None;
 
@@ -228,13 +241,20 @@ namespace ConductorChaos.Animals
             bool upright = Vector3.Dot(up, Vector3.up) > 0.5f;
             grounded = false;
             float groundY = 0f;
+            Rigidbody support = null;
             Vector3 origin = transform.position + up * 0.5f;
             int n = Physics.RaycastNonAlloc(origin, Vector3.down, hits, 0.85f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.PositiveInfinity;
             for (int i = 0; i < n; i++)
             {
                 if (hits[i].collider.attachedRigidbody == body || hits[i].normal.y < 0.5f) continue;
-                if (hits[i].distance < best) { best = hits[i].distance; groundY = hits[i].point.y; grounded = true; }
+                if (hits[i].distance < best)
+                {
+                    best = hits[i].distance;
+                    groundY = hits[i].point.y;
+                    support = hits[i].rigidbody;
+                    grounded = true;
+                }
             }
 
             bool beingDragged = false;
@@ -264,12 +284,14 @@ namespace ConductorChaos.Animals
             CheckGiveUp();
             if (beingDragged)
             {
+                transportDeck = null;
                 if (cross == Cross.Holding) { nextThink = Time.time + .5f; return; }   // wordt weggetrokken: niet terug
                 home = transform.position;
                 SetMood(Mood.Idle);
                 nextThink = Time.time + .5f;
                 return;
             }
+            if (transportAnimal && RideTransportDeck(support, NetworkManager.ConnectedClientsIds.Count > 1)) return;
             Think(m);
             m = (Mood)mood.Value;
             Vector3 flat = new(v.x, 0f, v.z);
@@ -298,6 +320,48 @@ namespace ConductorChaos.Animals
                 Vector3 accel = Vector3.ClampMagnitude((wanted - flat) * 4f, cap);
                 body.AddForce(accel, ForceMode.Acceleration);
             }
+        }
+
+        private bool RideTransportDeck(Rigidbody support, bool hasCrew)
+        {
+            if (Time.time < jumpUntil) return true;
+            var deck = ServiceAnimalTransport.OnDeck(TrainDrive.FindGuidedSupport(support), body.position);
+            if (!deck)
+            {
+                transportDeck = null;
+                return false;
+            }
+
+            var area = deck.LoadArea;
+            if (transportDeck != deck)
+            {
+                transportDeck = deck;
+                float along = area.transform.InverseTransformPoint(body.position).x;
+                deckRest = area.center + Vector3.right * Mathf.Clamp(along, -area.size.x * .4f, area.size.x * .4f);
+                escapeAt = Time.time + Random.Range(6f, 10f);
+                escapeSide = Random.value < .5f ? -1f : 1f;
+            }
+            Vector3 motion = TrainDrive.GuidedBodyVelocity(deck.Body, body.position);
+            bool escaping = hasCrew && Time.time >= escapeAt - 1.15f;
+            Vector3 across = Flat(area.transform.forward) * escapeSide;
+            if (escaping && Time.time >= escapeAt)
+            {
+                SetMood(Mood.Startled);
+                jumpUntil = Time.time + .85f;
+                escapeAt = Time.time + Random.Range(6f, 10f);
+                home = body.position + across * 2f;
+                body.linearVelocity = motion + across * 3.2f + Vector3.up * 3.3f;
+                return true;
+            }
+
+            Vector3 targetOnDeck = area.transform.TransformPoint(deckRest);
+            Vector3 offset = Flat3(targetOnDeck - body.position);
+            Vector3 relativeGoal = Vector3.ClampMagnitude(offset * 1.7f, .85f);
+            if (escaping) relativeGoal += across * .55f;
+            Vector3 velocityError = Flat3(motion + relativeGoal - body.linearVelocity);
+            body.AddForce(Vector3.ClampMagnitude(velocityError * 12f, 20f), ForceMode.Acceleration);
+            SetMood(escaping ? Mood.Startled : offset.sqrMagnitude > .16f ? Mood.Walk : Mood.Idle);
+            return true;
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward; }

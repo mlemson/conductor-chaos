@@ -7,9 +7,9 @@ namespace ConductorChaos.Depot
 {
     public sealed class RunReward
     {
-        public int Base, TimeBonus, ObjectiveBonus, RepairBonus, PassengerBonus, PostBonus;
-        public int SecondsLeft, ObjectivesDone, ExtraPassengers, DeliveredPost;
-        public int Total => Base + TimeBonus + ObjectiveBonus + RepairBonus + PassengerBonus + PostBonus;
+        public int Base, TimeBonus, ObjectiveBonus, RepairBonus, PassengerBonus, PostBonus, AnimalBonus;
+        public int SecondsLeft, ObjectivesDone, ExtraPassengers, DeliveredPost, DeliveredAnimals;
+        public int Total => Base + TimeBonus + ObjectiveBonus + RepairBonus + PassengerBonus + PostBonus + AnimalBonus;
         public int BalanceBefore, BalanceAfter;
         public bool FirstWin;
     }
@@ -21,7 +21,7 @@ namespace ConductorChaos.Depot
         // zodat crewgrootte en levellengte niet uitmaken. Een herhaling levert de helft, de intro alleen de eerste keer.
         public const int TicketsPerIntro = 100, TimeBonusMax = 300, TicketsPerObjective = 20, TicketsForRepairs = 40;
         public static int BaseFor(int level) => 200 + 60 * level;
-        public const int TicketsPerExtraPassenger = 15, TicketsPerPost = 25;
+        public const int TicketsPerExtraPassenger = 15, TicketsPerPost = 25, TicketsPerAnimal = 80;
         public const int SnowPlowCost = 400;
         private const string SnowPlowKey = Prefix + "SnowPlow";
         public static bool OwnsSnowPlow => PlayerPrefs.GetInt(SnowPlowKey, 0) != 0;
@@ -88,10 +88,10 @@ namespace ConductorChaos.Depot
         /// <summary>Kaartjes voor een gehaalde dienst. Per run één keer aanroepen (op elke client voor zijn eigen profiel).</summary>
         /// <param name="timeLimit">De tijdslimiet van deze run (s), voor het aandeel tijd over.</param>
         public static RunReward AwardWin(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
-            int extraPassengers = 0, int deliveredPost = 0)
+            int extraPassengers = 0, int deliveredPost = 0, int deliveredAnimals = 0)
         {
             var reward = Compute(level, secondsLeft, timeLimit, objectivesDone, allRepaired, extraPassengers, deliveredPost,
-                !LevelEverWon(level));
+                !LevelEverWon(level), deliveredAnimals);
             reward.BalanceBefore = Tickets;
             PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
             if (level > 0 && reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
@@ -103,7 +103,7 @@ namespace ConductorChaos.Depot
 
         /// <summary>De beloning zelf, zonder profiel: zelfde invoer, zelfde kaartjes.</summary>
         public static RunReward Compute(int level, int secondsLeft, int timeLimit, int objectivesDone, bool allRepaired,
-            int extraPassengers, int deliveredPost, bool firstWin)
+            int extraPassengers, int deliveredPost, bool firstWin, int deliveredAnimals = 0)
         {
             var reward = new RunReward
             {
@@ -124,10 +124,12 @@ namespace ConductorChaos.Depot
             reward.PassengerBonus = reward.ExtraPassengers * TicketsPerExtraPassenger;
             reward.DeliveredPost = System.Math.Max(0, deliveredPost);
             reward.PostBonus = reward.DeliveredPost * TicketsPerPost;
+            reward.DeliveredAnimals = System.Math.Max(0, deliveredAnimals);
+            reward.AnimalBonus = reward.DeliveredAnimals * TicketsPerAnimal;
             if (!firstWin)
             {
                 reward.Base /= 2; reward.TimeBonus /= 2; reward.ObjectiveBonus /= 2;
-                reward.RepairBonus /= 2; reward.PassengerBonus /= 2; reward.PostBonus /= 2;
+                reward.RepairBonus /= 2; reward.PassengerBonus /= 2; reward.PostBonus /= 2; reward.AnimalBonus /= 2;
             }
             return reward;
         }
@@ -135,7 +137,6 @@ namespace ConductorChaos.Depot
         public static DepotLoadout LoadLastLoadout()
         {
             var loadout = new DepotLoadout { Train = (TrainKind)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Last.Train", 0), 0, 3) };
-            if (!PlayerPrefs.HasKey(Prefix + "Last.Wagons")) loadout.Wagons.AddRange(DepotCatalog.StarterWagons);
             string wagons = PlayerPrefs.GetString(Prefix + "Last.Wagons", "");
             foreach (string part in wagons.Split(','))
                 if (byte.TryParse(part, out byte value) && value < DepotCatalog.Wagons.Length) loadout.Wagons.Add((WagonKind)value);
@@ -151,7 +152,7 @@ namespace ConductorChaos.Depot
             PlayerPrefs.Save();
         }
 
-        /// <summary>Voor de unlock-test in de editor: alles terug naar een nieuw profiel.</summary>
+        /// <summary>Zet alleen de lokale campagnevoortgang terug naar een nieuw profiel.</summary>
         public static void ResetProgress()
         {
             PlayerPrefs.DeleteKey(SnowPlowKey);
@@ -165,6 +166,7 @@ namespace ConductorChaos.Depot
             }
             PlayerPrefs.DeleteKey(Prefix + "Last.Train");
             PlayerPrefs.DeleteKey(Prefix + "Last.Wagons");
+            DepotLoadout.ForgetSelection();
             Tickets = 0;
         }
 

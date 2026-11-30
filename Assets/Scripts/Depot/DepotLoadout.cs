@@ -47,6 +47,12 @@ namespace ConductorChaos.Depot
             DepotSync.MarkDirty();
         }
 
+        internal static void ForgetSelection()
+        {
+            selection = null;
+            DepotSync.MarkDirty();
+        }
+
         public DepotLoadout Clone()
         {
             var copy = new DepotLoadout { Train = Train };
