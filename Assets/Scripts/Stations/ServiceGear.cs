@@ -41,6 +41,15 @@ namespace ConductorChaos.Stations
             CoffeePotResource, CatchNetResource };
         private const float PotLiters = .8f;                                   // vier kopjes
 
+        // Absurd grote bagage (Onboard Chaos OC-12): één stuk per dienst op het vertrekperron. Boven ~112 kg (twee
+        // handgrepen van ~550 N) krijgt één speler het niet getild: piano en bank zijn voor twee man; de piano rolt.
+        public const string LuggagePrefix = "ChaosLuggage_";
+        public static readonly (string Name, float Mass)[] BigLuggage =
+        {
+            ("Piano", 150f), ("Sofa", 120f), ("Clock", 60f), ("Armchair", 45f), ("Carpet", 25f), ("Plant", 18f),
+            ("BassCase", 15f), ("Surfboard", 7f), ("Birdcage", 4f), ("Flamingo", 2.5f)
+        };
+
         private const float JerrycanLiters = 20f, HoseLength = 12f;
         private const float PushAcceleration = 22f, MaxPushSpeed = 2.7f;
         private const float ExtinguisherSeconds = 18f, SprayRange = 3.2f, SprayAngle = 26f, WeldEvery = .5f;
@@ -477,19 +486,67 @@ namespace ConductorChaos.Stations
                         Spawn(JerrycanResource, floor + Vector3.up * .3f, facingTrack, null);
             }
             if (snow) SpawnPusher(platform, edge + inward * 1.6f, along);
-            // Onboard Chaos: brandblusser en lasbrander liggen bij elke dienst klaar, aan de andere kant van de loc.
-            Vector3 awayFromPump = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? -along : along;
+            // Onboard Chaos: gereedschap en koffiekar liggen bij elke dienst klaar, richting het midden van het perron
+            // (voorbij de dieselspullen), elk op de eerste vrije plek op de perronvloer.
+            Vector3 intoPlatform = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? along : -along;
             ChaosFire.EnsureOnServer();
             ChaosMess.EnsureOnServer();
-            foreach (var (resource, d) in new[] { (ExtinguisherResource, 2.2f), (WelderResource, 3.0f), (MopResource, 3.9f), (MopBucketResource, 4.7f),
-                         (CatchNetResource, 5.4f) })
-                if (TryFloor(platform, edge + inward * 1.2f + awayFromPump * d, out var toolFloor, warn: false) ||
-                    TryFloor(platform, edge + inward * 1.6f + awayFromPump * (d + 1f), out toolFloor))
-                    Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
             ChaosCoffee.EnsureOnServer();
-            if (TryFloor(platform, edge + inward * 1.3f + awayFromPump * 6.2f, out var cartFloor, warn: false) ||
-                TryFloor(platform, edge + inward * 1.8f + awayFromPump * 7.4f, out cartFloor))
+            var small = new Vector3(.35f, .3f, .35f);
+            foreach (var (resource, d) in new[] { (ExtinguisherResource, 4.2f), (WelderResource, 4.9f), (MopResource, 5.8f),
+                         (MopBucketResource, 6.6f), (CatchNetResource, 7.5f) })
+                if (TryPlatformSpot(platform, edge, inward, intoPlatform, d, 1.1f, small, out var toolFloor))
+                    Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
+            if (TryPlatformSpot(platform, edge, inward, intoPlatform, 9f, 1.4f, new Vector3(.62f, .5f, .4f), out var cartFloor))
                 SpawnCoffeeCart(cartFloor, Quaternion.LookRotation(along, Vector3.up));
+        }
+
+        /// <summary>Eerste vrije plek op de perronvloer: begint `start` m langs het perron (in `into`-richting) en `depth` m
+        /// van de rand, schuift dan verder langs het perron en dieper het perron op. Vrij = er staat niets in een doos
+        /// met halve maten `half` (op de vloer).</summary>
+        private static bool TryPlatformSpot(BoxCollider platform, Vector3 edge, Vector3 inward, Vector3 into, float start,
+            float depth, Vector3 half, out Vector3 floor)
+        {
+            Physics.SyncTransforms();                                           // net gespawnde spullen tellen mee
+            var rotation = Quaternion.LookRotation(-inward, Vector3.up);
+            foreach (float extraDepth in new[] { 0f, .7f, 1.4f, -.3f })
+                for (int k = 0; k < 24; k++)
+                {
+                    float d = start + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * .9f;
+                    if (!TryFloor(platform, edge + inward * (depth + extraDepth) + into * d, out floor, warn: false)) continue;
+                    if (!Physics.CheckBox(floor + Vector3.up * (half.y + .06f), half, rotation, ~0, QueryTriggerInteraction.Ignore))
+                        return true;
+                }
+            floor = default;
+            Debug.LogWarning("ServiceGear: geen vrije perronplek gevonden; dit voorwerp blijft weg.", platform);
+            return false;
+        }
+
+        /// <summary>Server: één willekeurig stuk grote bagage op een vrije plek op het vertrekperron (null = geen plek).</summary>
+        internal static Rigidbody SpawnBigLuggage(ServiceStation departure, Transform train)
+        {
+            var platform = departure ? departure.Platform : null;
+            if (!platform || !train) return null;
+            var pick = BigLuggage[Random.Range(0, BigLuggage.Length)];
+            var asset = Resources.Load<GameObject>(LuggagePrefix + pick.Name);
+            if (!asset || !asset.GetComponent<NetworkObject>())
+            {
+                Debug.LogWarning($"ServiceGear: Resources/{LuggagePrefix}{pick.Name} ontbreekt (Tools > Conductor Chaos > Service Gear).");
+                return null;
+            }
+            Physics.SyncTransforms();
+            Vector3 along = platform.size.x >= platform.size.z ? platform.transform.right : platform.transform.forward;
+            along = Vector3.ProjectOnPlane(along, Vector3.up).normalized;
+            Vector3 edge = platform.ClosestPoint(train.position);
+            Vector3 inward = Vector3.ProjectOnPlane(platform.bounds.center - edge, Vector3.up);
+            inward = (inward - Vector3.Project(inward, along)).normalized;
+            if (inward.sqrMagnitude < .5f) inward = Vector3.Cross(Vector3.up, along);
+            var rotation = Quaternion.LookRotation(-inward, Vector3.up);
+            Vector3 into = Vector3.Dot(platform.bounds.center - edge, along) >= 0f ? along : -along;
+            if (!TryPlatformSpot(platform, edge, inward, into, 11f, 2.4f, new Vector3(1.05f, .8f, 1.05f), out var floor)) return null;
+            var instance = Instantiate(asset, floor + Vector3.up * .03f, rotation);
+            instance.GetComponent<NetworkObject>().Spawn(true);
+            return instance.GetComponent<Rigidbody>();
         }
 
         /// <summary>Koffiekar met de kan en drie lege kopjes op het blad (plekken uit het model; FBX spiegelt X).</summary>

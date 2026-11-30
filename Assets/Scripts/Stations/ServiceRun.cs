@@ -117,6 +117,9 @@ namespace ConductorChaos.Stations
         private float stopSeconds;
         private int breakdownsRemaining;
         private bool gearSpawned;
+        // Onboard Chaos (OC-12): het grote stuk bagage van deze dienst; aangekomen = telt als BigLuggagePost post.
+        private ServiceCargo bigLuggage;
+        private const int BigLuggagePost = 2;
         private ServiceWaterDelivery waterDelivery;
         private readonly NetworkVariable<int> waterPercent = new();
         internal int WaterPercent => waterPercent.Value;
@@ -467,6 +470,14 @@ namespace ConductorChaos.Stations
                     train.InstallSnowPlow(gameObject.scene.name == FourthLevelScene && Depot.DepotProgress.OwnsSnowPlow);
                     ServiceGear.SpawnAtDeparture(departure, train.transform, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
+                    var luggage = ServiceGear.SpawnBigLuggage(departure, train.transform);
+                    // Niet elk eindstation heeft een perronzone ingesteld (level 1): dan de stopzone van de trein.
+                    var arrivalZone = arrival ? (arrival.Platform ? arrival.Platform : arrival.TrainStop) : null;
+                    if (luggage && arrivalZone)
+                    {
+                        bigLuggage = gameObject.AddComponent<ServiceCargo>();     // geen opdracht: alleen bonus
+                        bigLuggage.SetBonusCargo(luggage, arrivalZone, train);
+                    }
                 }
                 foreach (var wagon in train.CoupledWagons)
                     if (wagon && wagon.TryGetComponent<ServiceFreightWagon>(out var freight) &&
@@ -627,6 +638,11 @@ namespace ConductorChaos.Stations
                 StartTimer();
 
             if (train.ServiceSpeed >= .22f) animalTransport?.ObserveTravel();
+            if (bigLuggage)
+            {
+                bigLuggage.ObserveLoadingOnServer();
+                if (train.ServiceSpeed >= .22f) bigLuggage.ObserveTravelOnServer();
+            }
             if (Phase == RunPhase.Travelling) UpdateTrainBreakdowns();
 
             if (CombinesObjectives)
@@ -825,6 +841,7 @@ namespace ConductorChaos.Stations
             if (succeeded)
                 foreach (var stop in stops)
                     deliveredPost += stop.DeliveredPost;
+            if (succeeded && bigLuggage) deliveredPost += BigLuggagePost * bigLuggage.CountBonusDelivery();
             bonusPost.Value = deliveredPost;
             deliveredAnimals.Value = succeeded && animalTransport != null ? animalTransport.CountDelivered() : 0;
             resultReadyAt = NetworkManager.ServerTime.Time + .75;

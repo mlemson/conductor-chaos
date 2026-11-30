@@ -31,6 +31,8 @@ namespace ConductorChaos.EditorTools
             foreach (string name in new[] { ChaosFire.Resource, ChaosMess.Resource, ServiceGear.MopBucketResource, ChaosCoffee.Resource,
                          ChaosCoffeeCup.Resource, ServiceGear.CoffeeCartResource })
                 if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(onlyMissing: true); return; }
+            foreach (var luggage in ServiceGear.BigLuggage)
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{ServiceGear.LuggagePrefix}{luggage.Name}.prefab")) { Build(onlyMissing: true); return; }
         };
 
         [MenuItem("Tools/Conductor Chaos/Service Gear (jerrycan, pompslang, sneeuwschuiver) bouwen")]
@@ -66,6 +68,13 @@ namespace ConductorChaos.EditorTools
             cart.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             cart.AddComponent<ChaosCoffeeCart>().Configure(Find(cart.transform, "Tap"));
             Save(cart, ServiceGear.CoffeeCartResource);
+            foreach (var luggage in ServiceGear.BigLuggage)
+            {
+                var item = LooseProp(ServiceGear.LuggagePrefix + luggage.Name, "Luggage_" + luggage.Name, luggage.Mass);
+                if (luggage.Name == "Piano")                                  // op wieltjes: rolt, met twee man te duwen
+                    foreach (var col in item.GetComponentsInChildren<Collider>()) col.sharedMaterial = RollingMaterial();
+                Save(item, ServiceGear.LuggagePrefix + luggage.Name);
+            }
             var coffee = new GameObject(ChaosCoffee.Resource);
             coffee.AddComponent<NetworkObject>();
             coffee.AddComponent<ChaosCoffee>().Configure(AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/Prop_CoffeeCup.fbx"));
@@ -237,6 +246,18 @@ namespace ConductorChaos.EditorTools
             root.AddComponent<NetworkRigidbody>();
             AddModel(root, modelName);
             return root;
+        }
+
+        static PhysicsMaterial RollingMaterial()
+        {
+            const string path = "Assets/Art/Prefabs/Chaos/PM_Rolling.physicMaterial";
+            var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (material) return material;
+            EnsureFolder("Assets/Art/Prefabs/Chaos");
+            material = new PhysicsMaterial("Rollend") { dynamicFriction = .08f, staticFriction = .12f,
+                frictionCombine = PhysicsMaterialCombine.Minimum };
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         static void EnsureFolder(string path)
