@@ -70,7 +70,8 @@ namespace ConductorChaos.Playground
                 var gear = Resources.Load<GameObject>(gearName);
                 if (gear) RegisterNetworkPrefab(gear);
             }
-            foreach (string chaos in new[] { Chaos.ChaosFire.Resource, Chaos.ChaosMess.Resource, ServiceGear.MopBucketResource })
+            foreach (string chaos in new[] { Chaos.ChaosFire.Resource, Chaos.ChaosMess.Resource, ServiceGear.MopBucketResource,
+                         Chaos.ChaosCoffee.Resource, Chaos.ChaosCoffeeCup.Resource, ServiceGear.CoffeeCartResource })
             {
                 var prefab = Resources.Load<GameObject>(chaos);                      // Onboard Chaos: vuur, troep, emmer
                 if (prefab) RegisterNetworkPrefab(prefab);

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace ConductorChaos.Yard
 {
-    public enum LiquidKind : byte { Water, Oil, Diesel }
+    public enum LiquidKind : byte { Water, Oil, Diesel, Coffee }
 
     /// <summary>Een opening waar een straal (LiquidSource) in kan: de ketelwagon, of de vuldop van de diesel.</summary>
     public interface ILiquidInlet
@@ -172,7 +172,13 @@ namespace ConductorChaos.Yard
 
         static readonly Color[] Diesel = { Hex(0x6A5212), Hex(0x8E7020), Hex(0xB18D2C), Hex(0xC9A641), Hex(0xDDBE5E) };
 
-        static Color[] Ramp(LiquidKind kind) => kind switch { LiquidKind.Oil => Oil, LiquidKind.Diesel => Diesel, _ => Water };
+        // Koffie (Onboard Chaos): ramp cab_interior uit palette.json.
+        static readonly Color[] Coffee = { Hex(0x462A21), Hex(0x553022), Hex(0x593323), Hex(0x723F29), Hex(0xA66739) };
+
+        static Color[] Ramp(LiquidKind kind) => kind switch
+        {
+            LiquidKind.Oil => Oil, LiquidKind.Diesel => Diesel, LiquidKind.Coffee => Coffee, _ => Water
+        };
 
         public static Color Base(LiquidKind kind) => Ramp(kind)[2];
 

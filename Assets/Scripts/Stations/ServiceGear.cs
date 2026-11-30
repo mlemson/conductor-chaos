@@ -9,6 +9,8 @@
 //                   en steekt alles wat brandbaar is aan, ook mensen, per ongeluk of expres.
 //   Dweil           (OC-09) vasthouden; de kop wijst schuin naar de vloer. Heen en weer vegen over een vlek
 //                   (ChaosMess) schrobt hem weg. De emmer ernaast is een los duwbaar voorwerp.
+//   Koffiekan       (OC-10) vasthouden; hangt de tuit boven een kopje (ChaosCoffeeCup), dan kantelt hij en schenkt.
+//                   Bijvullen: houd hem bij de kraan van de koffiekar.
 using ConductorChaos.Chaos;
 using ConductorChaos.Playground;
 using ConductorChaos.Track;
@@ -21,7 +23,7 @@ namespace ConductorChaos.Stations
     [DisallowMultipleComponent, RequireComponent(typeof(Rigidbody))]
     public sealed class ServiceGear : NetworkBehaviour
     {
-        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher, Extinguisher, Welder, Mop }
+        public enum GearKind : byte { Jerrycan, FuelNozzle, SnowPusher, Extinguisher, Welder, Mop, CoffeePot }
 
         public const string JerrycanResource = "ServiceGear_Jerrycan";
         public const string NozzleResource = "ServiceGear_FuelNozzle";
@@ -30,7 +32,11 @@ namespace ConductorChaos.Stations
         public const string WelderResource = "ServiceGear_Welder";
         public const string MopResource = "ServiceGear_Mop";
         public const string MopBucketResource = "ChaosProp_MopBucket";        // los voorwerp, geen ServiceGear
-        public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource, ExtinguisherResource, WelderResource, MopResource };
+        public const string CoffeePotResource = "ServiceGear_CoffeePot";
+        public const string CoffeeCartResource = "ChaosProp_CoffeeCart";      // los voorwerp, geen ServiceGear
+        public static readonly string[] ResourceNames = { JerrycanResource, NozzleResource, PusherResource, ExtinguisherResource, WelderResource, MopResource,
+            CoffeePotResource };
+        private const float PotLiters = .8f;                                   // vier kopjes
 
         private const float JerrycanLiters = 20f, HoseLength = 12f;
         private const float PushAcceleration = 22f, MaxPushSpeed = 2.7f;
@@ -73,7 +79,7 @@ namespace ConductorChaos.Stations
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
         internal bool AimsInHand => kind != GearKind.Jerrycan;
         private bool IsFireTool => kind is GearKind.Extinguisher or GearKind.Welder;
-        private bool IsHandTool => IsFireTool || kind == GearKind.Mop;
+        private bool IsHandTool => IsFireTool || kind is GearKind.Mop or GearKind.CoffeePot;
         private Vector3 lastMopHead;
         private readonly RaycastHit[] floorProbe = new RaycastHit[12];
         private float nextFoam;
@@ -88,6 +94,14 @@ namespace ConductorChaos.Stations
             hoseIn = hose;
             pumpModel = pumpAsset;
             hoseMaterial = hoseLook;
+        }
+
+        /// <summary>Door de prefabbouwer: koffiekan met tuit en straal.</summary>
+        public void ConfigurePot(Transform spoutPoint, LiquidSource stream)
+        {
+            kind = GearKind.CoffeePot;
+            workPoint = spoutPoint;
+            spout = stream;
         }
 
         /// <summary>Door de prefabbouwer: brandblusser of lasbrander.</summary>
@@ -135,6 +149,7 @@ namespace ConductorChaos.Stations
         public override void OnNetworkSpawn()
         {
             if (kind == GearKind.FuelNozzle) BuildPump();
+            if (kind == GearKind.CoffeePot && IsServer) liters.Value = PotLiters;
         }
 
         public override void OnNetworkDespawn()
@@ -187,6 +202,8 @@ namespace ConductorChaos.Stations
                 Vector3 aimForward = holder.CabAimForward;
                 if (kind == GearKind.Mop)                                       // dweilkop schuin naar de vloer
                     aimForward = Quaternion.AngleAxis(38f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
+                else if (kind == GearKind.CoffeePot && pouring.Value)          // schenken: kan kantelt naar voren
+                    aimForward = Quaternion.AngleAxis(45f, Vector3.Cross(Vector3.up, aimForward).normalized) * aimForward;
                 Quaternion aim = Quaternion.LookRotation(aimForward, Vector3.up) * Quaternion.Inverse(toolFrame);
                 Quaternion rotation = Quaternion.RotateTowards(body.rotation, aim, 540f * Time.fixedDeltaTime);
                 Vector3 position = palm - rotation * Vector3.Scale(localGrip, transform.lossyScale);
@@ -216,6 +233,15 @@ namespace ConductorChaos.Stations
             if (kind == GearKind.SnowPusher)
                 return;
             if (!spout) return;
+            if (kind == GearKind.CoffeePot)
+            {
+                bool pour = holder && liters.Value > 0f && NearbyCup() != null;
+                if (pouring.Value != pour) pouring.Value = pour;
+                if (pour) liters.Value = Mathf.Max(0f, liters.Value - spout.LitersPerSecond * Time.fixedDeltaTime);
+                else if (holder && liters.Value < PotLiters && NearCartTap())
+                    liters.Value = Mathf.Min(PotLiters, liters.Value + PotLiters * .5f * Time.fixedDeltaTime);
+                return;
+            }
             bool held = kind == GearKind.Jerrycan ? liters.Value > 0f && FindHolder() : holder;
             bool open = held && NearbyDieselFiller() != null;
             if (pouring.Value != open) pouring.Value = open;
@@ -234,7 +260,7 @@ namespace ConductorChaos.Stations
             }
             if (!spout) return;
             spout.Open = IsSpawned && pouring.Value;
-            spout.GuidedInlet = spout.Open ? NearbyDieselFiller() : null;
+            spout.GuidedInlet = !spout.Open ? null : kind == GearKind.CoffeePot ? NearbyCup() : NearbyDieselFiller();
         }
 
         private void PushTrackObstacles(Vector3 holderPosition, Vector3 position, Quaternion rotation)
@@ -364,6 +390,31 @@ namespace ConductorChaos.Stations
             return null;
         }
 
+        /// <summary>Kopje recht onder de tuit (een paar cm tot 40 cm lager, hooguit 12 cm opzij).</summary>
+        private ILiquidInlet NearbyCup()
+        {
+            Vector3 outlet = spout.OutletPosition;
+            ILiquidInlet nearest = null;
+            float best = .12f * .12f;
+            foreach (var inlet in LiquidInlets.All)
+            {
+                if (inlet is not ChaosCoffeeCup cup || !cup || !cup.HatchOpen) continue;
+                Vector3 offset = outlet - inlet.Inlet;
+                float flat = offset.x * offset.x + offset.z * offset.z;
+                if (offset.y < .02f || offset.y > .4f || flat > best) continue;
+                best = flat;
+                nearest = inlet;
+            }
+            return nearest;
+        }
+
+        private bool NearCartTap()
+        {
+            foreach (var cart in ChaosCoffeeCart.All)
+                if (cart && (cart.Tap - body.worldCenterOfMass).sqrMagnitude < .4f * .4f) return true;
+            return false;
+        }
+
         private ILiquidInlet NearbyDieselFiller()
         {
             Vector3 outlet = spout.OutletPosition;
@@ -421,6 +472,20 @@ namespace ConductorChaos.Stations
                 if (TryFloor(platform, edge + inward * 1.2f + awayFromPump * d, out var toolFloor, warn: false) ||
                     TryFloor(platform, edge + inward * 1.6f + awayFromPump * (d + 1f), out toolFloor))
                     Spawn(resource, toolFloor + Vector3.up * .05f, facingTrack, null);
+            ChaosCoffee.EnsureOnServer();
+            if (TryFloor(platform, edge + inward * 1.3f + awayFromPump * 6.2f, out var cartFloor, warn: false) ||
+                TryFloor(platform, edge + inward * 1.8f + awayFromPump * 7.4f, out cartFloor))
+                SpawnCoffeeCart(cartFloor, Quaternion.LookRotation(along, Vector3.up));
+        }
+
+        /// <summary>Koffiekar met de kan en drie lege kopjes op het blad (plekken uit het model; FBX spiegelt X).</summary>
+        private static void SpawnCoffeeCart(Vector3 floor, Quaternion rotation)
+        {
+            const float top = .02f + .66f + .008f;                              // kar staat 2 cm hoog; blad op 0,66 m
+            Spawn(CoffeeCartResource, floor + Vector3.up * .02f, rotation, null);
+            Spawn(CoffeePotResource, floor + rotation * new Vector3(.25f, top, .12f), rotation, null);
+            foreach (var spot in new[] { new Vector3(.03f, top, -.12f), new Vector3(.03f, top, .11f), new Vector3(.26f, top, -.12f) })
+                Spawn(ChaosCoffeeCup.Resource, floor + rotation * spot, rotation, null);
         }
 
         private static void SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)

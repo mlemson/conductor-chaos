@@ -50,6 +50,8 @@ namespace ConductorChaos.Playground
         internal float Cold => coldPercent.Value / 100f;
 
         internal void EnableEscortSupport() => escortSupport = true;
+        /// <summary>Zit op zijn plek in de wagon (Onboard Chaos: alleen zittende reizigers bestellen koffie).</summary>
+        internal bool IsSeated => seated;
 
         private void Awake()
         {

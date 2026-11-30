@@ -28,7 +28,8 @@ namespace ConductorChaos.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             foreach (string name in ServiceGear.ResourceNames)
                 if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(onlyMissing: true); return; }
-            foreach (string name in new[] { ChaosFire.Resource, ChaosMess.Resource, ServiceGear.MopBucketResource })
+            foreach (string name in new[] { ChaosFire.Resource, ChaosMess.Resource, ServiceGear.MopBucketResource, ChaosCoffee.Resource,
+                         ChaosCoffeeCup.Resource, ServiceGear.CoffeeCartResource })
                 if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab")) { Build(onlyMissing: true); return; }
         };
 
@@ -56,6 +57,18 @@ namespace ConductorChaos.EditorTools
                 new[] { "Mess_CoffeePuddle", "Mess_Mud", "Mess_GoatDroppings", "Mess_Soot", "Mess_Foam", "Mess_FootprintMud", "Mess_FootprintCoffee" },
                 n => AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/{n}.fbx")));
             Save(mess, ChaosMess.Resource);
+            Save(CoffeePot(), ServiceGear.CoffeePotResource);
+            var cup = LooseProp(ChaosCoffeeCup.Resource, "Prop_CoffeeCup", .3f);
+            cup.AddComponent<ChaosCoffeeCup>();
+            Save(cup, ChaosCoffeeCup.Resource);
+            var cart = LooseProp(ServiceGear.CoffeeCartResource, "Prop_CoffeeCartService", 25f);
+            cart.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            cart.AddComponent<ChaosCoffeeCart>().Configure(Find(cart.transform, "Tap"));
+            Save(cart, ServiceGear.CoffeeCartResource);
+            var coffee = new GameObject(ChaosCoffee.Resource);
+            coffee.AddComponent<NetworkObject>();
+            coffee.AddComponent<ChaosCoffee>().Configure(AssetDatabase.LoadAssetAtPath<GameObject>($"{ChaosModels}/Prop_CoffeeCup.fbx"));
+            Save(coffee, ChaosCoffee.Resource);
             var manager = new GameObject(ChaosFire.Resource);
             manager.AddComponent<NetworkObject>();
             manager.AddComponent<ChaosFire>().Configure(flame);
@@ -169,6 +182,18 @@ namespace ConductorChaos.EditorTools
                 if (glow) { glow.range = 2f; glow.color = new Color(.65f, .8f, 1f); }
             }
             root.GetComponent<ServiceGear>().ConfigureFireTool(kind, workPoint, torch);
+            return root;
+        }
+
+        /// <summary>Koffiekan: model, greep aan het hengsel, straal koffie uit de tuit (LiquidSource, gaat open bij een kopje).</summary>
+        static GameObject CoffeePot()
+        {
+            var root = Root(ServiceGear.CoffeePotResource, 1.1f);
+            if (!AddModel(root, "Prop_CoffeePot")) return root;
+            var tip = Find(root.transform, "Spout");
+            var stream = root.AddComponent<LiquidSource>();
+            stream.Setup(LiquidKind.Coffee, tip, new Vector3(0f, -.5f, 1f), null, null, .1f, .6f, .012f);
+            root.GetComponent<ServiceGear>().ConfigurePot(tip, stream);
             return root;
         }
 

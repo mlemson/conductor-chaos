@@ -2655,6 +2655,9 @@
         "Col_Main",
         "Col_2",
         "Col_3",
+        "Col_4",
+        "Col_5",
+        "Col_6",
         "Handle",
         "Tap"
       ]
@@ -3055,6 +3058,33 @@
       "nodes": [
         "Mess_FootprintCoffee",
         "Mesh"
+      ]
+    },
+    "Prop_CoffeeCartService": {
+      "fbx": "Assets/Art/Models/Props/Chaos/Prop_CoffeeCartService.fbx",
+      "category": "Building",
+      "tris": 3964,
+      "min": [
+        -0.584,
+        0.0,
+        -0.261
+      ],
+      "max": [
+        0.435,
+        1.012,
+        0.261
+      ],
+      "nodes": [
+        "Prop_CoffeeCartService",
+        "Mesh",
+        "Col_Main",
+        "Col_2",
+        "Col_3",
+        "Col_4",
+        "Col_5",
+        "Col_6",
+        "Handle",
+        "Tap"
       ]
     }
   },

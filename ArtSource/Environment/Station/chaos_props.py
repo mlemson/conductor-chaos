@@ -343,9 +343,10 @@ def toaster():
     return _nodes(mesh, col, [_anchor("Smoke", (0.0, H + 0.08, 0.0))])
 
 
-def coffee_cart():
+def coffee_cart(loose_items=True):
     """Koffiekar (0,95 x 0,48 m, duwbeugel aan -X): marine kastje met houten blad en gele lijst op vier wieltjes,
-    grote koffieketel met kraantje, kopjes op een rij, broodjes onder een stolp en een suikerpot."""
+    grote koffieketel met kraantje, kopjes op een rij, broodjes onder een stolp en een suikerpot.
+    loose_items=False: alleen de ketel (in de game staan er echte kopjes en de koffiekan op het blad)."""
     L, W, H, base = 0.82, 0.46, 0.66, 0.12
     cab = rbox(-L / 2, L / 2, base, H - 0.03, -W / 2, W / 2, 0.025, NAVY)
     top = rbox(-L / 2 - 0.025, L / 2 + 0.025, H - 0.03, H, -W / 2 - 0.025, W / 2 + 0.025, 0.012, WOOD_L)
@@ -395,9 +396,14 @@ def coffee_cart():
     dome_knob = ball(0.018, "M_Chaos_Brass", 8, 5).transform(t=dome_c + np.array([0, 0.18, 0]))
     sugar = mk.merge(mk.lathe([(0.0, 0.0), (0.04, 0.0), (0.045, 0.05), (0.035, 0.065), (0.0, 0.068)], 12, mat=WHITE),
                      ball(0.012, YELLOW, 6, 4).transform(t=(0, 0.075, 0))).transform(t=(0.1, H, 0.15))
+    loose = [*cups, sugar, *stack, board, *bun, dome, dome_knob] if loose_items else []
     mesh = mk.merge(cab, top, *lip, trim, *doors, *wheels, bumper, bar, grip, urn, *urn_bands, urn_knob, *urn_handles,
-                    tap, *cups, *stack, board, *bun, dome, dome_knob, sugar)
-    col = (col_box(-L / 2 - 0.02, L / 2 + 0.025, 0.0, H + 0.03, -W / 2 - 0.025, W / 2 + 0.025),
+                    tap, *loose)
+    # blad op bladhoogte (spullen staan erop, niet 3 cm erboven) en de randjes als losse botsvormen
+    col = (col_box(-L / 2 - 0.02, L / 2 + 0.025, 0.0, H, -W / 2 - 0.025, W / 2 + 0.025),
+           col_box(-L / 2 - 0.025, L / 2 + 0.025, H - 0.01, H + 0.03, W / 2 + 0.008, W / 2 + 0.025),
+           col_box(-L / 2 - 0.025, L / 2 + 0.025, H - 0.01, H + 0.03, -W / 2 - 0.025, -W / 2 - 0.008),
+           col_box(L / 2 + 0.008, L / 2 + 0.025, H - 0.01, H + 0.03, -W / 2 - 0.008, W / 2 + 0.008),
            col_box(urn_x - 0.16, urn_x + 0.11, H, H + 0.33, -0.11, 0.11),
            col_box(-L / 2 - 0.17, -L / 2 + 0.03, H - 0.08, H + 0.11, -W / 2 + 0.04, W / 2 - 0.04))
     return _nodes(mesh, col, [_anchor("Handle", (-L / 2 - 0.15, H + 0.08, 0.0)),
@@ -1039,6 +1045,7 @@ ASSETS = {
     "Prop_Sandwich": (sandwich, 3000, 0.02),
     "Prop_Toaster": (toaster, 3000, 0.03),
     "Prop_CoffeeCart": (coffee_cart, 1600, 0.06),
+    "Prop_CoffeeCartService": (lambda: coffee_cart(False), 1600, 0.06),
     "Luggage_Piano": (piano, 900, 0.10),
     "Luggage_Plant": (big_plant, 900, 0.10),
     "Luggage_Sofa": (sofa, 900, 0.10),
