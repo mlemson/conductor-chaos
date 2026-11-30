@@ -26,7 +26,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _RampShift: 0.3
+    - _RampShift: 0.32
     - _Flat: 0.15
     - _Edge: 0.35
     - _Rim: 0.1

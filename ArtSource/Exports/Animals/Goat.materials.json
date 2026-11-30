@@ -1,10 +1,10 @@
 {
   "model": "Goat",
-  "height_m": 0.94,
+  "height_m": 1.03,
   "stats": {
-    "parts": 28,
-    "tris": 16940,
-    "verts": 8540,
+    "parts": 26,
+    "tris": 48730,
+    "verts": 24431,
     "materials": 14
   },
   "materials": {
@@ -92,7 +92,7 @@
         "#FDEEDC",
         "#FDF6E8"
       ],
-      "rampShift": 0.3,
+      "rampShift": 0.32,
       "smoothness": 0.22,
       "opts": {
         "spec": 0.0,
@@ -104,15 +104,15 @@
       }
     },
     "M_Goat_CoatShade": {
-      "base": "#DCC7C5",
+      "base": "#EECAA1",
       "ramp": [
-        "#352F3C",
-        "#BDABC1",
-        "#DCC7C5",
-        "#FDEEDC",
-        "#FDF6E8"
+        "#D3AA81",
+        "#E7C198",
+        "#EBC69D",
+        "#EECAA1",
+        "#FCDBB4"
       ],
-      "rampShift": -0.05,
+      "rampShift": 0.3,
       "smoothness": 0.22,
       "opts": {
         "spec": 0.0,
@@ -124,7 +124,7 @@
       }
     },
     "M_Goat_Muzzle": {
-      "base": "#EECAA1",
+      "base": "#EBC69D",
       "ramp": [
         "#D3AA81",
         "#E7C198",
@@ -132,7 +132,7 @@
         "#EECAA1",
         "#FCDBB4"
       ],
-      "rampShift": 0.15,
+      "rampShift": 0.1,
       "smoothness": 0.25,
       "opts": {
         "spec": 0.0,
