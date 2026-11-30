@@ -2,18 +2,18 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/122 afgerond (2%)**
+**Voortgang: 3/125 afgerond (2%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 80 | 39 | 0 | 0 | 3 |
+| 80 | 42 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
 ```mermaid
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
-    P1["P1 · Eerste speelbare co-opervaring · 0/83 klaar"]
+    P1["P1 · Eerste speelbare co-opervaring · 0/86 klaar"]
     P2["P2 · Bergavontuur en chaos · 0/13 klaar"]
     P0 --> P1 --> P2
 ```
@@ -21,7 +21,7 @@ flowchart LR
 | Fase | Voortgang | Inhoud |
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
-| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/83 | Eerste speelbare co-opervaring |
+| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/86 | Eerste speelbare co-opervaring |
 | **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/13 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
@@ -129,7 +129,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#197 Subtiele zwevende stofdeeltjes in de speelwereld](https://github.com/mlemson/conductor-chaos/issues/197) | Overig | — | — |
 | P2 | [#219 Treinsets Diesel jaren '60, Modern Express en Futuristic Express (modellen, dakladder, onderhoudspunten)](https://github.com/mlemson/conductor-chaos/issues/219) | Overig | — | — |
 
-### 🔧 Bezig (39)
+### 🔧 Bezig (42)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -165,6 +165,9 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P1 | [#226 Level 2 kloof: CliffMass-wanden en Terrain-terrassen consistent opbouwen](https://github.com/mlemson/conductor-chaos/issues/226) | Overig | @mlemson | — |
 | P1 | [#249 Grafische instellingen voor detail op afstand en atmosferische mist](https://github.com/mlemson/conductor-chaos/issues/249) | Overig | @mlemson | — |
 | P1 | [#250 Levelmuziek afwisselen en twee nummers op één diensttimer afstemmen](https://github.com/mlemson/conductor-chaos/issues/250) | Overig | @mlemson | — |
+| P1 | [#260 Geef spullen voor Onboard Chaos vaste plekken](https://github.com/mlemson/conductor-chaos/issues/260) | Overig | @mlemson | — |
+| P1 | [#261 Laat zittende reizigers opstaan, vluchten en opnieuw zitten](https://github.com/mlemson/conductor-chaos/issues/261) | Overig | @mlemson | — |
+| P1 | [#262 Schenk koffie betrouwbaar uit de kan](https://github.com/mlemson/conductor-chaos/issues/262) | Overig | @mlemson | — |
 | P2 | [#149 Herstel preset voor stenen kliffen op hersteltak](https://github.com/mlemson/conductor-chaos/issues/149) | Overig | @mlemson | — |
 | P2 | [#164 Verberg playground-HUD na tien seconden](https://github.com/mlemson/conductor-chaos/issues/164) | Overig | @mlemson | — |
 | P2 | [#208 Gebruik het nieuwe logo in het hoofdmenu](https://github.com/mlemson/conductor-chaos/issues/208) | Overig | @mlemson | — |
