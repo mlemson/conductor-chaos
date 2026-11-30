@@ -2,27 +2,27 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/125 afgerond (2%)**
+**Voortgang: 3/139 afgerond (2%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 80 | 42 | 0 | 0 | 3 |
+| 94 | 42 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
 ```mermaid
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
-    P1["P1 · Eerste speelbare co-opervaring · 0/86 klaar"]
-    P2["P2 · Bergavontuur en chaos · 0/13 klaar"]
+    P1["P1 · Eerste speelbare co-opervaring · 0/95 klaar"]
+    P2["P2 · Bergavontuur en chaos · 0/18 klaar"]
     P0 --> P1 --> P2
 ```
 
 | Fase | Voortgang | Inhoud |
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
-| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/86 | Eerste speelbare co-opervaring |
-| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/13 | Bergavontuur en chaos |
+| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/95 | Eerste speelbare co-opervaring |
+| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/18 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
 
@@ -44,7 +44,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 
 ## 📋 Taken per status
 
-### 📝 Te doen (80)
+### 📝 Te doen (94)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -122,12 +122,26 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P1 | [#257 Opnieuw beginnen, lege treinselectie en optioneel dierenvervoer](https://github.com/mlemson/conductor-chaos/issues/257) | Overig | — | — |
 | P1 | [#258 Dierenbonus op alle campagneroutes](https://github.com/mlemson/conductor-chaos/issues/258) | Overig | — | — |
 | P1 | [#259 Vuldoppen zichtbaar, reizigersregels consistent en gevarieerd dierenvervoer](https://github.com/mlemson/conductor-chaos/issues/259) | Overig | — | — |
+| P1 | [#264 OC-01 · Art: gereedschapskit — brandblusser, lasbrander, dweil + emmer, vangnet](https://github.com/mlemson/conductor-chaos/issues/264) | Overig | — | — |
+| P1 | [#265 OC-02 · Art: koffie & eten — koffiekan, kop+schotel, dienblad, broodje, broodrooster, koffiekar](https://github.com/mlemson/conductor-chaos/issues/265) | Overig | — | — |
+| P1 | [#266 OC-03 · Art: absurd grote bagage (≥ 8 varianten)](https://github.com/mlemson/conductor-chaos/issues/266) | Overig | — | — |
+| P1 | [#267 OC-04 · Art: geit](https://github.com/mlemson/conductor-chaos/issues/267) | Overig | — | — |
+| P1 | [#268 OC-05 · Art: troep & vuur-FX — koffieplas, modder, geitenkeutels, roetvlek, schuim; low-poly vlammen](https://github.com/mlemson/conductor-chaos/issues/268) | Overig | — | — |
+| P1 | [#269 OC-06 · Gameplay: vuur — 'Burnable' + verspreiding (server)](https://github.com/mlemson/conductor-chaos/issues/269) | Overig | — | — |
+| P1 | [#270 OC-07 · Gameplay: brandblusser](https://github.com/mlemson/conductor-chaos/issues/270) | Overig | — | — |
+| P1 | [#271 OC-08 · Gameplay: lasbrander](https://github.com/mlemson/conductor-chaos/issues/271) | Overig | — | — |
+| P1 | [#272 OC-09 · Gameplay: troep op de vloer + uitglijden + dweil](https://github.com/mlemson/conductor-chaos/issues/272) | Overig | — | — |
 | P2 | [#86 Rotsval: één vallende rots als treinincident](https://github.com/mlemson/conductor-chaos/issues/86) | Gameplay | — | — |
 | P2 | [#89 Één ontsporing synchroniseren tussen host en client](https://github.com/mlemson/conductor-chaos/issues/89) | Multiplayer | — | — |
 | P2 | [#90 Koppeling kan breken bij hoge impact](https://github.com/mlemson/conductor-chaos/issues/90) | Physics | — | — |
 | P2 | [#92 Optionele mijlpaalcheck: sessie met vier en later zes spelers](https://github.com/mlemson/conductor-chaos/issues/92) | QA | — | — |
 | P2 | [#197 Subtiele zwevende stofdeeltjes in de speelwereld](https://github.com/mlemson/conductor-chaos/issues/197) | Overig | — | — |
 | P2 | [#219 Treinsets Diesel jaren '60, Modern Express en Futuristic Express (modellen, dakladder, onderhoudspunten)](https://github.com/mlemson/conductor-chaos/issues/219) | Overig | — | — |
+| P2 | [#273 OC-10 · Gameplay: koffie bestellen en rondbrengen](https://github.com/mlemson/conductor-chaos/issues/273) | Overig | — | — |
+| P2 | [#274 OC-11 · Gameplay: ontsnapte geit](https://github.com/mlemson/conductor-chaos/issues/274) | Overig | — | — |
+| P2 | [#275 OC-12 · Gameplay: absurd grote bagage per rit](https://github.com/mlemson/conductor-chaos/issues/275) | Overig | — | — |
+| P2 | [#276 OC-13 · Art + gameplay: restauratiewagon](https://github.com/mlemson/conductor-chaos/issues/276) | Overig | — | — |
+| P2 | [#277 OC-14 · Gameplay: lastige reizigers / interactie tussen reizigers](https://github.com/mlemson/conductor-chaos/issues/277) | Overig | — | — |
 
 ### 🔧 Bezig (42)
 
