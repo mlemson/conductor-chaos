@@ -29,16 +29,18 @@ namespace ConductorChaos.UI.Depot
                 Vector2 pos = ModelRailway.LabelAt(i);
                 bool unlocked = DepotSync.CanTravel(i);
                 string name = (i == 0 ? "Intro" : i.ToString()) + "  " + ServiceStationName(i,false);
-                var button = DepotUi.Btn(map, name, pos.x-92, pos.y+23, 184, 42,
-                    ChaosUI.Paper, () => Visit(index), 18, true, unlocked ? null : "key");
+                // Offset the signs at the two switchbacks to keep the approaching train visible.
+                float shift = i == 3 ? 61 : i == 4 ? -29 : i == 7 ? 27 : 0;
+                var button = DepotUi.Btn(map, name, pos.x-78+shift, pos.y+25, 156, 36,
+                    ChaosUI.Paper, () => Visit(index), 17, true, unlocked ? null : "key");
                 stops[i] = button;
                 if (!unlocked)
                     foreach (var icon in button.GetComponentsInChildren<Image>())
                         if (icon != button.image) icon.color = ChaosUI.Paper;
                 // Extend pointer target over the station. Keep one focusable button per stop.
-                var hit = DepotUi.Panel(button.transform, "Perron", 28, -78, 128, 78, Color.clear);
+                var hit = DepotUi.Panel(button.transform, "Perron", 14-shift, -91, 128, 91, Color.clear);
                 hit.GetComponent<Image>().raycastTarget = true;
-                var count = DepotUi.Panel(button.transform, "Voorstellen", 163, -16, 33, 30, ChaosUI.TrainRed);
+                var count = DepotUi.Panel(button.transform, "Voorstellen", 135, -16, 33, 30, ChaosUI.TrainRed);
                 votes[i] = DepotUi.Txt(count, "", 0, 0, 33, 30, 18, ChaosUI.Paper, true, TextAnchor.MiddleCenter);
             }
             routeDetails = DepotUi.Box(stage, "Dienst", 1182, 88, 402, 716);

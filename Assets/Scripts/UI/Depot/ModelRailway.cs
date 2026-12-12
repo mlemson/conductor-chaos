@@ -8,19 +8,25 @@ namespace ConductorChaos.UI.Depot
     // the same arc-length table as the sleepers. No physics, AudioListener or gameplay camera changes.
     internal sealed class ModelRailway : MonoBehaviour
     {
-        const float Tilt = 52f, Width = 1152, Height = 716;
+        internal const float Tilt = 42f, Centre = 42f;
+        const float Width = 1152, Height = 716;
         internal static Vector3 Point(float x, float z) => new(x, 0, z);
+        // Elevations are part of the centreline. Flat tangents at each platform keep the train level.
         static readonly Vector3[] Knots = {
-            Point(-506,-252), Point(-418,-252), Point(-310,-275), Point(-160,-196),
-            Point(-24,-215), Point(132,-283), Point(287,-286), Point(420,-160),
-            Point(462,24), Point(329,190), Point(194,204), Point(40,90),
-            Point(-81,132), Point(-222,214), Point(-350,196), Point(-436,54), Point(-492,18)
+            new(-503, 6,-255), new(-413, 6,-255), new(-318, 7,-281), new(-164,22,-202),
+            new(-52,30,-213), new(48,46,-288), new(139,52,-298), new(269,61,-308),
+            new(411,84,-193), new(447,96,-108), new(342,112,-39), new(364,127,33),
+            new(434,135,102), new(350,141,161), new(259,135,147), new(140,113,80),
+            new(21,86,66), new(-82,92,139), new(-216,105,192), new(-346,91,170),
+            new(-428,65,21), new(-483,60,-13)
         };
-        internal static Vector3 Stop(int i) => Knots[i * 2 + 1];
+        static readonly int[] Stations = { 1, 3, 6, 8, 13, 16, 18, 20 };
+        internal static Vector3 Stop(int i) => Knots[Stations[i]];
         internal static Vector2 LabelAt(int i)
         {
             Vector3 p = Stop(i);
-            return new Vector2(Width / 2 + p.x, Height / 2 - p.z * Mathf.Sin(Tilt * Mathf.Deg2Rad));
+            float tilt = Tilt * Mathf.Deg2Rad;
+            return new Vector2(Width / 2 + p.x, Height / 2 - p.z * Mathf.Sin(tilt) - (p.y-Centre)*Mathf.Cos(tilt));
         }
 
         internal sealed class Track
@@ -29,7 +35,7 @@ namespace ConductorChaos.UI.Depot
             readonly Vector3[] samples = new Vector3[(Knots.Length - 1) * Steps + 1];
             readonly float[] distances = new float[(Knots.Length - 1) * Steps + 1];
             internal float Length => distances[distances.Length - 1];
-            internal float Station(int i) => distances[(i * 2 + 1) * Steps];
+            internal float Station(int i) => distances[Stations[i] * Steps];
 
             internal Track()
             {
@@ -37,6 +43,8 @@ namespace ConductorChaos.UI.Depot
                 for (int i = 0; i < Knots.Length - 1; i++)
                 {
                     Vector3 a = Knots[Mathf.Max(0, i - 1)], b = Knots[i], c = Knots[i+1], d = Knots[Mathf.Min(i+2, Knots.Length-1)];
+                    if (System.Array.IndexOf(Stations,i) >= 0) a.y = c.y;
+                    if (System.Array.IndexOf(Stations,i+1) >= 0) d.y = b.y;
                     for (int j = 1; j <= Steps; j++)
                     {
                         int k = i * Steps + j;
@@ -61,6 +69,7 @@ namespace ConductorChaos.UI.Depot
         readonly List<Mesh> owned = new();
         Material material;
         RenderTexture target;
+        Texture2D shadows;
         Transform scene, engine, coach, mill;
         readonly Transform[] steam = new Transform[4];
         float start, distance, destination, elapsed, duration, clack;
@@ -75,7 +84,7 @@ namespace ConductorChaos.UI.Depot
             if (!shader) { Debug.LogError("Missing DepotRailway shader"); return; }
             material = new Material(shader);
             scene = new GameObject("Modelspoorbaan").transform;
-            scene.position = new Vector3(0, -8000, 0);
+            scene.position = new Vector3(0, -8000 + Centre, 0);
             var cam = scene.gameObject.AddComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = Height / 2;
@@ -88,13 +97,16 @@ namespace ConductorChaos.UI.Depot
             cam.cullingMask = 1 << 5; // UI
             cam.allowHDR = false;
             cam.useOcclusionCulling = false;
-            target = new RenderTexture(1728, 1074, 24) { name = "Modelspoorbaan" };
+            target = new RenderTexture(1728, 1074, 24) { name = "Modelspoorbaan", filterMode = FilterMode.Bilinear };
+            cam.aspect = Width / Height;
             cam.targetTexture = target;
             var raw = gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
             raw.texture = target;
             var model = new RailwayScenery();
             model.Landscape(track);
+            shadows = model.ShadowTexture();
+            material.SetTexture("_Relief", shadows);
             Part("Table", model.Finish());
             model.Vehicle(true);
             engine = Part("Loc", model.Finish());
@@ -128,7 +140,7 @@ namespace ConductorChaos.UI.Depot
             if (destination == end) return;
             start = distance;
             destination = end;
-            duration = Mathf.Clamp(.38f + Mathf.Abs(end-start) / 1100, .48f, 2.45f);
+            duration = Mathf.Clamp(.58f + Mathf.Abs(end-start) / 795, .72f, 3.65f);
             elapsed = clack = 0;
             ChaosSounds.Play(CartoonFoley.Cue.Toot, .42f);
         }
@@ -162,8 +174,13 @@ namespace ConductorChaos.UI.Depot
             }
             void Place(Transform part, float s)
             {
-                part.position = origin + track.At(s);
-                part.rotation = Quaternion.LookRotation(Vector3.Cross(track.Direction(s), Vector3.up));
+                // Fit to both axles at a crest. The carriage follows a separate stretch of the rail.
+                var front = track.At(s+16);
+                var rear = track.At(s-16);
+                Vector3 tangent = (front-rear).normalized;
+                Vector3 side = Vector3.Cross(tangent,Vector3.up).normalized;
+                part.position = origin + (front+rear)*.5f;
+                part.rotation = Quaternion.LookRotation(side,Vector3.Cross(side,tangent));
             }
         }
 
@@ -173,6 +190,7 @@ namespace ConductorChaos.UI.Depot
         {
             if (scene) Destroy(scene.gameObject);
             if (target) { target.Release(); Destroy(target); }
+            if (shadows) Destroy(shadows);
             if (material) Destroy(material);
             foreach (var mesh in owned) Destroy(mesh);
         }
