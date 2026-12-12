@@ -368,10 +368,10 @@ namespace ConductorChaos.UI
             : GameLanguage.Text(escort.IsGrandpa ? "Help opa naar het perron." : "Help oma naar het perron.");
 
         private static string LoadCargo(ServiceObjective objective, int aboard) => objective.Target == 1
-            ? GameLanguage.Text("Zet de rode koffer in de trein.") : GameLanguage.Text("Zet de kratten in of op de trein.") + Count(aboard, objective.Target);
+            ? GameLanguage.Text("Zet de rode koffer in de trein.") : GameLanguage.Text("Zet de vracht in of op de trein.") + Count(aboard, objective.Target);
 
         private static string UnloadCargo(ServiceObjective objective, int done) => objective.Target == 1
-            ? GameLanguage.Text("Zet de koffer in het groene vak op het perron.") : GameLanguage.Text("Zet de kratten in het gele vak.") + Count(done, objective.Target);
+            ? GameLanguage.Text("Zet de koffer in het groene vak op het perron.") : GameLanguage.Text("Zet de vracht in het gele vak.") + Count(done, objective.Target);
 
         private static string NextServiceStep(ServiceRun run)
         {

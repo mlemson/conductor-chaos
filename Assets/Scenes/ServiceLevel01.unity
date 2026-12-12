@@ -64643,12 +64643,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb5c44ead49d70b4d89fc7fe2e09a7d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConductorChaos.Stations.ServiceCargo
-  title: Vervoer drie kratten
-  instructions: Laad drie kratten in de wagon. Los ze na aankomst in het gele vrachtvak.
+  title: Vervoer de vracht
+  instructions: Laad de vracht in de wagon. Los alles na aankomst in het gele vrachtvak.
   icon: route
   pieces:
   - {fileID: 4865961426228918130}
-  - {fileID: 1763790486314222852}
+  - {fileID: 1048165818}
   - {fileID: 4547875692841579615}
   destination: {fileID: 974934941}
   cargoBay: {fileID: 2000205815}
@@ -122948,6 +122948,80 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5e85d1787dc4125b1752c78560d1715f, type: 3}
   m_PrefabInstance: {fileID: 1048023639}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1048165817
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 245696878593949846, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_Name
+      value: "Vracht \xB7 vat 2"
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 30.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.0603666
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9799247
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.19936793
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 586370302606547500, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6905855288299365779, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6905855288299365779, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1049093437
+      objectReference: {fileID: 0}
+    - target: {fileID: 6905855288299365779, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 2277606692
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+--- !u!54 &1048165818 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 4997392783935322032, guid: ceaf6671373a22e44bc7c82f8e06d77e, type: 3}
+  m_PrefabInstance: {fileID: 1048165817}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1050042193
 PrefabInstance:
@@ -259594,33 +259668,6 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 8537856447433754934, guid: b572ae804975f3da2454a53597880cef, type: 3}
---- !u!54 &1763790486314222852
-Rigidbody:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7159154653543673592}
-  serializedVersion: 5
-  m_Mass: 1
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
-  m_CenterOfMass: {x: 0, y: 0, z: 0}
-  m_InertiaTensor: {x: 1, y: 1, z: 1}
-  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
-  m_Interpolate: 1
-  m_Constraints: 0
-  m_CollisionDetection: 3
 --- !u!1001 &1900000000000004000
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -271081,33 +271128,6 @@ MonoBehaviour:
   UseRigidBodyForMotion: 0
   AutoUpdateKinematicState: 1
   AutoSetKinematicOnDespawn: 1
---- !u!114 &3398013309017798687
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7159154653543673592}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 888906154
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 1
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 0
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!64 &3478763040084038645
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -271321,7 +271341,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.0653666
+      value: 1.0603666
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_LocalPosition.z
@@ -271357,7 +271377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_Name
-      value: Vrachtkrat 1
+      value: "Vracht \xB7 krat 1"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -271506,52 +271526,6 @@ MonoBehaviour:
   UseRigidBodyForMotion: 0
   AutoUpdateKinematicState: 1
   AutoSetKinematicOnDespawn: 1
---- !u!114 &4352288069719622236
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7159154653543673592}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e96cb6065543e43c4a752faaa1468eb1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Components.NetworkTransform
-  ShowTopMostFoldoutHeaderGroup: 1
-  NetworkTransformExpanded: 0
-  AutoOwnerAuthorityTickOffset: 1
-  PositionInterpolationType: 0
-  RotationInterpolationType: 0
-  ScaleInterpolationType: 0
-  PositionLerpSmoothing: 1
-  PositionMaxInterpolationTime: 0.1
-  RotationLerpSmoothing: 1
-  RotationMaxInterpolationTime: 0.1
-  ScaleLerpSmoothing: 1
-  ScaleMaxInterpolationTime: 0.1
-  AuthorityMode: 0
-  TickSyncChildren: 0
-  UseUnreliableDeltas: 0
-  SyncPositionX: 1
-  SyncPositionY: 1
-  SyncPositionZ: 1
-  SyncRotAngleX: 1
-  SyncRotAngleY: 1
-  SyncRotAngleZ: 1
-  SyncScaleX: 1
-  SyncScaleY: 1
-  SyncScaleZ: 1
-  PositionThreshold: 0.001
-  RotAngleThreshold: 0.01
-  ScaleThreshold: 0.01
-  UseQuaternionSynchronization: 0
-  UseQuaternionCompression: 0
-  UseHalfFloatPrecision: 0
-  InLocalSpace: 0
-  SwitchTransformSpaceWhenParented: 0
-  Interpolate: 1
-  SlerpPosition: 0
 --- !u!64 &4352352718994195445
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -271823,7 +271797,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.0653666
+      value: 1.0603666
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_LocalPosition.z
@@ -271859,7 +271833,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
       propertyPath: m_Name
-      value: Vrachtkrat 3
+      value: "Vracht \xB7 krat 3"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -272018,28 +271992,6 @@ MonoBehaviour:
   UseRigidBodyForMotion: 0
   AutoUpdateKinematicState: 1
   AutoSetKinematicOnDespawn: 1
---- !u!64 &5336175495763928482
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7159154653543673593}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 6732614776686430436, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
 --- !u!114 &5380886233052258695
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -272821,23 +272773,6 @@ MonoBehaviour:
   UseRigidBodyForMotion: 0
   AutoUpdateKinematicState: 1
   AutoSetKinematicOnDespawn: 1
---- !u!114 &6519712001187721492
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7159154653543673592}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f6c0be61502bb534f922ebb746851216, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Components.NetworkRigidbody
-  ShowTopMostFoldoutHeaderGroup: 1
-  NetworkRigidbodyBaseExpanded: 0
-  UseRigidBodyForMotion: 0
-  AutoUpdateKinematicState: 1
-  AutoSetKinematicOnDespawn: 1
 --- !u!64 &6544646513789186263
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -273497,88 +273432,6 @@ MonoBehaviour:
   SwitchTransformSpaceWhenParented: 0
   Interpolate: 1
   SlerpPosition: 0
---- !u!1001 &7159154653543673591
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 30.85
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.0653666
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 6.55
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9799247
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.19936793
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      propertyPath: m_Name
-      value: Vrachtkrat 2
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1763790486314222852}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3398013309017798687}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 4352288069719622236}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6519712001187721492}
-    - targetCorrespondingSourceObject: {fileID: -402985557508391360, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5336175495763928482}
-  m_SourcePrefab: {fileID: 100100000, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
---- !u!1 &7159154653543673592 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-  m_PrefabInstance: {fileID: 7159154653543673591}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &7159154653543673593 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: -402985557508391360, guid: b0283ef772e624b0ccae9fe2c36dd447, type: 3}
-  m_PrefabInstance: {fileID: 7159154653543673591}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &7213452939460953660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -275616,7 +275469,6 @@ SceneRoots:
   - {fileID: 6793820309810263164}
   - {fileID: 566442186369452327}
   - {fileID: 4082245893491235969}
-  - {fileID: 7159154653543673591}
   - {fileID: 4917121521929133996}
   - {fileID: 296860554}
   - {fileID: 534365792}
@@ -275676,3 +275528,4 @@ SceneRoots:
   - {fileID: 551988348}
   - {fileID: 1128417884}
   - {fileID: 334594688}
+  - {fileID: 1048165817}

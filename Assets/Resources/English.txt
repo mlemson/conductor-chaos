@@ -520,3 +520,8 @@ Volgende halte	Next stop
 Kies een station om het voor te stellen. De host bestuurt de trein.	Select a station to suggest it. The host drives the train.
 Kies een station op de kaart.	Select a station on the map.
 Terug naar de trein	Back to the train
+Vervoer de vracht	Deliver the freight
+Laad de vracht in de wagon. Los alles na aankomst in het gele vrachtvak.	Load the freight into the wagon. On arrival, unload everything into the yellow freight area.
+Laad de vracht in de wagon. De zware hijsvracht gaat met de kraan: zet een wagon onder de haak. Los alles na aankomst in het gele vrachtvak, ook daar staat een kraan.	Load the freight into the wagon. The heavy load goes with the crane: put a wagon under the hook. On arrival, unload everything into the yellow freight area; there is a crane there too.
+Zet de vracht in het gele vak.	Put the freight in the yellow area.
+Zet de vracht in of op de trein.	Load the freight in or onto the train.
