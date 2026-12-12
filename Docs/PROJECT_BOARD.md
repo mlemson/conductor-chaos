@@ -2,18 +2,18 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/144 afgerond (2%)**
+**Voortgang: 3/145 afgerond (2%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 95 | 46 | 0 | 0 | 3 |
+| 95 | 47 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
 ```mermaid
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
-    P1["P1 · Eerste speelbare co-opervaring · 0/97 klaar"]
+    P1["P1 · Eerste speelbare co-opervaring · 0/98 klaar"]
     P2["P2 · Bergavontuur en chaos · 0/21 klaar"]
     P0 --> P1 --> P2
 ```
@@ -21,7 +21,7 @@ flowchart LR
 | Fase | Voortgang | Inhoud |
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
-| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/97 | Eerste speelbare co-opervaring |
+| **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/98 | Eerste speelbare co-opervaring |
 | **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/21 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
@@ -144,7 +144,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#277 OC-14 · Gameplay: lastige reizigers / interactie tussen reizigers](https://github.com/mlemson/conductor-chaos/issues/277) | Overig | — | — |
 | P2 | [#278 Beloon koffie, de gevangen geit en geblust vuur](https://github.com/mlemson/conductor-chaos/issues/278) | Overig | — | — |
 
-### 🔧 Bezig (46)
+### 🔧 Bezig (47)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -185,6 +185,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P1 | [#262 Schenk koffie betrouwbaar uit de kan](https://github.com/mlemson/conductor-chaos/issues/262) | Overig | @mlemson | — |
 | P1 | [#281 Samen een dienst kiezen op een 3D-modelspoorbaan](https://github.com/mlemson/conductor-chaos/issues/281) | Overig | @mlemson | — |
 | P1 | [#282 Cartooneske treingeluiden en interactiefeedback](https://github.com/mlemson/conductor-chaos/issues/282) | Overig | @mlemson | — |
+| P1 | [#283 Grote verkenningswereld met bergspoor, stations en water](https://github.com/mlemson/conductor-chaos/issues/283) | Overig | @mlemson | — |
 | P2 | [#149 Herstel preset voor stenen kliffen op hersteltak](https://github.com/mlemson/conductor-chaos/issues/149) | Overig | @mlemson | — |
 | P2 | [#164 Verberg playground-HUD na tien seconden](https://github.com/mlemson/conductor-chaos/issues/164) | Overig | @mlemson | — |
 | P2 | [#208 Gebruik het nieuwe logo in het hoofdmenu](https://github.com/mlemson/conductor-chaos/issues/208) | Overig | @mlemson | — |
