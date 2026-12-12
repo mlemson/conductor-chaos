@@ -1,4 +1,5 @@
 using ConductorChaos.Depot;
+using ConductorChaos.Stations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -19,6 +20,13 @@ namespace ConductorChaos.UI.Depot
         {
             TopBar(GameLanguage.Text("Kies je dienst"), IsCrew ? null : GameLanguage.Text("Terug"),
                 IsCrew ? null : (UnityEngine.Events.UnityAction)(() => { Hide(); OnBack?.Invoke(); }), false);
+            DepotUi.Btn(stage, IsCrew ? "Vrij rijden voorstellen" : "Vrij rijden  ·  Bergland", 568, 14, 410, 48,
+                ChaosUI.Gold, () =>
+                {
+                    if (!DepotSync.OnMap) return;
+                    if (IsCrew) DepotSync.Suggest(DepotSync.SuggestExplore, 0);
+                    else StartScene(HighlandRoute.Destination);
+                }, 21, Application.CanStreamedLevelBeLoaded(ServiceRun.FirstLevelScene), "route");
             var map = DepotUi.Box(stage, "Modelspoorbaan", 16, 88, 1152, 716);
             railway = map.gameObject.AddComponent<ModelRailway>();
             lastHostStop = DepotSync.LevelIndex;
@@ -122,6 +130,11 @@ namespace ConductorChaos.UI.Depot
                 var proposal = new System.Text.StringBuilder(GameLanguage.Text("Voorstel") + "   ");
                 foreach (var vote in DepotSync.Suggestions.Values)
                 {
+                    if (vote.Type == DepotSync.SuggestExplore)
+                    {
+                        proposal.Append(DepotSync.PlayerName(vote.Client)).Append("  /  Vrij rijden     ");
+                        continue;
+                    }
                     if (vote.Type != DepotSync.SuggestRoute) continue;
                     proposal.Append(DepotSync.PlayerName(vote.Client)).Append("  /  ")
                         .Append(ServiceStationName(vote.Value, false)).Append("      ");

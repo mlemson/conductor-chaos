@@ -179,7 +179,7 @@ namespace ConductorChaos.Stations
         {
             if (!IsSpawned || !IsServer) return;
             var run = ServiceRun.Active;
-            if (!run || run.gameObject.scene != gameObject.scene || !run.Train) return;
+            if (!run || run.Exploring || run.gameObject.scene != gameObject.scene || !run.Train) return;
             if (!planMade && run.Phase is ServiceRun.RunPhase.Departure or ServiceRun.RunPhase.Travelling) Plan();
             if (run.Phase is not (ServiceRun.RunPhase.Travelling or ServiceRun.RunPhase.Arrival)) return;
 

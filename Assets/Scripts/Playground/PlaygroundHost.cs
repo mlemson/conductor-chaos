@@ -108,6 +108,8 @@ namespace ConductorChaos.Playground
                 StartLocalTrial();
         }
 
+        internal bool Exploring { get; private set; }
+
         public void StartLocal(string scene)
         {
             if (!CanStart) return;
@@ -116,7 +118,8 @@ namespace ConductorChaos.Playground
                 StartLocalTrial();
                 return;
             }
-            if (!ServiceRun.IsServiceScene(scene) || !Application.CanStreamedLevelBeLoaded(scene))
+            string source = scene == HighlandRoute.Destination ? ServiceRun.FirstLevelScene : scene;
+            if (!ServiceRun.IsServiceScene(source) || !Application.CanStreamedLevelBeLoaded(source))
             {
                 Message = "Deze rit is niet beschikbaar in deze build.";
                 return;
@@ -272,6 +275,9 @@ namespace ConductorChaos.Playground
         internal void LoadServiceScene(string scene)
         {
             if (!IsHost || Phase is not (SessionPhase.Lobby or SessionPhase.Playing)) return;
+            // Use the existing networked locomotive and coach from the first service.
+            Exploring = scene == HighlandRoute.Destination;
+            if (Exploring) scene = ServiceRun.FirstLevelScene;
             if (!ServiceRun.IsServiceScene(scene)) return;
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {
@@ -311,7 +317,7 @@ namespace ConductorChaos.Playground
                 if (id != NetworkManager.ServerClientId && manager.ConnectedClients.ContainsKey(id))
                     manager.DisconnectClient(id, "Je scène kon niet op tijd laden.");
 
-            Transform spawn = run.Departure.CrewSpawn;
+            Transform spawn = Exploring ? run.Highlands.Spawn : run.Departure.CrewSpawn;
             int seat = 0;
             foreach (ulong id in loaded)
             {
@@ -341,6 +347,7 @@ namespace ConductorChaos.Playground
 
         private void ResetSession(string message)
         {
+            Exploring = false;
             Phase = SessionPhase.Offline;
             JoinCode = null;
             pendingHostCode = null;

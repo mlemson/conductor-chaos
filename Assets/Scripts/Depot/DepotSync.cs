@@ -13,7 +13,7 @@ namespace ConductorChaos.Depot
         private const string SuggestMessage = "Depot.Suggest";
         private const string ReadyMessage = "Depot.Ready";
 
-        public const byte SuggestTrain = 0, SuggestWagon = 1, SuggestRoute = 2, SuggestNone = 255;
+        public const byte SuggestTrain = 0, SuggestWagon = 1, SuggestRoute = 2, SuggestExplore = 3, SuggestNone = 255;
 
         public struct Suggestion
         {
@@ -240,11 +240,11 @@ namespace ConductorChaos.Depot
             reader.ReadValueSafe(out byte value);
             if (OnMap && type != SuggestNone)
             {
-                if (type != SuggestRoute || !CanTravel(value)) return;
+                if (type != SuggestExplore && (type != SuggestRoute || !CanTravel(value))) return;
                 Suggestions[sender] = new Suggestion { Client = sender, Type = type, Value = value };
             }
             else if (type == SuggestNone) Suggestions.Remove(sender);
-            else if (type == SuggestRoute) return;
+            else if (type == SuggestRoute || type == SuggestExplore) return;
             else if ((type == SuggestTrain && value < DepotCatalog.Trains.Length) || (type == SuggestWagon && value < DepotCatalog.Wagons.Length))
                 Suggestions[sender] = new Suggestion { Client = sender, Type = type, Value = value };
             dirty = true;

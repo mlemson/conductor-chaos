@@ -74,6 +74,7 @@ namespace ConductorChaos.Playground
         private const float LeverTilt = 28f;
         private Rigidbody body;
         private TrackPiece track;
+        private HighlandWorld highlands;
         private float distance, speed;
         private Transform lever;
         private Transform leverParent;
@@ -710,6 +711,16 @@ namespace ConductorChaos.Playground
             if (!IsServer) return;
             invalidConsist = false;
             awaitingConsist = startWithCoupledWagons && availableWagons.Length > 0;
+            if (NetworkManager.TryGetComponent<PlaygroundHost>(out var host) && host.Exploring)
+            {
+                var run = FindAnyObjectByType<ServiceRun>();
+                if (run && run.Train == this)
+                {
+                    highlands = run.EnsureHighlands(true);
+                    Configure(highlands.First, highlands.Orient(rearwardRailSign > 0));
+                    SetDepotPerformance(10f, 2.4f);
+                }
+            }
             BuildRailLinks();
             foreach (var wagon in availableWagons)
                 if (wagon && wagon != body) looseWagons.TryAdd(wagon, new LooseWagon());
@@ -929,7 +940,7 @@ namespace ConductorChaos.Playground
                 displayedSpeed.Value = 0f;
                 return;
             }
-            bool training = service && service.IsTrainingTrain(this);
+            bool training = service && (service.IsTrainingTrain(this) || service.Exploring);
             bool needsFuel = (canStoke || HasDieselTank) && !training;
             bool canDrive = powered.Value && (!needsFuel || fuel.Value > 0f) && (!service || service.AllowsMotion(this));
             float demand = canDrive ? throttle.Value : 0f;
@@ -1207,6 +1218,7 @@ namespace ConductorChaos.Playground
                 bool forward = target > length;
                 var links = forward ? following : previous;
                 links.TryGetValue(piece, out var next);
+                if (highlands != null) next = highlands.Route(piece, forward, next);
                 if (!forward && campaignShortcut && piece == campaignShortcut.Merge)
                     next = usedShortcut ? campaignShortcut.Shortcut : campaignShortcut.LastSafe;
                 // oprijden vanaf het begin van een wissel (issue #214): de stand van de wissel kiest de route
@@ -2681,6 +2693,7 @@ namespace ConductorChaos.Playground
             nextPlayerScan = 0f;
             previous.Clear();
             following.Clear();
+            highlands = null;
             railPieces = System.Array.Empty<TrackPiece>();
             looseWagons.Clear();
             coupledWagons.Clear();

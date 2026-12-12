@@ -80,6 +80,22 @@ namespace ConductorChaos.Stations
         [SerializeField] private int[] timeLimits;
 
         private readonly NetworkVariable<RunPhase> phase = new();
+        private const uint ExploringFlag = 1u << 31;
+        private readonly NetworkVariable<uint> exploration = new();
+        internal HighlandWorld Highlands { get; private set; }
+        internal bool Exploring => (exploration.Value & ExploringFlag) != 0;
+        internal HighlandWorld EnsureHighlands(bool server) => Highlands ??= new HighlandWorld(gameObject.scene, server);
+
+        private void PresentHighlands(uint before, uint current)
+        {
+            if (!Exploring) return;
+            EnsureHighlands(IsServer).Present(current);
+            if ((before & ExploringFlag) != 0)
+            {
+                bool bell = ((before ^ current) & (7u << 12)) != 0;
+                ChaosSounds.Play(bell ? CartoonFoley.Cue.Arrive : CartoonFoley.Cue.Latch, .47f);
+            }
+        }
         private readonly NetworkVariable<Lesson> lesson = new();
         private readonly NetworkVariable<int> selected = new(-1);
         private readonly NetworkVariable<int> objectiveSelection = new(-1);
@@ -350,6 +366,10 @@ namespace ConductorChaos.Stations
         public override void OnNetworkSpawn()
         {
             Active = this;
+            exploration.OnValueChanged += PresentHighlands;
+            if (IsServer && NetworkManager.TryGetComponent<PlaygroundHost>(out var host) && host.Exploring)
+                exploration.Value = ExploringFlag;
+            if (Exploring) PresentHighlands(0, exploration.Value);
             if (CombinesObjectives)
             {
                 var found = new List<ServiceStop>(2);
@@ -398,6 +418,9 @@ namespace ConductorChaos.Stations
 
         public override void OnNetworkDespawn()
         {
+            exploration.OnValueChanged -= PresentHighlands;
+            Highlands?.Dispose();
+            Highlands = null;
             if (Active == this) Active = null;
 
             bellRung.OnValueChanged -= PresentBell;
@@ -406,6 +429,12 @@ namespace ConductorChaos.Stations
         internal bool BeginOnServer()
         {
             if (!IsServer || !IsSpawned || !IsConfigured || Phase != RunPhase.Loading) return false;
+            if (Exploring)
+            {
+                if (!train.PrepareServiceConsist(true, false, out _)) return false;
+                phase.Value = RunPhase.Travelling;
+                return true;
+            }
             if (HasStops && !Manifest.IsReady)
                 manifestCard.Value = ServiceManifest.Roll(stops.Length, gameObject.scene.name == SecondLevelScene);
             for (int i = 0; i < stops.Length; i++) stops[i].PrepareOnServer(i == Manifest.PickupStop);
@@ -652,6 +681,11 @@ namespace ConductorChaos.Stations
 
             doorsClosed.Value = train.ServiceDoorsClosed;
             powerOn.Value = train.ServicePowerOn;
+            if (Exploring)
+            {
+                exploration.Value = Highlands.Interact(train, exploration.Value);
+                return;
+            }
             CheckBell();
             if (train.ServiceDerailed || OffTrack)
             {

@@ -231,6 +231,15 @@ namespace ConductorChaos.UI
 
         private void PresentHud(ServiceRun run)
         {
+            if (run.Exploring && run.Highlands != null)
+            {
+                engineMeters.transform.parent.gameObject.SetActive(false);
+                warningPanel.SetActive(false);
+                rows.Clear();
+                var world = run.Highlands;
+                objectiveCard.Show("Bergland", "route", world.Score, false, world.Guidance(run.Train), rows);
+                return;
+            }
             bool showEngine = false, byFiller = false;
             if (run.Train && (run.Train.HasCoalFurnace || run.Train.HasDieselTank))
                 foreach (var player in PlaygroundPlayer.SpawnedPlayers)
