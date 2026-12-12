@@ -13,7 +13,7 @@ namespace ConductorChaos.Depot
         private const string SuggestMessage = "Depot.Suggest";
         private const string ReadyMessage = "Depot.Ready";
 
-        public const byte SuggestTrain = 0, SuggestWagon = 1, SuggestNone = 255;
+        public const byte SuggestTrain = 0, SuggestWagon = 1, SuggestRoute = 2, SuggestNone = 255;
 
         public struct Suggestion
         {
@@ -36,11 +36,36 @@ namespace ConductorChaos.Depot
 
         public static void MarkDirty() => dirty = true;
 
-        public static void Open(int level)
+        private const byte MapStep = 3;
+        internal static bool OnMap => IsOpen && Step == MapStep;
+        internal static uint Completed { get; private set; }
+
+        internal static void OpenMap()
+        {
+            Completed = DepotProgress.CompletedRoutes();
+            OpenAt(DepotProgress.NextRoute(Completed), MapStep);
+        }
+
+        internal static bool CanTravel(int index) =>
+            DepotProgress.RouteUnlocked(index, Completed) &&
+            UnityEngine.Application.CanStreamedLevelBeLoaded(DepotCatalog.Levels[index].Scene);
+
+        internal static void SelectRoute(int index)
+        {
+            var network = NetworkManager.Singleton;
+            if (!OnMap || (network && network.IsListening && !network.IsServer) || !CanTravel(index)) return;
+            LevelIndex = index;
+            dirty = true;
+            Changed?.Invoke();
+        }
+
+        public static void Open(int level) => OpenAt(level, 0);
+
+        private static void OpenAt(int level, int step)
         {
             IsOpen = true;
             LevelIndex = level;
-            Step = 0;
+            Step = step;
             Suggestions.Clear();
             ReadyClients.Clear();
             dirty = true;
@@ -58,6 +83,8 @@ namespace ConductorChaos.Depot
         {
             if (!IsOpen) return;
             IsOpen = false;
+            Suggestions.Clear();
+            ReadyClients.Clear();
             LocalReady = false;
             dirty = true;
             Changed?.Invoke();
@@ -154,6 +181,7 @@ namespace ConductorChaos.Depot
             }
             writer.WriteValueSafe((byte)ReadyClients.Count);
             foreach (ulong client in ReadyClients) writer.WriteValueSafe(client);
+            if (OnMap) writer.WriteValueSafe(Completed);
             foreach (ulong client in network.ConnectedClientsIds)
                 if (client != NetworkManager.ServerClientId)
                     network.CustomMessagingManager.SendNamedMessage(StateMessage, client, writer, NetworkDelivery.ReliableFragmentedSequenced);
@@ -191,7 +219,12 @@ namespace ConductorChaos.Depot
                 reader.ReadValueSafe(out ulong client);
                 ReadyClients.Add(client);
             }
-            if (!open) LocalReady = false;
+            if (open && step == MapStep)
+            {
+                reader.ReadValueSafe(out uint completed);
+                Completed = completed;
+            }
+            if (!open || step == MapStep) LocalReady = false;
             IsOpen = open;
             LevelIndex = level;
             Step = step;
@@ -202,9 +235,16 @@ namespace ConductorChaos.Depot
         {
             var network = NetworkManager.Singleton;
             if (!network || !network.IsServer || !IsOpen) return;
+            if (!network.ConnectedClients.ContainsKey(sender) || !reader.TryBeginRead(2)) return;
             reader.ReadValueSafe(out byte type);
             reader.ReadValueSafe(out byte value);
-            if (type == SuggestNone) Suggestions.Remove(sender);
+            if (OnMap && type != SuggestNone)
+            {
+                if (type != SuggestRoute || !CanTravel(value)) return;
+                Suggestions[sender] = new Suggestion { Client = sender, Type = type, Value = value };
+            }
+            else if (type == SuggestNone) Suggestions.Remove(sender);
+            else if (type == SuggestRoute) return;
             else if ((type == SuggestTrain && value < DepotCatalog.Trains.Length) || (type == SuggestWagon && value < DepotCatalog.Wagons.Length))
                 Suggestions[sender] = new Suggestion { Client = sender, Type = type, Value = value };
             dirty = true;
@@ -215,7 +255,7 @@ namespace ConductorChaos.Depot
             var network = NetworkManager.Singleton;
             if (!network || !network.IsServer) return;
             reader.ReadValueSafe(out bool ready);
-            if (ready && IsOpen) ReadyClients.Add(sender);
+            if (ready && IsOpen && !OnMap) ReadyClients.Add(sender);
             else ReadyClients.Remove(sender);
             dirty = true;
         }

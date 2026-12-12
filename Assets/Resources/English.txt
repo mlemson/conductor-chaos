@@ -512,3 +512,11 @@ geit	goat
 {0} branden	{0} fires
 Restauratiewagon	Dining car
 Koffie en broodjes; kopjes schuiven in de bocht	Coffee and sandwiches; cups slide in the curves
+
+Beste tijd over	Best time remaining
+Voltooi eerst	Complete first
+De host kiest de dienst.	The host chooses the service.
+Volgende halte	Next stop
+Kies een station om het voor te stellen. De host bestuurt de trein.	Select a station to suggest it. The host drives the train.
+Kies een station op de kaart.	Select a station on the map.
+Terug naar de trein	Back to the train

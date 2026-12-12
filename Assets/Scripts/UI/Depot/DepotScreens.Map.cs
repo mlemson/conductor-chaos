@@ -1,0 +1,161 @@
+using ConductorChaos.Depot;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace ConductorChaos.UI.Depot
+{
+    public sealed partial class DepotScreens
+    {
+        ModelRailway railway;
+        RectTransform routeDetails, routeAction;
+        Button confirmRoute;
+        Text mapHint;
+        int lastHostStop;
+        readonly Button[] stops = new Button[DepotCatalog.Levels.Length];
+        readonly Text[] votes = new Text[DepotCatalog.Levels.Length];
+
+        void RenderLevels()
+        {
+            TopBar(GameLanguage.Text("Kies je dienst"), IsCrew ? null : GameLanguage.Text("Terug"),
+                IsCrew ? null : (UnityEngine.Events.UnityAction)(() => { Hide(); OnBack?.Invoke(); }), false);
+            var map = DepotUi.Box(stage, "Modelspoorbaan", 16, 88, 1152, 716);
+            railway = map.gameObject.AddComponent<ModelRailway>();
+            lastHostStop = DepotSync.LevelIndex;
+            railway.Build(lastHostStop);
+            for (int i = 0; i < stops.Length; i++)
+            {
+                int index = i;
+                Vector2 pos = ModelRailway.LabelAt(i);
+                bool unlocked = DepotSync.CanTravel(i);
+                string name = (i == 0 ? "Intro" : i.ToString()) + "  " + ServiceStationName(i,false);
+                var button = DepotUi.Btn(map, name, pos.x-92, pos.y+23, 184, 42,
+                    ChaosUI.Paper, () => Visit(index), 18, true, unlocked ? null : "key");
+                stops[i] = button;
+                if (!unlocked)
+                    foreach (var icon in button.GetComponentsInChildren<Image>())
+                        if (icon != button.image) icon.color = ChaosUI.Paper;
+                // Extend pointer target over the station. Keep one focusable button per stop.
+                var hit = DepotUi.Panel(button.transform, "Perron", 28, -78, 128, 78, Color.clear);
+                hit.GetComponent<Image>().raycastTarget = true;
+                var count = DepotUi.Panel(button.transform, "Voorstellen", 163, -16, 33, 30, ChaosUI.TrainRed);
+                votes[i] = DepotUi.Txt(count, "", 0, 0, 33, 30, 18, ChaosUI.Paper, true, TextAnchor.MiddleCenter);
+            }
+            routeDetails = DepotUi.Box(stage, "Dienst", 1182, 88, 402, 716);
+            var bottom = BottomBar();
+            mapHint = DepotUi.Txt(bottom, "", 36, 15, 1210, 64, 21, ChaosUI.Paper, true);
+            routeAction = DepotUi.Box(bottom, "Vertrek", 1274, 17, 308, 58);
+            RefreshMap();
+        }
+
+        void Visit(int index)
+        {
+            if (!DepotSync.OnMap) return;
+            selectedLevel = index;
+            if (!DepotSync.CanTravel(index)) ChaosSounds.Play(CartoonFoley.Cue.Locked, .36f);
+            else if (IsCrew)
+            {
+                DepotSync.Suggest(DepotSync.SuggestRoute, (byte)index);
+                ChaosSounds.Play(CartoonFoley.Cue.Pop, .42f);
+            }
+            else DepotSync.SelectRoute(index);
+            dirty = true;
+        }
+
+        void RefreshMap()
+        {
+            if (!DepotSync.OnMap) return;
+            int destination = DepotSync.LevelIndex;
+            if (destination != lastHostStop)
+            {
+                selectedLevel = lastHostStop = destination;
+                railway.Travel(destination);
+            }
+            int next = DepotProgress.NextRoute(DepotSync.Completed);
+            for (int i = 0; i < stops.Length; i++)
+            {
+                int count = 0;
+                foreach (var vote in DepotSync.Suggestions.Values)
+                    if (vote.Type == DepotSync.SuggestRoute && vote.Value == i) count++;
+                votes[i].transform.parent.gameObject.SetActive(count != 0);
+                votes[i].text = count.ToString();
+                bool open = DepotSync.CanTravel(i);
+                stops[i].image.color = !open ? ChaosUI.Slate : i == destination ? ChaosUI.Gold :
+                    (DepotSync.Completed & (1u << i)) != 0 ? ChaosUI.Green : ChaosUI.Paper;
+                stops[i].GetComponentInChildren<Text>().color = open ? ChaosUI.Ink : ChaosUI.Paper;
+            }
+
+            DepotUi.Clear(routeDetails);
+            DepotUi.Clear(routeAction);
+            confirmRoute = null;
+            var info = DepotCatalog.Levels[selectedLevel];
+            bool available = Application.CanStreamedLevelBeLoaded(info.Scene);
+            bool unlocked = DepotSync.CanTravel(selectedLevel);
+            var card = DepotUi.Panel(routeDetails, "Dienstkaart", 0, 0, 402, 716, DepotUi.PanelFace, DepotUi.Edge);
+            RoutePhoto(card, info, 12, 12, 378, 220, available);
+            DepotUi.Chip(card, info.Label, 22, 23, ChaosUI.Paper, ChaosUI.Ink, null, 16, 34);
+            LevelStatus(card, selectedLevel, next, available, 380, 23, 15, 34);
+            FitTitle(card, info.Name, 22, 246, 358, 45, 31, 21);
+            string from = ServiceStationName(selectedLevel, false), to = ServiceStationName(selectedLevel, true);
+            FitLine(card, string.IsNullOrEmpty(to) ? from : from + "  -  " + to, 22, 293, 358, 32, 20, ChaosUI.Paper);
+            DepotUi.Txt(card, GameLanguage.Text("Moeilijkheid"), 22, 350, 169, 30, 17, ChaosUI.Muted);
+            DepotUi.Segments(card, 184, 358, 190, 13, info.Difficulty, stops.Length);
+            DepotUi.Txt(card, info.Summary, 22, 399, 358, 116, 19, ChaosUI.Paper, false, TextAnchor.UpperLeft);
+            DepotUi.Txt(card, info.Distance, 22, 524, 358, 35, 18, ChaosUI.Muted);
+            int best = DepotProgress.BestSecondsLeft(selectedLevel);
+            if (best >= 0 && selectedLevel != 0)
+                DepotUi.Txt(card, GameLanguage.Text("Beste tijd over") + "   " + DepotUi.Time(best), 22, 563, 358, 32, 18, ChaosUI.Gold);
+            var footer = DepotUi.Panel(card, "Status", 14, 618, 374, 84, DepotUi.Background);
+            string status = !available ? GameLanguage.Text("Niet in deze build") :
+                !unlocked ? GameLanguage.Text("Voltooi eerst") + "  " + DepotCatalog.Levels[next].Label :
+                IsCrew ? GameLanguage.Text("De host kiest de dienst.") :
+                info.Index == 1 ? GameLanguage.Text("Depot vanaf level 2") :
+                GameLanguage.Text("Volgende halte") + "  " + from;
+            DepotUi.Txt(footer, status, 16, 6, 342, 72, 19, unlocked ? ChaosUI.Paper : ChaosUI.Gold, true, TextAnchor.MiddleCenter);
+
+            mapHint.text = IsCrew ? GameLanguage.Text("Kies een station om het voor te stellen. De host bestuurt de trein.") :
+                GameLanguage.Text("Kies een station op de kaart.");
+            if (!IsCrew && DepotSync.Suggestions.Count > 0)
+            {
+                var proposal = new System.Text.StringBuilder(GameLanguage.Text("Voorstel") + "   ");
+                foreach (var vote in DepotSync.Suggestions.Values)
+                {
+                    if (vote.Type != DepotSync.SuggestRoute) continue;
+                    proposal.Append(DepotSync.PlayerName(vote.Client)).Append("  /  ")
+                        .Append(ServiceStationName(vote.Value, false)).Append("      ");
+                }
+                mapHint.text = proposal.ToString();
+                mapHint.resizeTextForBestFit = true;
+                mapHint.resizeTextMinSize = 14;
+                mapHint.resizeTextMaxSize = 21;
+            }
+            if (!IsCrew && unlocked && selectedLevel == destination)
+            {
+                string label = info.CanChooseLoadout ? "Naar het depot" : selectedLevel == 0 ? "Start oefenrit" : "Start dienst";
+                confirmRoute = DepotUi.Btn(routeAction, GameLanguage.Text(label), 0, 0, 308, 58, ChaosUI.Gold, ConfirmRoute, 23, true, "play");
+            }
+            else if (IsCrew)
+                DepotUi.Txt(routeAction, "Host   /   " + ServiceStationName(destination, false), 0, 0, 308, 58, 20, ChaosUI.Gold, true, TextAnchor.MiddleRight);
+            else DepotUi.Btn(routeAction, GameLanguage.Text("Terug naar de trein"), 0, 0, 308, 58, ChaosUI.Paper, () => Visit(destination), 20);
+        }
+
+        void UpdateMapControls()
+        {
+            if (confirmRoute && confirmRoute.interactable == railway.Moving) confirmRoute.interactable = !railway.Moving;
+            var events = EventSystem.current;
+            if (!events) return;
+            var focus = events.currentSelectedGameObject;
+            if (!focus || !focus.activeInHierarchy || !focus.transform.IsChildOf(stage))
+                events.SetSelectedGameObject(stops[selectedLevel].gameObject);
+        }
+
+        void ConfirmRoute()
+        {
+            if (IsCrew || !DepotSync.OnMap || railway.Moving || selectedLevel != DepotSync.LevelIndex ||
+                !DepotSync.CanTravel(selectedLevel)) return;
+            var info = DepotCatalog.Levels[selectedLevel];
+            if (info.CanChooseLoadout) ShowDepot(info.Index, false);
+            else StartScene(info.Scene);
+        }
+    }
+}

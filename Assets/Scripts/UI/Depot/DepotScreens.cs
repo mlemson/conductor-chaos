@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace ConductorChaos.UI.Depot
 {
-    public sealed class DepotScreens : MonoBehaviour
+    public sealed partial class DepotScreens : MonoBehaviour
     {
         public enum Mode { Hidden, Levels, Train, Wagons, Depart }
 
@@ -24,7 +24,7 @@ namespace ConductorChaos.UI.Depot
         private RectTransform stage;
         private int level = 1, selectedLevel = 1;
         private TrainKind viewedTrain;
-        private bool showAllLevels, trainShop, wagonShop;
+        private bool trainShop, wagonShop;
         private bool afterRun;
         private System.Action modal;
         private string toast;
@@ -78,9 +78,8 @@ namespace ConductorChaos.UI.Depot
         public void ShowLevels()
         {
             afterRun = false;
-            showAllLevels = false;
-            selectedLevel = NextLevel();
-            DepotSync.Close();
+            DepotSync.OpenMap();
+            selectedLevel = DepotSync.LevelIndex;
             SetMode(Mode.Levels);
         }
 
@@ -104,6 +103,15 @@ namespace ConductorChaos.UI.Depot
         /// <summary>Crew: kijk mee met het depot van de host.</summary>
         public void ShowCrewDepot()
         {
+            if (DepotSync.OnMap)
+            {
+                if (Current != Mode.Levels)
+                {
+                    selectedLevel = DepotSync.LevelIndex;
+                    SetMode(Mode.Levels);
+                }
+                return;
+            }
             var step = StepMode(DepotSync.Step);
             if (Current == step && level == DepotSync.LevelIndex) return;
             level = DepotSync.LevelIndex;
@@ -125,6 +133,11 @@ namespace ConductorChaos.UI.Depot
                 viewedTrain = DepotLoadout.Selection.Train;
             }
             if (mode != Mode.Wagons) wagonShop = false;
+            if (Current == Mode.Levels && mode != Mode.Levels)
+            {
+                railway = null;
+                if (!IsCrew && DepotSync.OnMap) DepotSync.Close();
+            }
             modal = null;
             Current = mode;
             canvas.gameObject.SetActive(mode != Mode.Hidden);
@@ -165,6 +178,7 @@ namespace ConductorChaos.UI.Depot
                 if (signature != pollSignature) { pollSignature = signature; dirty = true; }
             }
             if (dirty) Render();
+            if (Current == Mode.Levels && railway) UpdateMapControls();
         }
 
         private void Flash(string message, bool warning = false)
@@ -180,6 +194,7 @@ namespace ConductorChaos.UI.Depot
         private void Render()
         {
             dirty = false;
+            if (Current == Mode.Levels && railway) { RefreshMap(); return; }
             DepotUi.Clear(stage);
             if (Current == Mode.Hidden) return;
             var backdrop = DepotUi.Panel(stage, "Achtergrond", -400, -200, 2400, 1300, Current == Mode.Levels
@@ -264,107 +279,11 @@ namespace ConductorChaos.UI.Depot
 
         // ------------------------------------------------------------------ levelkeuze
 
-        // Links de gekozen dienst groot (foto, route, moeilijkheid, beschrijving, hoogtepunten, record), rechts een raster
-        // van compacte tegels in twee kolommen. Past bij elk aantal levels; titels krimpen in plaats van af te breken.
-        private void RenderLevels()
-        {
-            TopBar(GameLanguage.Text("Kies je dienst"), GameLanguage.Text("Terug"), () => { DepotSync.Close(); Hide(); OnBack?.Invoke(); }, false);
-            var levels = DepotCatalog.Levels;
-            int next = NextLevel();
-            selectedLevel = Mathf.Clamp(selectedLevel, 0, levels.Length - 1);
-            LevelFeature(levels[selectedLevel], selectedLevel, next, 24, 138, 620, 662);
-
-            const float gridX = 664, gridY = 138, gridW = 912, gridH = 662, gap = 12;
-            int rows = (levels.Length + 1) / 2;
-            float tileW = (gridW - gap) / 2f, tileH = showAllLevels ? Mathf.Min(156f, (gridH - gap * (rows - 1)) / rows) : 208f;
-            int tile = 0;
-            for (int i = 0; i < levels.Length; i++)
-            {
-                if (!showAllLevels && i != 0 && i != next && i != next - 1) continue;
-                float x = showAllLevels ? gridX + (tile % 2) * (tileW + gap) : gridX;
-                float y = gridY + (showAllLevels ? tile / 2 : tile) * (tileH + gap);
-                LevelTile(levels[i], i, next, x, y, showAllLevels ? tileW : gridW, tileH);
-                tile++;
-            }
-
-            var bottom = BottomBar();
-            DepotUi.Btn(bottom, showAllLevels ? GameLanguage.Text("Aanbevolen routes") : GameLanguage.Text("Alle routes"), 34, 18, 250, 58, ChaosUI.Paper,
-                () =>
-                {
-                    showAllLevels = !showAllLevels;
-                    if (!showAllLevels && selectedLevel != 0 && selectedLevel != next - 1) selectedLevel = next;
-                    Render();
-                }, 20);
-            var info = levels[selectedLevel];
-            bool canStart = Application.CanStreamedLevelBeLoaded(info.Scene);
-            if (info.CanChooseLoadout)
-                DepotUi.Btn(bottom, GameLanguage.Text("Naar het depot"), 1314, 18, 272, 58, ChaosUI.Gold, () => ShowDepot(info.Index, false), 24, canStart);
-            else
-                DepotUi.Btn(bottom, info.Index == 0 ? GameLanguage.Text("Start oefenrit") : GameLanguage.Text("Start dienst"), 1314, 18, 272, 58, ChaosUI.Gold,
-                    () => StartScene(info.Scene), 24, canStart, "play");
-        }
-
-        private static int NextLevel()
-        {
-            int next = 1;
-            while (next < DepotCatalog.Levels.Length - 1 && DepotProgress.LevelEverWon(next)) next++;
-            return next;
-        }
-
-        private void LevelFeature(LevelInfo info, int index, int next, float x, float y, float w, float h)
-        {
-            bool available = Application.CanStreamedLevelBeLoaded(info.Scene);
-            var card = DepotUi.Panel(stage, GameLanguage.Text("Gekozen dienst"), x, y, w, h, DepotUi.PanelFace, ChaosUI.Gold, 3);
-            RoutePhoto(card, info, 14, 14, w - 28, 300, available);
-            DepotUi.Chip(card, info.Label, 28, 28, ChaosUI.Paper, ChaosUI.Ink, null, 15, 32);
-            LevelStatus(card, index, next, available, w - 28, 28, 15, 32);
-            float inner = w - 48;
-            FitTitle(card, info.Name, 24, 330, inner, 46, 34, 24);
-            string from = ServiceStationName(index, false), to = ServiceStationName(index, true);
-            DepotUi.Txt(card, string.IsNullOrEmpty(to) ? from : $"{from} → {to}", 24, 378, inner, 26, 18, ChaosUI.Paper, true);
-            DepotUi.Txt(card, GameLanguage.Text("Moeilijkheid"), 24, 414, 120, 24, 15, ChaosUI.Muted);
-            DepotUi.Segments(card, 140, 420, 220, 12, info.Difficulty, DepotCatalog.Levels.Length);
-            if (index >= 2)
-            {
-                DepotUi.Icon(card, "route", w - 164, 412, 26);
-                DepotUi.Txt(card, info.Distance, w - 134, 412, 110, 28, 15, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            }
-            DepotUi.Txt(card, info.Summary, 24, 452, inner, 64, 17, ChaosUI.Paper, false, TextAnchor.UpperLeft);
-            int best = DepotProgress.BestSecondsLeft(index);
-            if (index == 1)
-                DepotUi.Chip(card, GameLanguage.Text("Depot vanaf level 2"), 24, 516, DepotUi.Background, ChaosUI.Muted, "key", 15, 38);
-            if (best >= 0 && index > 0)
-            {
-                DepotUi.Icon(card, "speed-gauge", 22, h - 54, 30);
-                DepotUi.Txt(card, GameLanguage.Format($"Beste · {DepotUi.Time(best)} over"), 60, h - 54, inner - 40, 30, 16, ChaosUI.Muted);
-            }
-        }
-
-        private void LevelTile(LevelInfo info, int index, int next, float x, float y, float w, float h)
-        {
-            bool available = Application.CanStreamedLevelBeLoaded(info.Scene);
-            bool selected = selectedLevel == index;
-            var tile = DepotUi.Panel(stage, "Level " + info.Label, x, y, w, h, selected ? DepotUi.Tab : DepotUi.PanelFace,
-                selected ? ChaosUI.Gold : DepotUi.Edge, selected ? 3 : 2);
-            float thumb = Mathf.Round((h - 16) * 1.25f);
-            RoutePhoto(tile, info, 8, 8, thumb, h - 16, available);
-            DepotUi.Chip(tile, info.Label, 14, 14, ChaosUI.Paper, ChaosUI.Ink, null, 12, 24);
-            float tx = thumb + 22, tw = w - tx - 14;
-            FitTitle(tile, info.Name, tx, 12, tw, 32, 23, 17);
-            string from = ServiceStationName(index, false), to = ServiceStationName(index, true);
-            FitLine(tile, string.IsNullOrEmpty(to) ? from : $"{from} → {to}", tx, 44, tw, 22, 15, ChaosUI.Muted);
-            LevelStatus(tile, index, next, available, tx, h - 40, 12, 26, false);
-            int best = DepotProgress.BestSecondsLeft(index);
-            if (index > 0 && best >= 0)
-                DepotUi.Txt(tile, GameLanguage.Format($"Beste {DepotUi.Time(best)} over"), w - 164, h - 40, 150, 26, 13, ChaosUI.Paper, false, TextAnchor.MiddleRight);
-            if (available) DepotUi.Hit(tile, () => { selectedLevel = index; Render(); });
-        }
-
         private static void LevelStatus(Transform parent, int index, int next, bool available, float x, float y, int size, float height,
             bool rightAligned = true)
         {
             if (!available) DepotUi.Chip(parent, GameLanguage.Text("Niet in deze build"), x, y, ChaosUI.Slate, ChaosUI.Paper, "warning", size, height, rightAligned);
-            else if (index > 0 && DepotProgress.LevelEverWon(index)) DepotUi.Chip(parent, GameLanguage.Text("Gehaald"), x, y, ChaosUI.Green, DepotUi.GreenText, "ready", size, height, rightAligned);
+            else if ((DepotSync.Completed & (1u << index)) != 0) DepotUi.Chip(parent, GameLanguage.Text("Gehaald"), x, y, ChaosUI.Green, DepotUi.GreenText, "ready", size, height, rightAligned);
             else if (index == next) DepotUi.Chip(parent, GameLanguage.Text("Volgende"), x, y, ChaosUI.Gold, ChaosUI.Ink, null, size, height, rightAligned);
         }
 

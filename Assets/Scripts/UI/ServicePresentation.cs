@@ -153,6 +153,8 @@ namespace ConductorChaos.UI
             var level = DepotCatalog.LevelForScene(run.gameObject.scene.name) ?? DepotCatalog.Levels[0];
             string next = ServiceRun.NextScene(run.gameObject.scene.name);
             var nextLevel = next != null && Application.CanStreamedLevelBeLoaded(next) ? DepotCatalog.LevelForScene(next) : null;
+            if (host.IsHost && nextLevel != null && !DepotProgress.RouteUnlocked(nextLevel.Index, DepotProgress.CompletedRoutes()))
+                nextLevel = null;
             string scene = run.gameObject.scene.name;
             results.Show(reward, level, run.Departure ? run.Departure.StationName : "", run.Arrival && !run.Introduction ? run.Arrival.StationName : "",
                 host.PlayerCount, host.IsHost, nextLevel != null ? nextLevel.Index : -1,

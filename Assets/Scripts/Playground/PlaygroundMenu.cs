@@ -422,6 +422,9 @@ namespace ConductorChaos.Playground
                 }
                 previousPhase = phase;
             }
+            if (screen == Screen.Main && GameLanguage.HasSelection && !settingsPanel.gameObject.activeSelf &&
+                !resetProgressPanel.gameObject.activeSelf)
+                lobbyPanel.gameObject.SetActive(!inLobby || networkHost.IsHost || !DepotSync.IsOpen);
             routesStatus.text = networkHost.Message;
             hostButton.interactable = joinButton.interactable = networkHost.CanStart;
             playButton.interactable = networkHost.CanStart || playing;

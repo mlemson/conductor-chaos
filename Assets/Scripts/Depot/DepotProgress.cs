@@ -47,6 +47,26 @@ namespace ConductorChaos.Depot
         }
 
         public static bool LevelWon(int level) => level <= 0 || PlayerPrefs.GetInt(Prefix + "Won." + level, 0) != 0;
+        // Keep old wins replayable, even on profiles with gaps from before the map.
+        internal static uint CompletedRoutes()
+        {
+            uint mask = 0;
+            for (int i = 0; i < DepotCatalog.Levels.Length; i++)
+                if (LevelEverWon(i)) mask |= 1u << i;
+            return mask;
+        }
+
+        internal static int NextRoute(uint completed)
+        {
+            int i = 0;
+            while (i < DepotCatalog.Levels.Length - 1 && (completed & (1u << i)) != 0) i++;
+            return i;
+        }
+
+        internal static bool RouteUnlocked(int index, uint completed) =>
+            index >= 0 && index < DepotCatalog.Levels.Length &&
+            (index == NextRoute(completed) || (completed & (1u << index)) != 0);
+
         public static bool LevelEverWon(int level) => PlayerPrefs.GetInt(Prefix + "Won." + level, 0) != 0;
         public static int BestSecondsLeft(int level) => PlayerPrefs.GetInt(Prefix + "Best." + level, -1);
 
