@@ -211,7 +211,7 @@ namespace ConductorChaos.Chaos
                 }
             }
             SlideCupsInCurves();
-            if (!goatDone && Time.time >= goatAt)
+            if (!goatDone && Time.time >= goatAt && ServiceRun.ActiveUnlocks(ServiceRun.ChaosStep.Goat))
             {
                 goatAt = Time.time + 20f;                                     // geen geschikte reiziger: zo nog eens
                 if (TrainMoving() && TryRandomPassenger(out var owner)) goatDone = ServerReleaseGoat(owner);

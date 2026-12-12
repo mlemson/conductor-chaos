@@ -45,6 +45,7 @@ namespace ConductorChaos.Stations
                 }
             }
 
+            if (!ServiceRun.Unlocks(gameObject.scene.name, ServiceRun.ChaosStep.PaperPlanes)) return;
             if (run.Phase != ServiceRun.RunPhase.Travelling || speed < .7f || Time.time < nextPlaneAt ||
                 paperPlane && paperPlane.IsSpawned) return;
             if (nextPlaneAt <= 0f)

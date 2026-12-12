@@ -206,7 +206,8 @@ namespace ConductorChaos.Chaos
                     spots[i] = spot;
                 }
             }
-            if (spillEvery.x > 0f && Time.time >= nextSpill)
+            // Morsen uit zichzelf pas vanaf het level waarin de dweil erbij komt.
+            if (spillEvery.x > 0f && Time.time >= nextSpill && Stations.ServiceRun.ActiveUnlocks(Stations.ServiceRun.ChaosStep.Mess))
             {
                 nextSpill = Time.time + UnityEngine.Random.Range(spillEvery.x, spillEvery.y);
                 SpillAboard();

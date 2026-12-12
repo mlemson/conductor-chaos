@@ -96,7 +96,8 @@ namespace ConductorChaos.Stations
                 SceneManager.MoveGameObjectToScene(passenger.gameObject, gameObject.scene);
                 int excluded = manifest.IsReady ? manifest.ExcludedTraveller : -1;
                 int appearance = count == 2 && excluded >= 0 ? excluded : PickAllowedType(excluded);
-                bool disguise = count == 0 && excluded != 3 && disguisedRider == null;
+                bool disguise = count == 0 && excluded != 3 && disguisedRider == null &&
+                    ServiceRun.Unlocks(gameObject.scene.name, ServiceRun.ChaosStep.Raincoat);
                 if (count == 1 && excluded != 3 && Random.value < .67f) appearance = 3;
                 var actor = passenger.GetComponent<PlaygroundPassenger>();
                 actor.SelectStopAppearance((byte)(disguise ? 3 : appearance));

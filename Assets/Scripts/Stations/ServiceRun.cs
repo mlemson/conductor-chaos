@@ -41,6 +41,26 @@ namespace ConductorChaos.Stations
             new[] { 505, 470, 440, 410 }   // goudmijnkloof (± 850 m): twee kuddes, twee bruggen, zandstorm en mijnkarretje
         };
         public static bool IsServiceScene(string scene) => System.Array.IndexOf(ServiceScenes, scene) >= 0;
+
+        /// <summary>Chaos die per level geleidelijk bij komt (level 1 = alleen de basis: kaartjes, oma, koffers).</summary>
+        internal enum ChaosStep { Mess, BigLuggage, PaperPlanes, Coffee, Fire, Raincoat, Goat }
+
+        /// <summary>Voor gespawnde beheerders (koffie, troep): kijkt naar de scène van de lopende dienst.</summary>
+        internal static bool ActiveUnlocks(ChaosStep what) => !Active || Unlocks(Active.gameObject.scene.name, what);
+
+        /// <summary>Vanaf welk level (1-7) deze chaos meedoet. Scènes buiten de campagne krijgen alles.</summary>
+        internal static bool Unlocks(string scene, ChaosStep what)
+        {
+            int level = System.Array.IndexOf(ServiceScenes, scene);           // 0 = introductie
+            if (level < 0) return true;
+            return level >= what switch
+            {
+                ChaosStep.Mess or ChaosStep.BigLuggage or ChaosStep.PaperPlanes => 2,      // dweil en emmer, grote bagage
+                ChaosStep.Coffee => 3,                                              // koffiekar, kan, bestellingen
+                ChaosStep.Fire or ChaosStep.Raincoat => 4,                              // blusser en lasbrander, de drieling
+                _ => 5                                                          // de geit en het vangnet
+            };
+        }
         private static readonly string[] CampaignStops = { "Whistleton", "Bumblewick", "Puddleford", "Craggleton", "Eaglecrest", "Frostbury", "Fernwood", "Redrock",
             "Goldspur" };
 
@@ -537,7 +557,8 @@ namespace ConductorChaos.Stations
                     train.InstallSnowPlow(gameObject.scene.name == FourthLevelScene && Depot.DepotProgress.OwnsSnowPlow);
                     ServiceGear.SpawnAtDeparture(departure, train, loadout.Train == Depot.TrainKind.Diesel,
                         gameObject.scene.name == FourthLevelScene);
-                    var luggage = ServiceGear.SpawnBigLuggage(departure, train.transform);
+                    var luggage = Unlocks(gameObject.scene.name, ChaosStep.BigLuggage)
+                        ? ServiceGear.SpawnBigLuggage(departure, train.transform) : null;
                     // Niet elk eindstation heeft een perronzone ingesteld (level 1): dan de stopzone van de trein.
                     var arrivalZone = arrival ? (arrival.Platform ? arrival.Platform : arrival.TrainStop) : null;
                     if (luggage && arrivalZone)

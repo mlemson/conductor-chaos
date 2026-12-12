@@ -525,9 +525,12 @@ namespace ConductorChaos.Stations
             if (snow && !SpawnPusher(platform, edge + inward * 1.6f, along) &&
                 TryStationStorage(platform, along, inward, 5.4f, new Vector3(.52f, .57f, .66f), out var snowFloor))
                 Spawn(PusherResource, snowFloor + Vector3.up * .08f, Quaternion.LookRotation(along), null);
-            ChaosFire.EnsureOnServer();
-            ChaosMess.EnsureOnServer();
-            ChaosCoffee.EnsureOnServer();
+            string scene = platform.gameObject.scene.name;
+            bool mess = ServiceRun.Unlocks(scene, ServiceRun.ChaosStep.Mess);
+            bool fire = ServiceRun.Unlocks(scene, ServiceRun.ChaosStep.Fire);
+            bool goat = ServiceRun.Unlocks(scene, ServiceRun.ChaosStep.Goat);
+            if (fire) ChaosFire.EnsureOnServer();
+            if (mess) ChaosMess.EnsureOnServer();
             var coach = train.ServiceCoachBody;
             Rigidbody freight = null, dining = null;
             foreach (var wagon in train.CoupledWagons)
@@ -540,6 +543,9 @@ namespace ConductorChaos.Stations
                     freight = wagon;
                     break;
                 }
+            // Een gekozen restauratiewagon brengt altijd koffie mee; anders pas vanaf level 3.
+            bool coffee = dining || ServiceRun.Unlocks(scene, ServiceRun.ChaosStep.Coffee);
+            if (coffee) ChaosCoffee.EnsureOnServer();
             if (dining)
             {
                 // Restauratiewagon (#276): de koffiekar staat hier, en op elk tafeltje een half vol kopje.
@@ -556,7 +562,7 @@ namespace ConductorChaos.Stations
                     ChaosCoffee.Current?.ServerRegisterTableCup(cup.GetComponent<Rigidbody>());
                 }
             }
-            else if (coach)
+            else if (coach && coffee)
             {
                 var cartSize = new Vector3(.57f, .52f, .28f);
                 if (TryOnboardSpot(coach, cartSize, coach.rotation, out var cartFloor))
@@ -567,11 +573,14 @@ namespace ConductorChaos.Stations
                     SpawnCoffeeCart(cartFloor, Quaternion.LookRotation(-inward), null);
             }
 
-            StowTool(ExtinguisherResource, coach ? coach : freight, -1f, new Vector3(.17f, .3f, .19f));
-            StowTool(CatchNetResource, freight ? freight : coach, 1f, new Vector3(.23f, .22f, .64f), alongWagon: true);
-            StowTool(MopResource, freight, 2f, new Vector3(.21f, .39f, .45f), alongWagon: true);
-            StowTool(MopBucketResource, freight, 2.6f, new Vector3(.24f, .23f, .24f));
-            StowTool(WelderResource, null, 4f, new Vector3(.25f, .27f, .25f));
+            if (fire) StowTool(ExtinguisherResource, coach ? coach : freight, -1f, new Vector3(.17f, .3f, .19f));
+            if (goat) StowTool(CatchNetResource, freight ? freight : coach, 1f, new Vector3(.23f, .22f, .64f), alongWagon: true);
+            if (mess)
+            {
+                StowTool(MopResource, freight, 2f, new Vector3(.21f, .39f, .45f), alongWagon: true);
+                StowTool(MopBucketResource, freight, 2.6f, new Vector3(.24f, .23f, .24f));
+            }
+            if (fire) StowTool(WelderResource, null, 4f, new Vector3(.25f, .27f, .25f));
 
             void StowTool(string resource, Rigidbody wagon, float alongStation, Vector3 half, bool alongWagon = false)
             {
