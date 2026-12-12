@@ -16,6 +16,8 @@ namespace ConductorChaos.Playground
         private Mesh mesh;
         private readonly Leg left;
         private readonly Leg right;
+        // Kleding die tot in de benen reikt (broekomslagen, zolen): buigt mee met de benen.
+        private readonly System.Collections.Generic.List<(MeshRenderer original, SkinnedMeshRenderer skin, Mesh mesh)> details = new();
         private readonly RaycastHit[] contacts = new RaycastHit[16];
         private float stride;
         private bool leftStance = true;
@@ -41,7 +43,7 @@ namespace ConductorChaos.Playground
             this.right = right;
         }
 
-        public static PlaygroundLegRig Create(Transform model, Rigidbody torso, bool server)
+        public static PlaygroundLegRig Create(Transform model, Rigidbody torso, bool server, bool skinDetails = false)
         {
             if (!model || !torso) return null;
             Transform body = null, legL = null, legR = null;
@@ -79,7 +81,48 @@ namespace ConductorChaos.Playground
             var left = new Leg(legL, torso, server);
             var right = new Leg(legR, torso, server);
             if (left.Collider && right.Collider) Physics.IgnoreCollision(left.Collider, right.Collider);
-            return new PlaygroundLegRig(model, torso, renderer, skin, mesh, left, right);
+            var rig = new PlaygroundLegRig(model, torso, renderer, skin, mesh, left, right);
+            if (skinDetails) rig.SkinDetails(body, legL, legR);
+            return rig;
+        }
+
+        private void SkinDetails(Transform body, Transform legL, Transform legR)
+        {
+            var bones = new[] { body, legL, legR };
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.transform == body || !filter.sharedMesh || !filter.sharedMesh.isReadable ||
+                    !filter.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled || HeldByArm(filter.transform)) continue;
+                // Alleen wat tot in de benen hangt (broeken); shirts, tassen en handen blijven stijf.
+                float lowest = float.MaxValue;
+                foreach (var v in filter.sharedMesh.vertices)
+                    lowest = Mathf.Min(lowest, model.InverseTransformPoint(filter.transform.TransformPoint(v)).y);
+                if (lowest > 0.15f) continue;
+                var bindposes = new Matrix4x4[bones.Length];
+                for (int i = 0; i < bones.Length; i++)
+                    bindposes[i] = bones[i].worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                Mesh detailMesh = SkinMesh(filter.sharedMesh, model, filter.transform, legL, legR, bindposes);
+                var holder = new GameObject("Playground skinned detail");
+                holder.transform.SetParent(filter.transform, false);
+                var detail = holder.AddComponent<SkinnedMeshRenderer>();
+                detail.sharedMesh = detailMesh;
+                detail.bones = bones;
+                detail.rootBone = model;
+                detail.sharedMaterials = renderer.sharedMaterials;
+                detail.shadowCastingMode = renderer.shadowCastingMode;
+                detail.receiveShadows = renderer.receiveShadows;
+                detail.localBounds = filter.sharedMesh.bounds;
+                detail.updateWhenOffscreen = true;
+                renderer.enabled = false;
+                details.Add((renderer, detail, detailMesh));
+            }
+
+            bool HeldByArm(Transform item)
+            {
+                for (var t = item; t && t != model; t = t.parent)
+                    if (t.name.StartsWith("Arm_", StringComparison.Ordinal)) return true;
+                return false;
+            }
         }
 
         // Weights from the hip height, using the bind poses taken at rest when the rig was created.
@@ -225,6 +268,13 @@ namespace ConductorChaos.Playground
             if (original) original.enabled = true;
             if (skin) Object.Destroy(skin.gameObject);
             if (mesh) Object.Destroy(mesh);
+            foreach (var (detailOriginal, detailSkin, detailMesh) in details)
+            {
+                if (detailOriginal) detailOriginal.enabled = true;
+                if (detailSkin) Object.Destroy(detailSkin.gameObject);
+                if (detailMesh) Object.Destroy(detailMesh);
+            }
+            details.Clear();
         }
 
         private sealed class Leg : IDisposable

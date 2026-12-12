@@ -170,7 +170,7 @@ namespace ConductorChaos.Playground
             leftArm = MakeArm(left, out leftShoulder, out leftCollider);
             rightArm = MakeArm(right, out rightShoulder, out rightCollider);
             if (leftCollider && rightCollider) Physics.IgnoreCollision(leftCollider, rightCollider);
-            legs = PlaygroundLegRig.Create(model, body, IsServer);
+            legs = PlaygroundLegRig.Create(model, body, IsServer, skinDetails: true);
             raincoatType.OnValueChanged += PresentDisguise;
             planeAway.OnValueChanged += PresentPaperPlane;
             PresentDisguise(0, raincoatType.Value);
