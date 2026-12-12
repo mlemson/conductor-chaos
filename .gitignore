@@ -40,3 +40,7 @@ __pycache__/
 # Unity herstelscene na een crash
 /Assets/_Recovery/
 /Assets/_Recovery.meta
+
+# Local processed Foley from the developer's sound library, never source-controlled.
+/Assets/Resources/LocalRailFoley/
+/Assets/Resources/LocalRailFoley.meta

@@ -10,7 +10,12 @@ namespace ConductorChaos
         static ChaosSounds active;
         readonly AudioSource[] voices = new AudioSource[12];
         readonly System.Random variation = new(282);
+        const string LocalFolder = "LocalRailFoley/";
         AudioClip[] clips;
+        bool[] generated;
+        AudioSource carriage;
+        AudioClip fallbackLoop;
+        AudioClip lockClick;
         float[] cooldown;
         ServiceRun observed;
         ServiceRun.RunPhase phase;
@@ -25,6 +30,21 @@ namespace ConductorChaos
             active = this;
             clips = new AudioClip[System.Enum.GetValues(typeof(Cue)).Length];
             cooldown = new float[clips.Length];
+            generated = new bool[clips.Length];
+            carriage=gameObject.AddComponent<AudioSource>();
+            carriage.playOnAwake=false;
+            carriage.loop=true;
+            carriage.volume=0;
+            carriage.spatialBlend=0;
+            carriage.clip=Resources.Load<AudioClip>(LocalFolder+"Railbed");
+            if (!carriage.clip)
+            {
+                float[] pcm=CartoonFoley.Rolling();
+                fallbackLoop=AudioClip.Create("Rolling carriage",pcm.Length,1,CartoonFoley.Rate,false);
+                fallbackLoop.SetData(pcm,0);
+                carriage.clip=fallbackLoop;
+            }
+            lockClick=Resources.Load<AudioClip>(LocalFolder+"Lock");
             for (int i=0; i<voices.Length; i++)
             {
                 var voice = new GameObject("Foley " + i);
@@ -48,6 +68,13 @@ namespace ConductorChaos
         {
             int i = (int)cue;
             if (clips[i]) return clips[i];
+            if (cue is Cue.Pop or Cue.Slide or Cue.Latch or Cue.Bump)
+            {
+                var recording=Resources.Load<AudioClip>(LocalFolder+cue);
+                if (recording) return clips[i]=recording;
+            }
+            if (cue==Cue.Locked && lockClick) return clips[i]=lockClick;
+            generated[i]=true;
             var samples = CartoonFoley.Render(cue);
             var clip = AudioClip.Create(cue.ToString(), samples.Length, 1, CartoonFoley.Rate, false);
             clip.SetData(samples, 0);
@@ -70,9 +97,21 @@ namespace ConductorChaos
             voice.spatialBlend = point.HasValue ? 1 : 0;
             if (point.HasValue) voice.transform.position = point.Value;
             voice.clip = Clip(cue);
-            voice.pitch = pitch * (.96f + .08f * (float)variation.NextDouble());
+            float colour = cue is Cue.Slide or Cue.Latch ? .82f : 1f;
+            voice.pitch = colour * pitch * (.96f + .08f * (float)variation.NextDouble());
             voice.volume = gain;
             voice.Play();
+        }
+
+        void RollingBed(float speed)
+        {
+            float amount=Mathf.InverseLerp(.16f,10f,speed);
+            float gain=.34f*Mathf.Sqrt(amount);
+            carriage.volume=Mathf.MoveTowards(carriage.volume,gain,.55f*Time.unscaledDeltaTime);
+            carriage.pitch=Mathf.Lerp(.81f,1.08f,amount);
+            if (AudioListener.pause) return;
+            if (carriage.volume>0 && !carriage.isPlaying) carriage.Play();
+            else if (carriage.volume<=0 && carriage.isPlaying) carriage.Stop();
         }
 
         void Update()
@@ -80,11 +119,14 @@ namespace ConductorChaos
             var run = ServiceRun.Active;
             if (!run || !run.IsSpawned || !run.Train || !run.Train.IsSpawned)
             {
+                RollingBed(0);
                 observed = null;
                 return;
             }
             var train = run.Train;
             float speed = Mathf.Abs(train.ServiceSpeed);
+            bool stopped = run.OffTrack || run.Phase is ServiceRun.RunPhase.Won or ServiceRun.RunPhase.Failed or ServiceRun.RunPhase.Loading;
+            RollingBed(stopped ? 0 : speed);
             int seconds = run.TimerRunning ? run.TimeLeft : int.MaxValue;
             if (run != observed)
             {
@@ -116,13 +158,13 @@ namespace ConductorChaos
             if (!rolling && speed >= .75f)
             {
                 rolling = true;
-                Play(Cue.Toot,.32f,null,.77f);
+                Play(Cue.Toot,.235f,null,.92f);
             }
             if (rolling && speed < .24f)
             {
                 rolling = false;
                 metres = 0;
-                Play(Cue.Brake,.39f);
+                Play(Cue.Brake,.27f);
             }
             if (rolling && !run.OffTrack)
             {
@@ -131,7 +173,7 @@ namespace ConductorChaos
                 {
                     metres %= 3.6f;
                     float ratio = Mathf.Clamp01(speed / 10f);
-                    Play(Cue.Rails,.17f + ratio*.15f,null,.75f + ratio*.47f);
+                    Play(Cue.Rails,.055f + ratio*.048f,null,.75f + ratio*.47f);
                 }
             }
             previousSpeed = speed;
@@ -141,7 +183,9 @@ namespace ConductorChaos
         {
             if (active == this) active = null;
             if (clips == null) return;
-            foreach (var clip in clips) if (clip) Destroy(clip);
+            if (fallbackLoop) Destroy(fallbackLoop);
+            for (int i=0;i<clips.Length;i++)
+                if (generated[i] && clips[i]) Destroy(clips[i]);
         }
     }
 }
