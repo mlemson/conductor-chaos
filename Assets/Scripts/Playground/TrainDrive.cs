@@ -593,6 +593,7 @@ namespace ConductorChaos.Playground
                 if (t.name == "CoalBin" || t.name == "CoalStock") coalBin = t;
                 if (t.name == "Cab") cabin = t.GetComponent<MeshFilter>();
                 if (t.name == "ChimneySmoke") smokeOrigin = t;
+                if (t.name == "Wheels") TrainRunningGear.Attach(t);
                 if (t.name == "ShovelLoad") shovelLoad = t;
                 if (t.name == "CoalScoopPoint") coalScoopPoint = t;
                 if (t.name == "FireboxFeedPoint") fireboxFeedPoint = t;

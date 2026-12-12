@@ -125,8 +125,14 @@ namespace ConductorChaos.Editor
             drive.ConfigureWagons(wagons.ToArray(), newSet);
             float railCenter = 0f;
             var wheels = locomotive.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Wheels");
-            if (wheels && wheels.TryGetComponent<Renderer>(out var wheelRenderer))
-                railCenter = locomotive.transform.InverseTransformPoint(wheelRenderer.bounds.center).z;
+            // de wielen zijn losse onderdelen onder 'Wheels' (TrainRunningGear)
+            var wheelRenderers = wheels ? wheels.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            if (wheelRenderers.Length > 0)
+            {
+                var wheelBounds = wheelRenderers[0].bounds;
+                foreach (var r in wheelRenderers) wheelBounds.Encapsulate(r.bounds);
+                railCenter = locomotive.transform.InverseTransformPoint(wheelBounds.center).z;
+            }
             if (newSet)
             {
                 var mounts = locomotive.GetComponentsInChildren<Transform>(true);

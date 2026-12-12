@@ -30,8 +30,14 @@ namespace ConductorChaos.Playground
             var main = smoke.main;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f, 1.8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.3f);
+            // Snel stijgen en deels meereizen, zodat de wolkjes ook bij volle vaart boven cabine en dak langs gaan.
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 3.2f);
+            main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Transform;
+            var inherit = smoke.inheritVelocity;
+            inherit.enabled = true;
+            inherit.mode = ParticleSystemInheritVelocityMode.Initial;
+            inherit.curveMultiplier = 0.7f;
             main.startSize = new ParticleSystem.MinMaxCurve(1.5f * sizeScale, 2.5f * sizeScale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.maxParticles = 32;

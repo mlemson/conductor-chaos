@@ -245,7 +245,7 @@ def build_frame():
 
 def build_cylinders():
     """Stoomcilinders voor de wielen (beide kanten) met gouden banden en zuigerstang naar het voorwiel."""
-    parts = []
+    parts, moving = [], {}
     yc = FRAME[2] - 0.04                      # op wielashoogte, tegen het frame
     for sgn in (1, -1):
         z = ZC + sgn * (WHEEL_Z - 0.04)
@@ -260,11 +260,15 @@ def build_cylinders():
         z_rod = ZC + sgn * MAIN_ROD_Z
         y_pin = RAIL_Y + WHEEL_R - 0.12
         za, zb = sorted((z, z_rod + sgn * 0.05))
+        # kruiskop en drijfstang zijn losse onderdelen (pivot = kruiskoppen) zodat TrainRunningGear ze laat meebewegen
+        pin = (x0c - 0.02, yc, z_rod)
         crosshead = rbox(x0c - 0.07, x0c + 0.05, yc - 0.07, yc + 0.07, za, zb, 0.03, "M_Loco_Gold")
-        piston = mk.capsule_between((x0c - 0.02, yc, z_rod), (WHEEL_X[-1], y_pin, z_rod), 0.034, 0.034, 10, 2, mat="M_Loco_Gold")
+        piston = mk.capsule_between(pin, (WHEEL_X[-1], y_pin, z_rod), 0.034, 0.034, 10, 2, mat="M_Loco_Gold")
         saddle = rbox(x0c + 0.05, x1c - 0.05, yc + 0.12, FRAME[3] - 0.10, z - 0.12, z + 0.12, 0.05, "M_Loco_Frame")
-        parts += [body, *bands, cap, crosshead, piston, saddle]
-    return mk.merge(*parts)
+        parts += [body, *bands, cap, saddle]
+        off = tuple(-c for c in pin)
+        moving[side(sgn)] = (pin, crosshead.transform(t=off), piston.transform(t=off))
+    return mk.merge(*parts), moving
 
 
 # ----------------------------------------------------------- lessenaar (cabine v3)
@@ -452,27 +456,35 @@ def build_cab_lamp():
     return mk.merge(base, glass, *cage, knob)
 
 
+def side(sgn):
+    return "L" if sgn > 0 else "R"
+
+
 def build_wheels():
-    """Brede buitenliggende wielen met dikke rode naaf en een gouden drijfstang per kant."""
-    parts = []
+    """Brede buitenliggende wielen met dikke rode naaf en een gouden drijfstang per kant.
+    Elk wiel (met krukpen) en elke koppelstang is een los onderdeel: TrainRunningGear laat ze rollen."""
+    wheels, rods = [], []
     yc = RAIL_Y + WHEEL_R
     for sgn in (1, -1):
         zs = ZC + sgn * WHEEL_Z
-        for x in WHEEL_X:
+        rz = zs + sgn * (WHEEL_W / 2 + 0.06)
+        z_rod = ZC + sgn * MAIN_ROD_Z
+        zp0, zp1 = sorted((rz, z_rod + sgn * 0.05))
+        for i, x in enumerate(WHEEL_X):
             tire = mk.cylinder(WHEEL_R, WHEEL_W, 16, 0.06, mat="M_Loco_Wheel", axis="z")
             hub = mk.cylinder(WHEEL_R * 0.70, WHEEL_W + 0.03, 14, 0.04, mat="M_Loco_Red", axis="z")
             cap = mk.cylinder(0.11, WHEEL_W + 0.07, 12, 0.03, mat="M_Loco_RedDark", axis="z")
-            parts += [m.transform(t=(x, yc, zs)) for m in (tire, hub, cap)]
-        rz = zs + sgn * (WHEEL_W / 2 + 0.06)
-        parts.append(rbox(WHEEL_X[0] - 0.09, WHEEL_X[-1] + 0.09, yc - 0.17, yc - 0.07, rz - 0.035, rz + 0.035, 0.03, "M_Loco_Gold"))
-        for x in WHEEL_X:
-            parts.append(mk.cylinder(0.06, 0.12, 10, 0.02, mat="M_Loco_Gold", axis="z").transform(t=(x, yc - 0.12, rz)))
-        # verlengde krukpen op het voorwiel: draagt de drijfstang buiten de koppelstang
-        z_rod = ZC + sgn * MAIN_ROD_Z
-        zp0, zp1 = sorted((rz, z_rod + sgn * 0.05))
-        parts.append(mk.cylinder(0.05, zp1 - zp0, 10, 0.015, mat="M_Loco_Gold", axis="z").transform(
-            t=(WHEEL_X[-1], yc - 0.12, (zp0 + zp1) / 2)))
-    return mk.merge(*parts)
+            crank = mk.cylinder(0.06, 0.12, 10, 0.02, mat="M_Loco_Gold", axis="z").transform(t=(0, -0.12, rz - zs))
+            parts = [tire, hub, cap, crank]
+            if i == len(WHEEL_X) - 1:
+                # verlengde krukpen op het voorwiel: draagt de drijfstang buiten de koppelstang
+                parts.append(mk.cylinder(0.05, zp1 - zp0, 10, 0.015, mat="M_Loco_Gold", axis="z").transform(
+                    t=(0, -0.12, (zp0 + zp1) / 2 - zs)))
+            wheels.append((f"Wheel{i}_{side(sgn)}", (x, yc, zs), mk.merge(*parts)))
+        pivot = ((WHEEL_X[0] + WHEEL_X[-1]) / 2, yc - 0.12, rz)
+        rod = rbox(WHEEL_X[0] - 0.09, WHEEL_X[-1] + 0.09, yc - 0.17, yc - 0.07, rz - 0.035, rz + 0.035, 0.03, "M_Loco_Gold")
+        rods.append((f"CouplingRod_{side(sgn)}", pivot, rod.transform(t=tuple(-c for c in pivot))))
+    return wheels, rods
 
 
 def build_grabrails():
@@ -518,8 +530,15 @@ def build_locomotive():
     sc.add(mk.Part("CabLamp", build_cab_lamp(), (LAMP_X, ROOF_Y - 0.04, ZC), "CabRoof"))   # hangt aan het plafond
     sc.add(mk.Part("Boiler", build_boiler(), (0, 0, 0), "Locomotive"))
     sc.add(mk.Part("HeadLight", build_headlight(), (BOILER[1] - 0.06, LAMP_Y, ZC), "Locomotive"))
-    sc.add(mk.Part("Wheels", build_wheels(), (0, 0, 0), "Locomotive"))
-    sc.add(mk.Part("Cylinders", build_cylinders(), (0, 0, 0), "Locomotive"))
+    sc.add(mk.Part("Wheels", None, (0, 0, 0), "Locomotive"))
+    wheels, rods = build_wheels()
+    for name, pivot, mesh in wheels + rods:
+        sc.add(mk.Part(name, mesh, pivot, "Wheels"))
+    cylinders, moving = build_cylinders()
+    sc.add(mk.Part("Cylinders", cylinders, (0, 0, 0), "Locomotive"))
+    for s_, (pin, crosshead, rod) in moving.items():
+        sc.add(mk.Part(f"Crosshead_{s_}", crosshead, pin, "Wheels"))
+        sc.add(mk.Part(f"MainRod_{s_}", rod, pin, "Wheels"))
     firebox, (fx0, fx1) = build_firebox()
     sc.add(mk.Part("Firebox", firebox, (0, 0, 0), "Locomotive"))
     sc.add(mk.Part("FireboxDoor", build_firebox_door(), (fx0 - 0.035, CAB_FLOOR + 0.32, ZC + DOOR_HINGE_U), "Firebox"))
@@ -565,7 +584,9 @@ def build_locomotive():
         if p.name in ("Cab", "CabRoof", "CabLamp", "Boiler", "Frame", "HeadLight", "Cylinders", "Firebox", "FireboxDoor",
                       "Regulator", "HeatNeedle"):
             p.ao_group = "body"
-    sc.get("Wheels").gradient = 0.12
+    for p in sc.parts:
+        if p.parent == "Wheels":
+            p.gradient = 0.12
     sc.facet_all()
     sc.style_all(grime=1.0, **mk.TRAIN_CELLS)
     sc.bake_shading(density=1100, radius=0.30, noise_freq=1.3, edge_range=(4.0, 16.0))
