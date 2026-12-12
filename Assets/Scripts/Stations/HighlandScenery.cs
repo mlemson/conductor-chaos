@@ -20,6 +20,7 @@ namespace ConductorChaos.Stations
         readonly bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
         readonly Vector3 sun = new Vector3(.43f,.85f,-.35f).normalized;
         Transform station;
+        readonly HighlandProps props = Resources.Load<HighlandProps>("HighlandProps");
 
         internal HighlandScenery(Transform parent)
         {
@@ -251,8 +252,13 @@ namespace ConductorChaos.Stations
                     var cell=cells[x,z];
                     if (cell.distance>4.7f && cell.distance<9 && !cell.station && cell.gap==0 && !cell.tunnel && p.y>1)
                     {
-                        Cone(p-Up*.7f,1.1f,1.6f,p.y>125 ? Snow : p.x<-590 ? Sand : Moss,5);
-                        Cone(p+new Vector3(.66f,-.5f,.2f),.63f,1.36f,p.y>125 ? Stone : Pine,5);
+                        if (props) props.Place(p.y>125 || p.x<-590 ? "rock" : "bush", root,
+                            p-Up*.2f, random.Next(360), .65f);
+                        else
+                        {
+                            Cone(p-Up*.7f,1.1f,1.6f,p.y>125 ? Snow : p.x<-590 ? Sand : Moss,5);
+                            Cone(p+new Vector3(.66f,-.5f,.2f),.63f,1.36f,p.y>125 ? Stone : Pine,5);
+                        }
                     }
                     if (p.y<3 || cell.distance<10 || cell.station || cell.gap>0 || cell.tunnel ||
                         Mathf.Abs(p.y-points[x+1,z].y)>3 || random.Next(100)>(cell.distance<65 ? 36 : 5)) continue;
@@ -261,6 +267,8 @@ namespace ConductorChaos.Stations
                         Cone(p-Up*3,random.Next(4,13),random.Next(7,22),p.y>168?Snow:0xBE694B);
                         continue;
                     }
+                    if (props && cell.distance < 65 && props.Place(p.y > 115 ? "snowPine" : "pine",
+                        root, p-Up*.25f, random.Next(360), .8f+(float)random.NextDouble()*.35f)) continue;
                     float h=random.Next(6,15);
                     p+=new Vector3(random.Next(-2,3),-1,random.Next(-2,3));
                     Beam(p,p+Up*h*.58f,.52f,.52f,Wood);
@@ -461,39 +469,60 @@ namespace ConductorChaos.Stations
             Block(5.55f,.01f,0,8,1.24f,49,Stone);
             Block(5.55f,.68f,0,8,.1f,49,0xDEC6C4);
             Block(1.95f,.74f,0,.2f,.02f,49,Gold);
-            Block(8,2.52f,0,3,3.58f,11,i==5?Sand:0xF5D6A3);
-            Flush(stop.name,true);
-            Block(8,5.08f,0,.18f,.23f,13,roof);
-            for (int side=-1;side<=1;side+=2)
+            bool dressed = props && props.Place(i == 4 ? "snowStation" : "station", station,
+                new Vector3(9.2f,.74f,0), -90, .72f, true);
+            if (dressed)
             {
-                float e=8+side*2.72f;
-                Quad(At(e,4.2f,-6.5f),At(e,4.2f,6.5f),At(8,5.2f,6.5f),At(8,5.2f,-6.5f),roof);
-                Face(At(5.28f,4.2f,6.5f*side),At(10.72f,4.2f,6.5f*side),At(8,5.2f,6.5f*side),Wood);
-                Block(6.43f,2.28f,side*3.5f,.2f,1.42f,1.66f,Iron);
-                Block(6.31f,2.28f,side*3.5f,.07f,1.17f,1.43f,Cream);
-                Block(6.26f,2.28f,side*3.5f,.06f,1.23f,.08f,Wood);
-                Block(5.5f,2.47f,side*5.45f,.23f,3.51f,.23f,Wood);
-                Block(5.5f,2.47f,side*19,.14f,3.51f,.14f,Iron);
-                Block(5.5f,4.28f,side*19,.5f,.7f,.5f,Cream);
-                Cone(At(5.5f,4.65f,side*19),.54f,.43f,Iron);
+                Block(10.9f,.12f,0,4,.98f,6,Stone);
+                Flush(stop.name, true);
+                props.Place("bench", station, new Vector3(7,.74f,-16), -90, 1f, true);
+                props.Place("bench", station, new Vector3(7,.74f,16), -90, 1f, true);
+                props.Place("planter", station, new Vector3(7.5f,.74f,-19), 0);
+                props.Place(i == 5 ? "crate" : "cart", station, new Vector3(7.3f,.74f,20), -90);
+                props.Place("lamp", station, new Vector3(8.7f,.74f,-22), 0);
+                props.Place("lamp", station, new Vector3(8.7f,.74f,22), 0);
+                // Keep the readable halt name separate from the building's baked sign.
+                Block(4.4f,2.68f,-18,.16f,.67f,4.4f,Iron);
+                Block(4.4f,1.66f,-19.8f,.14f,1.84f,.14f,Wood);
+                Block(4.4f,1.66f,-16.2f,.14f,1.84f,.14f,Wood);
+                Sign(stop.name,new Vector3(4.29f,2.68f,-18),.055f);
             }
-            Block(6.4f,1.93f,0,.28f,2.4f,1.65f,Wood);
-            Block(5.25f,3.66f,0,.24f,.89f,8,Iron);
-            Sign(stop.name,new Vector3(5.1f,3.65f,0),.087f);
-            if (i==1 || i==0)
+            else
             {
-                for (int j=0;j<4;j++) Block(9,2.2f+j*3,-17,3.6f-j*.31f,3,3.6f-j*.31f,j%2==0?Snow:Red);
-                Block(9,13.4f,-17,2,1.8f,2,Cream);
-                Cone(At(9,14.4f,-17),2.3f,2,Iron);
-            }
-            if (i==3 || i==5)
-            {
+                Block(8,2.52f,0,3,3.58f,11,i==5?Sand:0xF5D6A3);
+                Flush(stop.name,true);
+                Block(8,5.08f,0,.18f,.23f,13,roof);
                 for (int side=-1;side<=1;side+=2)
                 {
-                    Beam(At(8,0,15+side*3),At(8,12,15-side*1.5f),.45f,.45f,Wood);
-                    Block(8,10+side,15,2,.4f,6,Red);
+                    float e=8+side*2.72f;
+                    Quad(At(e,4.2f,-6.5f),At(e,4.2f,6.5f),At(8,5.2f,6.5f),At(8,5.2f,-6.5f),roof);
+                    Face(At(5.28f,4.2f,6.5f*side),At(10.72f,4.2f,6.5f*side),At(8,5.2f,6.5f*side),Wood);
+                    Block(6.43f,2.28f,side*3.5f,.2f,1.42f,1.66f,Iron);
+                    Block(6.31f,2.28f,side*3.5f,.07f,1.17f,1.43f,Cream);
+                    Block(6.26f,2.28f,side*3.5f,.06f,1.23f,.08f,Wood);
+                    Block(5.5f,2.47f,side*5.45f,.23f,3.51f,.23f,Wood);
+                    Block(5.5f,2.47f,side*19,.14f,3.51f,.14f,Iron);
+                    Block(5.5f,4.28f,side*19,.5f,.7f,.5f,Cream);
+                    Cone(At(5.5f,4.65f,side*19),.54f,.43f,Iron);
                 }
-                Block(8,12,15,3,.52f,7,Wood);
+                Block(6.4f,1.93f,0,.28f,2.4f,1.65f,Wood);
+                Block(5.25f,3.66f,0,.24f,.89f,8,Iron);
+                Sign(stop.name,new Vector3(5.1f,3.65f,0),.087f);
+                if (i==1 || i==0)
+                {
+                    for (int j=0;j<4;j++) Block(9,2.2f+j*3,-17,3.6f-j*.31f,3,3.6f-j*.31f,j%2==0?Snow:Red);
+                    Block(9,13.4f,-17,2,1.8f,2,Cream);
+                    Cone(At(9,14.4f,-17),2.3f,2,Iron);
+                }
+                if (i==3 || i==5)
+                {
+                    for (int side=-1;side<=1;side+=2)
+                    {
+                        Beam(At(8,0,15+side*3),At(8,12,15-side*1.5f),.45f,.45f,Wood);
+                        Block(8,10+side,15,2,.4f,6,Red);
+                    }
+                    Block(8,12,15,3,.52f,7,Wood);
+                }
             }
             // The three brass grips on each platform mark the optional job.
             for (int j=0;j<3;j++)
