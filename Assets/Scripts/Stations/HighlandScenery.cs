@@ -111,10 +111,15 @@ namespace ConductorChaos.Stations
         }
 
         const int Grid=4, Half=320, Size=2*Half+1;
+        // The rim coincides with shared 32 m patch edges, including coarse tiles.
+        const int LakeX=320, LakeZ=240, LakeHalfDepth=208, WaterLevel=82;
+        static float BankDistance(float x,float z) =>
+            Mathf.Min(LakeX-Mathf.Abs(x),LakeHalfDepth-Mathf.Abs(z-LakeZ));
+
         struct Ground
         {
             internal float distance, rail, gap, side, portal, platform;
-            internal bool station, tunnel;
+            internal bool station, tunnel, clearing;
         }
 
         // Stamp rail heights on a shared grid. The ledge follows the grade even in bends.
@@ -176,9 +181,10 @@ namespace ConductorChaos.Stations
             float radius = Mathf.Sqrt(x*x+z*z);
             if (radius>1070) hills+=Mathf.SmoothStep(0,1,(radius-1070)/145f)*(80+wave*2);
             if (z<-550 && x>-640 && x<720) hills=-10+wave*.3f;
-            if (z>60 && z<400 && Mathf.Abs(x)<265) hills=61+wave*.42f;
-            float land=cell.rail-.43f;
-            float width=6+10*cell.platform;
+            float bank = BankDistance(x,z);
+            hills = Mathf.Lerp(hills,61+wave*.42f,Mathf.SmoothStep(0,1,(bank-34)/52));
+            float land=cell.rail-Mathf.Lerp(.43f,.32f,cell.platform);
+            float width=6+14*cell.platform;
             float shelf=Mathf.SmoothStep(0,1,(cell.distance-width)/16);
             float far=Mathf.SmoothStep(0,1,(cell.distance-24)/65);
             float canyon=Mathf.SmoothStep(0,1,(z+435)/190)*Mathf.SmoothStep(0,1,(Mathf.Abs(x)-525)/155);
@@ -191,7 +197,191 @@ namespace ConductorChaos.Stations
             float profile=Mathf.Lerp(land,rim,shelf);
             float basin=Mathf.Min(-6,land-26);
             float bridge=Mathf.SmoothStep(0,1,(cell.distance-12)/67);
-            return Mathf.Lerp(profile,basin,cell.gap*(1-bridge));
+            float height = Mathf.Lerp(profile,basin,cell.gap*(1-bridge));
+            // Close the entire shoreline, even where a viaduct cuts through it.
+            if (Mathf.Abs(bank)<64)
+            {
+                float lip = WaterLevel+1.4f+Mathf.Max(0,wave*.36f);
+                if (cell.distance<18) lip=Mathf.Min(lip,cell.rail-1.6f);
+                float blend = Mathf.SmoothStep(0,1,(64-Mathf.Abs(bank))/52);
+                height = Mathf.Lerp(height,Mathf.Max(height,lip),blend);
+            }
+            return height;
+        }
+
+        // Sample actual terrain vertices, one candidate per 8 m patch. Vary density
+        // over longer stretches to alternate woods and open views from the cab.
+        void Vegetation(Vector3 p, Ground cell, float slope)
+        {
+            if (cell.clearing || cell.station || cell.gap > 0 || cell.tunnel || cell.portal > 0 ||
+                cell.distance < 5 || cell.distance > 76 || p.y < .1f) return;
+            bool lake = BankDistance(p.x,p.z) >= 0;
+            if (lake && p.y < 82) return;
+            bool dry = p.x < -560 && p.z > 40;
+            bool snow = p.y > 132;
+            bool verge = cell.distance < 10;
+            bool bank = lake ? p.y < 82.5f : p.y < .6f;
+            float cover = Mathf.PerlinNoise(50+p.x*.018f,50+p.z*.018f);
+            float density = verge ? .62f : Mathf.Lerp(.05f,.64f,cover);
+            if (!verge && (dry || p.z < -550)) density *= .52f;
+            if (random.NextDouble() > density || slope > 3) return;
+
+            int roll = random.Next(100);
+            string key;
+            if (bank) key = "reeds";
+            else if (verge || slope > 1.6f)
+            {
+                if (snow) key = slope < .6f && roll < 45 ? "drift" : "snowRock";
+                else if (dry) key = slope < .6f && roll < 56 ? "agave" : "boulder";
+                else if (slope > .7f) key = "rock";
+                else key = roll < 24 ? "flowers" : roll < 43 ? "blossom" : roll < 70 ? "bush" : "rock";
+            }
+            else if (dry) key = roll < 18 ? "spire" : roll < 52 ? "cactus" : "boulder";
+            else if (snow) key = roll < 34 ? "snowRock" : roll < 74 ? "snowPine" : "frostFir";
+            else if (lake && p.y < 86) key = roll < 60 ? "willow" : "birch";
+            else if (p.y > 95) key = roll < 40 ? "granite" : roll < 80 ? "pine" : "fir";
+            else if (p.x > 600) key = roll < 15 ? "log" : roll < 30 ? "birch" : roll < 64 ? "pine" : "fir";
+            else key = roll < 25 ? "birch" : roll < 60 ? "oak" : roll < 80 ? "pine" : "granite";
+
+            float scale = .8f + (float)random.NextDouble()*.55f;
+            if (key == "spire" || (!verge && (key == "granite" || key == "boulder"))) scale *= 1.65f;
+            float sink = Mathf.Min(.32f,slope*.18f);
+            if (props && props.Place(key,root,p-Up*sink,random.Next(360),scale)) return;
+            Cone(p-Up*.5f,1.3f,verge ? 1.7f : 5,snow ? Snow : dry ? Sand : Pine,6);
+        }
+
+        // Find the actual waterline along a terrain grid edge below Spiegelmeer.
+        void LakeLanding(Vector3[,] points)
+        {
+            if (!props) return;
+            int x = Half+44/Grid;
+            for (int z=Half+272/Grid; z>Half+188/Grid; z--)
+            {
+                Vector3 a=points[x,z], b=points[x,z-1];
+                if (a.y<82 || b.y>=82) continue;
+                var shore=Vector3.Lerp(a,b,Mathf.InverseLerp(a.y,b.y,82));
+                props.Place("jetty",root,shore,180);
+                props.Place("boat",root,shore+new Vector3(2,0,-3),-14);
+                props.Place("reeds",root,shore+new Vector3(-1.5f,0,0),27);
+                props.Place("reeds",root,shore+new Vector3(-2,0,0),84,.8f);
+                break;
+            }
+        }
+
+        // Each vista is framed from a specific approach along the sampled track.
+        // Flatten only its footprint, feather into the hillside and keep the rail
+        // shelf intact. Clear a widening sightline instead of clearing a whole tile.
+        void Vistas(Vector3[,] points, Ground[,] cells)
+        {
+            if (!props) return;
+            Vector3 centre = default;
+            void Site(int line, int sample, int x, float y, int z, float radius)
+            {
+                centre = new Vector3(x,y,z);
+                var camera = Lines[line][sample]+Up*2.6f;
+                var origin = new Vector2(camera.x,camera.z);
+                var axis = new Vector2(x,z)-origin;
+                float pad = radius+16;
+                int left = Half+Mathf.FloorToInt((Mathf.Min(camera.x,x)-pad)/Grid);
+                int right = Half+Mathf.CeilToInt((Mathf.Max(camera.x,x)+pad)/Grid);
+                int near = Half+Mathf.FloorToInt((Mathf.Min(camera.z,z)-pad)/Grid);
+                int far = Half+Mathf.CeilToInt((Mathf.Max(camera.z,z)+pad)/Grid);
+                for (int u=left; u<=right; u++)
+                for (int v=near; v<=far; v++)
+                {
+                    ref Vector3 p = ref points[u,v];
+                    ref Ground cell = ref cells[u,v];
+                    Vector2 delta = new Vector2(p.x,p.z)-origin;
+                    float t = Mathf.Clamp01(Vector2.Dot(delta,axis)/axis.sqrMagnitude);
+                    float d = (delta-axis).magnitude;
+                    float lateral = (delta-axis*t).magnitude;
+                    float width = Mathf.Lerp(4,radius+4,t);
+                    if (d < radius+5 || lateral < width) cell.clearing = true;
+                    if (cell.distance < 10 || cell.station || cell.tunnel || cell.portal > 0) continue;
+                    float weight = Mathf.SmoothStep(0,1,(cell.distance-10)/10);
+                    float ledge = Mathf.SmoothStep(0,1,(pad-d)/12);
+                    p.y = Mathf.Lerp(p.y,y,weight*ledge);
+                    // Trim obstructing crests, leaving the skyline behind the site.
+                    if (t <= 0 || t >= 1 || d <= radius+4) continue;
+                    float ceiling = Mathf.Lerp(camera.y,y,t)-1;
+                    float cut = Mathf.SmoothStep(0,1,(width+8-lateral)/10);
+                    p.y = Mathf.Lerp(p.y,Mathf.Min(p.y,ceiling),cut*weight*(1-ledge));
+                }
+            }
+            void Art(string key, float x, float z, float yaw, float size=1) =>
+                props.Place(key,root,centre+new Vector3(x,0,z),yaw,size);
+
+            // Coastal headland, then the orchard hamlet on the inland bend.
+            Site(0,154,-92,4,-840,13);
+            Art("mill",0,0,-38,1.55f);
+            Art("cottage",7,4,-36);
+            Art("oak",-7,-3,26,1.4f);
+            Art("hay",-5,5,12);
+            Site(0,397,460,24,-856,19);
+            Art("church",1,4,202);
+            Art("cottage",-11,-6,148);
+            Art("house",8,-8,221);
+            Art("blossom",-6,-7,15);
+            Art("oak",14,3,80,1.45f);
+            Art("birch",-12,5,12,1.2f);
+
+            // Past the tunnel mouth, then the fortress above the long viaduct.
+            Site(0,736,728,56,-184,14);
+            Art("barn",0,0,126,1.5f);
+            Art("hay",5,-6,36);
+            Art("cabin",-7,6,137);
+            Art("fir",-10,0,34,1.55f);
+            Art("birch",6,7,5,1.4f);
+            Site(0,928,832,68,272,22);
+            Art("fort",0,0,163,1.06f);
+            Art("pine",-16,-10,5,1.6f);
+            Art("granite",13,-12,136,2);
+            Art("fir",16,-9,45);
+            Art("pine",18,-5,18,1.4f);
+            Art("granite",-9,-16,23,2);
+            Art("birch",-12,-15,110,1.55f);
+
+            // Broken abbey at the snow line, sandstone window over the western gorge.
+            Site(0,1421,-164,145,684,18);
+            Art("abbey",0,8,7);
+            Art("snowRock",-9,4,22,2);
+            Art("frostFir",-11,-4,40,1.45f);
+            Art("drift",4,10,5,1.8f);
+            Site(0,1741,-896,81,352,20);
+            Art("arch",0,0,14,1.35f);
+            Art("spire",-15,-6,31,1.75f);
+            Art("boulder",14,6,15,2);
+            Art("cactus",11,8,94);
+            Art("agave",10,8,10,1.5f);
+            Art("boulder",-14,7,40,2);
+            Art("boulder",-17,5,80,1.4f);
+            Art("cactus",-16,8,68,1.6f);
+
+            // Both optional lines get their own reveal from the bridge.
+            Site(1,118,204,.28f,-704,12);
+            Art("watermill",-10,0,-68,1.1f);
+            Art("barn",4,-6,-54);
+            Art("hay",1,-2,32);
+            Art("willow",8,-2,35,1.5f);
+            Art("blossom",1,7,90,1.3f);
+            Art("granite",-6,12,10,1.5f);
+            Art("willow",6,5,13,1.25f);
+            Art("reeds",-14,5,25);
+            Art("reeds",-13,6,42,1.2f);
+            props.Place("jetty",root,new Vector3(189,0,-698),-70);
+            props.Place("boat",root,new Vector3(184,0,-704),38,1.4f);
+            props.Place("balloon",root,new Vector3(271,25,-674),10,1.5f);
+            props.Place("balloonBlue",root,new Vector3(316,38,-705),65);
+            Site(2,157,204,84,224,16);
+            Art("castle",0,0,18,1.25f);
+            Art("willow",-11,7,60);
+            Art("granite",12,-8,17,1.8f);
+            Art("pine",14,6,35,1.65f);
+            Art("pine",16,1,18,1.2f);
+            Art("granite",12,11,45,2);
+            Art("birch",-14,-4,45,1.6f);
+            Art("bush",-9,12,5,1.6f);
+            props.Place("boat",root,new Vector3(174,82,220),63,1.35f);
         }
 
         void Terrain()
@@ -204,6 +394,7 @@ namespace ConductorChaos.Stations
                 int x=(i-Half)*Grid, z=(j-Half)*Grid;
                 points[i,j]=new Vector3(x,Elevation(x,z,cells[i,j]),z);
             }
+            Vistas(points,cells);
             const int tile=32;
             for (int i=0;i<Size-1;i+=tile)
             for (int j=0;j<Size-1;j+=tile)
@@ -248,37 +439,16 @@ namespace ConductorChaos.Stations
                 for (int x=i;x<i+tile;x+=2)
                 for (int z=j;z<j+tile;z+=2)
                 {
-                    var p=points[x,z];
-                    var cell=cells[x,z];
-                    if (cell.distance>4.7f && cell.distance<9 && !cell.station && cell.gap==0 && !cell.tunnel && p.y>1)
-                    {
-                        if (props) props.Place(p.y>125 || p.x<-590 ? "rock" : "bush", root,
-                            p-Up*.2f, random.Next(360), .65f);
-                        else
-                        {
-                            Cone(p-Up*.7f,1.1f,1.6f,p.y>125 ? Snow : p.x<-590 ? Sand : Moss,5);
-                            Cone(p+new Vector3(.66f,-.5f,.2f),.63f,1.36f,p.y>125 ? Stone : Pine,5);
-                        }
-                    }
-                    if (p.y<3 || cell.distance<10 || cell.station || cell.gap>0 || cell.tunnel ||
-                        Mathf.Abs(p.y-points[x+1,z].y)>3 || random.Next(100)>(cell.distance<65 ? 36 : 5)) continue;
-                    if (p.x<-600 && p.z>40 || p.y>168)
-                    {
-                        Cone(p-Up*3,random.Next(4,13),random.Next(7,22),p.y>168?Snow:0xBE694B);
-                        continue;
-                    }
-                    if (props && cell.distance < 65 && props.Place(p.y > 115 ? "snowPine" : "pine",
-                        root, p-Up*.25f, random.Next(360), .8f+(float)random.NextDouble()*.35f)) continue;
-                    float h=random.Next(6,15);
-                    p+=new Vector3(random.Next(-2,3),-1,random.Next(-2,3));
-                    Beam(p,p+Up*h*.58f,.52f,.52f,Wood);
-                    Cone(p+Up*h*.28f,h*.24f,h*.61f,Pine);
-                    Cone(p+Up*h*.51f,h*.2f,h*.6f,p.y>115 ? Snow : random.Next(2)==0 ? 0x45734C : Moss);
+                    int u=x+random.Next(2), v=z+random.Next(2);
+                    var p=points[u,v];
+                    float slope=Mathf.Max(Mathf.Abs(p.y-points[u+1,v].y),Mathf.Abs(p.y-points[u,v+1].y));
+                    Vegetation(p,cells[u,v],slope);
                 }
                 Flush("Naaldbos");
             }
             Water(0,0,0,1300,1300);
-            Water(0,82,188,234,100);
+            LakeLanding(points);
+            Water(0,WaterLevel,LakeZ,LakeX,LakeHalfDepth);
             Flush("Meren");
         }
 
@@ -460,6 +630,97 @@ namespace ConductorChaos.Stations
             return text;
         }
 
+        // Local +X is the platform side. Reserve the boarding strip and the three
+        // job positions (z = -11, 0, 11) on every platform, including the two forks.
+        void DressStop(int i)
+        {
+            void Deck(string key, float x, float z, float yaw = -90) =>
+                props.Place(key,station,new Vector3(x,.73f,z),yaw,1,true);
+            void Yard(string key, float x, float z, float yaw, float size = 1) =>
+                props.Place(key,station,new Vector3(x,-.32f,z),yaw,size);
+
+            Deck("lamp",8.7f,-22);
+            Deck("lamp",8.7f,22);
+            Deck("timetable",8.4f,9);
+            Deck("bench",7.6f,-15);
+            Deck("bin",7.8f,-13.3f);
+            switch (i)
+            {
+                case 0: // Baaihaven: freight at one end, ticket office at the other
+                    Deck("booth",7.8f,16);
+                    Deck("cart",6.5f,18.3f,-68);
+                    Deck("barrels",8,-19);
+                    Deck("crate",6.4f,-21,-104);
+                    Yard("crane",-13,-9,0);
+                    Yard("barrels",-9,-6,26);
+                    Yard("crate",-11,-4,-12);
+                    Yard("tower",14,15,-90);
+                    break;
+                case 1: // Duinlicht
+                    Deck("shelter",7.6f,16);
+                    Deck("planter",7.9f,19);
+                    Deck("sacks",7.8f,-20);
+                    Deck("wheelbarrow",6.6f,-18,-55);
+                    Yard("mill",-11,6,104,1.35f);
+                    Yard("oak",-15,-10,28,1.4f);
+                    Yard("blossom",-12,-8,32);
+                    Yard("flowers",-11,-7,15,1.4f);
+                    break;
+                case 2: // Dennenbeek
+                    Deck("cart",7.1f,-20,-123);
+                    Deck("bench",7.6f,16);
+                    Deck("planter",7.7f,18);
+                    Yard("cabin",-12,-6,90,1.3f);
+                    Yard("log",-8,-1,88);
+                    Yard("log",-9.2f,-1,94);
+                    Yard("birch",-10,-12,28,1.4f);
+                    Yard("fir",-15,5,50,1.5f);
+                    Yard("fir",-12,9,92,1.1f);
+                    Yard("log",12,15,8);
+                    break;
+                case 3: // Arendskam
+                    Deck("shelter",7.6f,17);
+                    Deck("crate",7.6f,-20);
+                    Yard("ruin",-12,5,110,1.25f);
+                    Yard("granite",-9,11,45,1.7f);
+                    Yard("pine",-12,-3,31);
+                    Yard("granite",-9,-5,18);
+                    Yard("tower",13,-15,180);
+                    break;
+                case 4: // Wolkenpas
+                    Deck("winterShelter",7.6f,16);
+                    Deck("drift",8.3f,19.7f);
+                    Deck("drift",8.6f,-19);
+                    Yard("frostFir",-12,6,24,1.45f);
+                    Yard("snowPine",-9,9,0);
+                    Yard("snowRock",-10,4,36,1.7f);
+                    Yard("drift",-9,2,18,1.5f);
+                    Yard("snowPine",13,-15,17,1.5f);
+                    Yard("frostFir",15,13,35);
+                    break;
+                case 5: // Koperklif
+                    Deck("ore",7.5f,15,5);
+                    Deck("ore",7.5f,17,0);
+                    Deck("pipes",7.7f,-20);
+                    Yard("hoist",-12,4,0,1.85f);
+                    Yard("ore",-8,6,14);
+                    Yard("boulder",-14,9,28,1.5f);
+                    Yard("spire",-14,-10,13,1.5f);
+                    Yard("cactus",-10,-7,60);
+                    Yard("agave",-9,-8,5);
+                    break;
+                case 6: // Spiegelmeer
+                    Deck("planter",7.4f,-20);
+                    Deck("bench",7.6f,15);
+                    Deck("planter",7.6f,17);
+                    Yard("willow",-13,-13,70,1.55f);
+                    Yard("willow",-14,10,140);
+                    Yard("blossom",-12,12,16,1.2f);
+                    Yard("cabin",14,14,-90);
+                    break;
+            }
+        }
+
         internal Transform Station(int i,Vector3 point,Vector3 forward,List<(BoxCollider,Transform,int)> controls)
         {
             var stop=Stops[i];
@@ -469,23 +730,19 @@ namespace ConductorChaos.Stations
             Block(5.55f,.01f,0,8,1.24f,49,Stone);
             Block(5.55f,.68f,0,8,.1f,49,0xDEC6C4);
             Block(1.95f,.74f,0,.2f,.02f,49,Gold);
-            bool dressed = props && props.Place(i == 4 ? "snowStation" : "station", station,
-                new Vector3(9.2f,.74f,0), -90, .72f, true);
-            if (dressed)
+            string building = i switch {
+                0 => "harbour", 2 => "forest", 3 => "ridge", 4 => "summit", _ => "station"
+            };
+            // Kit floor is 1.05 above the foundation. Match the .73 platform top.
+            if (props && props.stationSign && props.Place(building,station,new Vector3(9.55f,-.32f,0),-90,1,true))
             {
-                Block(10.9f,.12f,0,4,.98f,6,Stone);
-                Flush(stop.name, true);
-                props.Place("bench", station, new Vector3(7,.74f,-16), -90, 1f, true);
-                props.Place("bench", station, new Vector3(7,.74f,16), -90, 1f, true);
-                props.Place("planter", station, new Vector3(7.5f,.74f,-19), 0);
-                props.Place(i == 5 ? "crate" : "cart", station, new Vector3(7.3f,.74f,20), -90);
-                props.Place("lamp", station, new Vector3(8.7f,.74f,-22), 0);
-                props.Place("lamp", station, new Vector3(8.7f,.74f,22), 0);
-                // Keep the readable halt name separate from the building's baked sign.
-                Block(4.4f,2.68f,-18,.16f,.67f,4.4f,Iron);
-                Block(4.4f,1.66f,-19.8f,.14f,1.84f,.14f,Wood);
-                Block(4.4f,1.66f,-16.2f,.14f,1.84f,.14f,Wood);
-                Sign(stop.name,new Vector3(4.29f,2.68f,-18),.055f);
+                Flush(stop.name,true);
+                DressStop(i);
+                var sign=Object.Instantiate(props.stationSign,station,false);
+                sign.transform.localPosition=new Vector3(4.8f,.73f,-18);
+                sign.transform.localRotation=Quaternion.Euler(0,-90,0);
+                sign.transform.localScale=Vector3.one*1.35f;
+                sign.GetComponentInChildren<StationSign>().Text=stop.name;
             }
             else
             {

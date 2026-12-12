@@ -18,12 +18,15 @@ namespace ConductorChaos.Stations
             public string key;
             public Part[] parts;
         }
+        public GameObject stationSign;
         public Model[] models;
+        readonly System.Collections.Generic.Dictionary<string,Model> lookup = new();
 
         internal bool Place(string key, Transform parent, Vector3 position, float angle, float scale = 1f, bool solid = false)
         {
-            var model = Array.Find(models, item => item.key == key);
-            if (model == null || model.parts.Length == 0) return false;
+            if (lookup.Count == 0)
+                foreach (var item in models) lookup[item.key] = item;
+            if (!lookup.TryGetValue(key,out var model) || model.parts.Length == 0) return false;
             var root = new GameObject(key).transform;
             root.SetParent(parent, false);
             root.localPosition = position;

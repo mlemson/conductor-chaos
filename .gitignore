@@ -44,3 +44,5 @@ __pycache__/
 # Local processed Foley from the developer's sound library, never source-controlled.
 /Assets/Resources/LocalRailFoley/
 /Assets/Resources/LocalRailFoley.meta
+/Assets/Resources/HighlandProps.asset
+/Assets/Resources/HighlandProps.asset.meta
