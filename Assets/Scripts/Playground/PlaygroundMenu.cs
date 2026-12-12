@@ -65,6 +65,7 @@ namespace ConductorChaos.Playground
             musicEnabled = PlayerPrefs.GetInt(ServiceMusic.MusicEnabledKey, 1) != 0;
             frameRateLimited = PlayerPrefs.GetInt(FrameRateLimitKey, 0) != 0;
             gameObject.AddComponent<ServiceMusic>();
+            gameObject.AddComponent<ChaosSounds>();
             gameObject.AddComponent<TrainAnnouncer>();
             networkHost = FindAnyObjectByType<PlaygroundHost>();
             Build();

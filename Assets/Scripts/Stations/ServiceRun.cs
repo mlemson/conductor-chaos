@@ -90,6 +90,7 @@ namespace ConductorChaos.Stations
         private readonly NetworkVariable<Vector3> suitcasePosition = new();
         private readonly NetworkVariable<int> ticketAboard = new();
         private readonly NetworkVariable<int> bonusPassengers = new();
+        internal int PenaltySeconds => ticketPenalty.Value;
         internal const int WrongTicketPenaltySeconds = 10;
         // Level 2 leert het dienstbord: verboden vracht kost daar tijd; vanaf level 3 eindigt de rit.
         internal const int ForbiddenFreightPenaltySeconds = 30;

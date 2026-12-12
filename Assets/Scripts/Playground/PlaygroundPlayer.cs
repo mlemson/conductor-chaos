@@ -468,8 +468,10 @@ namespace ConductorChaos.Playground
                 legs != null ? TrainDrive.FindGuidedSupport(legs.SupportBody) : null;
             Vector3 trainVelocity = trainSupport ? TrainDrive.GuidedBodyVelocity(trainSupport, body.position) : Vector3.zero;
             bool cabinView = trainDrive && trainDrive.TryGetCabin(transform.position, -0.06f, out _);
+            bool hadLeft = left.HasGrip, hadRight = right.HasGrip;
             left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right);
             right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left);
+            if ((!hadLeft && left.HasGrip) || (!hadRight && right.HasGrip)) PlayContact(false);
             bool climbing = ApplyClimbAssist(pulling && !jumpQueued && (leftHeld || rightHeld));
             float handPush = 0f;
             if (!climbing && !jumpQueued && Time.time - lastJump > 0.18f)
@@ -886,6 +888,37 @@ namespace ConductorChaos.Playground
                 bestIsLooseCoal = looseCoal;
             }
             return groundHit.collider;
+        }
+
+        private float nextGrabSound, nextImpactSound;
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (!IsSpawned || !IsServer || collision.contactCount == 0) return;
+            // Relative normal speed ignores sliding along a wall or standing on a moving train.
+            if (Mathf.Abs(Vector3.Dot(collision.relativeVelocity, collision.GetContact(0).normal)) > 5.2f)
+                PlayContact(true);
+        }
+
+        private void PlayContact(bool impact)
+        {
+            if (impact)
+            {
+                if (Time.time < nextImpactSound) return;
+                nextImpactSound = Time.time + .68f;
+            }
+            else
+            {
+                if (Time.time < nextGrabSound) return;
+                nextGrabSound = Time.time + .16f;
+            }
+            ContactSoundRpc(impact);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
+        private void ContactSoundRpc(bool impact)
+        {
+            ChaosSounds.Play(impact ? CartoonFoley.Cue.Bump : CartoonFoley.Cue.Pop, impact ? .51f : .29f, transform.position);
         }
 
         private void OnCollisionStay(Collision collision)

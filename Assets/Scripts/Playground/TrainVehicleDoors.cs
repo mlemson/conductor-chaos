@@ -164,9 +164,23 @@ namespace ConductorChaos.Playground
             private static float SlideTarget(float opening, Vector3 delta, Vector3 direction) =>
                 Mathf.Clamp01(opening + Vector3.Dot(delta, direction) / Mathf.Max(.01f, direction.sqrMagnitude));
 
+            private bool? audibleOpen;
+
             internal void Present(float opening)
             {
                 if (!leaf) return;
+                // Seed from the replicated pose, including already-open hatches on late join.
+                audibleOpen ??= opening > .16f;
+                if (!audibleOpen.Value && opening > .2f)
+                {
+                    audibleOpen = true;
+                    ChaosSounds.Play(CartoonFoley.Cue.Slide, .4f, leaf.position);
+                }
+                else if (audibleOpen.Value && opening < .035f)
+                {
+                    audibleOpen = false;
+                    ChaosSounds.Play(CartoonFoley.Cue.Latch, .44f, leaf.position);
+                }
                 if (Hinged) leaf.localRotation = Quaternion.Slerp(Quaternion.identity, rotation, opening);
                 else leaf.localPosition = rest + slide * opening;
             }
