@@ -162,8 +162,11 @@ def asset():
     ck.add_detail(worn, "FalseMoustache", moustache())
     ck.add_arms(worn, ck.build_arm(P + "Canvas", P + "Skin", sleeve_bulge=1.12),
                 {"L": ck.arm_pose(47, 6, side=1), "R": ck.arm_pose(30, 78, side=-1)})
-    hand_l = worn.world_matrix(worn.get("Hand_L"))[:3, 3]
-    hand_r = worn.world_matrix(worn.get("Hand_R"))[:3, 3]
+    # Armen schuiven als geheel mee met de schouder: rekken maakt van de handen lange worsten.
+    lift = {side: stretch(np.array([worn.world_matrix(worn.get("Arm_" + side))[:3, 3]]))[0] -
+            worn.world_matrix(worn.get("Arm_" + side))[:3, 3] for side in "LR"}
+    hand_l = worn.world_matrix(worn.get("Hand_L"))[:3, 3] + lift["L"]
+    hand_r = worn.world_matrix(worn.get("Hand_R"))[:3, 3] + lift["R"]
     worn.bake_shading(density=2000, radius=.084, noise_freq=4.5, edge_range=(12, 42))
     result = mk.Scene(NAME)
     result.materials = worn.materials
@@ -183,14 +186,14 @@ def asset():
                 foot.V = stretch(foot.V) - pivot
                 result.add(mk.Part(name, foot, tuple(pivot), "WornRaincoat"))
             mesh = mesh_faces(mesh, np.flatnonzero(centers[:, 1] >= cuff))
-        mesh.V = stretch(mesh.V)
+        mesh.V = mesh.V + lift[part.name[-1]] if part.name.startswith("Arm_") else stretch(mesh.V)
         mesh.N = None
         parts.append(mesh)
     result.add(mk.Part("TailoredModel", mk.merge(*parts), parent="WornRaincoat"))
-    grip = stretch(np.array([hand_r]))[0] + np.array([-.011, .009, .088])
+    grip = hand_r + np.array([-.011, .009, .088])
     result.add(mk.Part("TicketGrip", None, tuple(grip), "WornRaincoat"))
     case_rotation = mk.rot_z(8 * DEG) @ mk.rot_y(86 * DEG)
-    palm = stretch(np.array([hand_l]))[0] + np.array([.026, -.064, .012])
+    palm = hand_l + np.array([.026, -.064, .012])
     case = palm - case_rotation @ np.array([0, .151, 0])
     result.add(mk.Part("Briefcase", briefcase(), tuple(case), "WornRaincoat", case_rotation))
     result.add(mk.Part("Camera", camera(), (.10, .755, .304), "WornRaincoat", mk.rot_z(-14 * DEG)))
