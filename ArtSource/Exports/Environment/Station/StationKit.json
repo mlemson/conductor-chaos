@@ -1763,7 +1763,7 @@
     "Service_Bell": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_Bell.fbx",
       "category": "Service",
-      "tris": 500,
+      "tris": 1340,
       "min": [
         -0.136,
         -0.248,
@@ -1771,7 +1771,7 @@
       ],
       "max": [
         0.136,
-        0.1,
+        0.101,
         0.136
       ],
       "nodes": [
@@ -1782,16 +1782,16 @@
     "Service_BellPost": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_BellPost.fbx",
       "category": "Service",
-      "tris": 780,
+      "tris": 3000,
       "min": [
-        -0.125,
+        -0.15,
         -0.39,
-        -0.125
+        -0.15
       ],
       "max": [
-        0.125,
+        0.15,
         0.36,
-        0.125
+        0.15
       ],
       "nodes": [
         "Service_BellPost",
@@ -1801,7 +1801,7 @@
     "Service_ZoneMark_Cargo": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_ZoneMark_Cargo.fbx",
       "category": "Service",
-      "tris": 6168,
+      "tris": 6248,
       "min": [
         -1.6,
         0.004,
@@ -1820,7 +1820,7 @@
     "Service_ZoneMark_Luggage": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_ZoneMark_Luggage.fbx",
       "category": "Service",
-      "tris": 6630,
+      "tris": 6768,
       "min": [
         -1.25,
         0.004,
@@ -1839,7 +1839,7 @@
     "Service_ZoneMark_Practice": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_ZoneMark_Practice.fbx",
       "category": "Service",
-      "tris": 5286,
+      "tris": 5424,
       "min": [
         -0.875,
         0.004,
@@ -1858,7 +1858,7 @@
     "Service_StopMarker": {
       "fbx": "Assets/Art/Models/Environment/Station/Service/Service_StopMarker.fbx",
       "category": "Service",
-      "tris": 3928,
+      "tris": 4312,
       "min": [
         -0.111,
         0.0,

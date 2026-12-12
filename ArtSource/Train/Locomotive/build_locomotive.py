@@ -383,7 +383,7 @@ def build_firebox():
         (fx0, fx1, CAB_FLOOR - 0.01, CAB_FLOOR + CONSOLE_H, ZC - CONSOLE_HW, ZC + CONSOLE_HW),
         (fx0 + 0.07, fx1 - 0.08, CAB_FLOOR + 0.10, CAB_FLOOR + 0.60, ZC + lo - 0.07, ZC + hi + 0.07),
         [(0, -1, CAB_FLOOR + 0.13, CAB_FLOOR + 0.52, ZC + lo, ZC + hi)],
-        radius=0.09, mat="M_Loco_Trim", inner_mat="M_Loco_Frame")
+        radius=0.09, mat="M_Loco_Trim", inner_mat="M_Loco_Coal")
     top = mk.merge(
         rbox(fx0 - 0.03, fx1 + 0.03, CAB_FLOOR + 0.70, CAB_FLOOR + 0.75, ZC - CONSOLE_HW - 0.03, ZC + CONSOLE_HW + 0.03,
              0.024, "M_Loco_Gold"),
@@ -403,7 +403,87 @@ def build_firebox():
     heat, _ = build_gauge(HEAT_R, zones=((30.0, 75.0, "M_Loco_Warm"), (75.0, 120.0, "M_Loco_Red")), flame=True)
     bolts = [face(mk.ellipsoid(0.022, 0.022, 0.012, 12, 6, mat="M_Loco_Gold"), uu, vv, 0.002)
              for uu in (-0.92, 0.46) for vv in (0.06, 0.64)]
-    return mk.merge(stove, top, gauge, button_ring, face(heat, *HEAT_UV), face(build_lever_unit()), *bolts), (fx0, fx1)
+    return mk.merge(stove, firebox_lining(fx0, fx1, lo, hi), top, gauge, button_ring, face(heat, *HEAT_UV),
+                    face(build_lever_unit()), *bolts), (fx0, fx1)
+
+
+FIRE_CAVITY_V = (0.10, 0.60)                          # binnenkant oven: vloer en plafond boven de cabinevloer
+
+
+def firebox_lining(fx0, fx1, lo, hi):
+    """Vuurvaste stenen in halfsteensverband tegen achter- en zijwanden (de roetwand ertussen is de voeg),
+    plus een gietijzeren rooster waar de kolen op liggen. Stenen stoppen vlak voor de hoek: geen dubbele vlakken."""
+    x0, x1 = fx0 + 0.07, fx1 - 0.08
+    u0, u1 = lo - 0.07, hi + 0.07
+    v0, v1 = FIRE_CAVITY_V
+    D, G, H, L = 0.016, 0.012, 0.088, 0.19            # uitsteek, voeg, steenhoogte, steenlengte
+
+    def courses(a, b, row):
+        s0 = a - (L + G) * (0.5 if row % 2 else 0.0)
+        while s0 < b:
+            ca, cb = max(s0, a), min(s0 + L, b)
+            if cb - ca > 0.045:
+                yield ca, cb
+            s0 += L + G
+
+    parts = []
+    row, vb = 0, v0 + G
+    while vb < v1 - 0.03:
+        vt = min(vb + H, v1 + 0.01)                    # bovenste laag loopt het plafond in
+        y0, y1 = CAB_FLOOR + vb, CAB_FLOOR + vt
+        for ua, ub in courses(u0 + D + 0.004, u1 - D - 0.004, row):
+            parts.append(rbox(x1 - D, x1 + 0.01, y0, y1, ZC + ua, ZC + ub, 0.008, "M_Loco_Brick", div=1))
+        for xa, xb in courses(x0 - 0.01, x1 - D - 0.004, row + 1):
+            parts.append(rbox(xa, xb, y0, y1, ZC + u0 - 0.01, ZC + u0 + D, 0.008, "M_Loco_Brick", div=1))
+            parts.append(rbox(xa, xb, y0, y1, ZC + u1 - D, ZC + u1 + 0.01, 0.008, "M_Loco_Brick", div=1))
+        row, vb = row + 1, vb + H + G
+    for k in range(7):                                 # roosterstaven onder de kolen
+        u = u0 + 0.07 + k * (u1 - u0 - 0.14) / 6
+        parts.append(rbox(x0 - 0.01, x1 - D - 0.006, CAB_FLOOR + v0 - 0.005, CAB_FLOOR + v0 + 0.022,
+                          ZC + u - 0.016, ZC + u + 0.016, 0.006, "M_Loco_Wheel", div=1))
+    return mk.merge(*parts)
+
+
+def flame_tongue(h, r, bend, mat):
+    """Druppelvormige vlamtong (lathe) waarvan de punt opzij krult: bend = uitwijking van de punt in X."""
+    prof = [(0.0, 0.0), (0.72, 0.05), (1.0, 0.16), (0.98, 0.29), (0.80, 0.44), (0.55, 0.59), (0.32, 0.74),
+            (0.14, 0.88), (0.0, 1.0)]
+    m = mk.lathe([(a * r, b * h) for a, b in prof], 12, mat=mat)
+    t = m.V[:, 1] / h
+    m.V[:, 0] += bend * (t ** 2.2) - 0.25 * bend * np.sin(math.pi * t)   # S-krul
+    return m
+
+
+def build_fire():
+    """Vuur op de kolen (pivot = hart van het vuur): oranje buitenvlammen achter, gele kernvlammen ervoor en
+    gloeiende sintels tussen de kolen. Eén deel, zodat TrainDrive het geheel met de brandstof laat krimpen."""
+    back = [(0.07, -0.13, 0.27, 0.078, 0.09, 0.2), (0.10, 0.02, 0.33, 0.095, -0.10, -0.4),
+            (0.06, 0.16, 0.25, 0.072, 0.09, 0.5), (0.13, -0.27, 0.19, 0.062, 0.07, 1.2)]
+    front = [(-0.05, -0.06, 0.19, 0.058, -0.07, 0.9), (-0.03, 0.09, 0.22, 0.062, 0.08, -0.7),
+             (-0.08, 0.22, 0.14, 0.048, 0.05, 2.4)]
+    parts = [flame_tongue(h, r, b, "M_Loco_Flame").transform(R=mk.rot_y(yaw), t=(x, 0, z)) for x, z, h, r, b, yaw in back]
+    parts += [flame_tongue(h, r, b, "M_Loco_Fire").transform(R=mk.rot_y(yaw), t=(x, 0, z)) for x, z, h, r, b, yaw in front]
+    for x, z, rx, rz in ((-0.13, -0.15, 0.05, 0.04), (-0.12, 0.05, 0.045, 0.05), (0.0, -0.22, 0.05, 0.04),
+                         (0.02, 0.25, 0.045, 0.045), (0.15, 0.10, 0.05, 0.05), (-0.16, 0.24, 0.04, 0.035)):
+        parts.append(mk.ellipsoid(rx, 0.022, rz, 8, 4, mat="M_Loco_Flame").transform(t=(x, -0.005, z)))
+    return mk.merge(*parts)
+
+
+def firebox_coals(fx0):
+    """Kolenberg op het rooster: onregelmatige, gefacetteerde brokken, in het midden hoger opgetast."""
+    rng = np.random.default_rng(11)
+    v0 = FIRE_CAVITY_V[0] + 0.022
+    parts = []
+    for x, z, lift in ((0.12, -0.30, 0), (0.12, -0.15, 0), (0.12, 0.0, 0), (0.12, 0.15, 0), (0.12, 0.29, 0),
+                       (0.25, -0.30, 0), (0.25, -0.12, 0.01), (0.25, 0.07, 0.01), (0.25, 0.25, 0),
+                       (0.40, -0.26, 0), (0.40, -0.06, 0.01), (0.40, 0.14, 0), (0.40, 0.31, 0),
+                       (0.20, -0.06, 0.06), (0.24, 0.16, 0.05), (0.33, 0.04, 0.07)):
+        rx, ry, rz = rng.uniform(0.055, 0.08), rng.uniform(0.04, 0.055), rng.uniform(0.055, 0.08)
+        lump = mk.ellipsoid(rx, ry, rz, 6, 3, mat="M_Loco_Coal").transform(
+            R=mk.rot_y(rng.uniform(0, math.pi)) @ mk.rot_x(rng.uniform(-0.3, 0.3)),
+            t=(fx0 + x, CAB_FLOOR + v0 + ry * 0.7 + lift, ZC + DOOR_MID_U + z))
+        parts.append(lump)
+    return mk.merge(*parts)
 
 
 def build_heat_needle():
@@ -519,6 +599,10 @@ def build_locomotive():
                 opts={"emissive": 1.0, "rim": 0.0, "paint": 0.2})
     fire_ramp = [R_["vest"][0], R_["vest"][2], R_["helmet"][2], R_["headlight"][1], R_["headlight"][3]]
     sc.material("M_Loco_Fire", R_["vest"][2], fire_ramp, 0.40, emissive=R_["helmet"][2], opts={"emissive": 1.0, "rim": 0.0, "paint": 0.6})
+    flame_ramp = [R_["title_red"][2], R_["vest"][1], R_["vest"][3], R_["helmet"][1], R_["helmet"][2]]
+    sc.material("M_Loco_Flame", R_["vest"][2], flame_ramp, 0.40, emissive=R_["vest"][2],
+                opts={"emissive": 1.0, "rim": 0.0, "paint": 0.6})
+    sc.material("M_Loco_Brick", R_["gs_brick"][2], R_["gs_brick"], 0.15, ramp_shift=-0.06, opts={"paint": 1.2, "edge": 1.4})
     sc.material("M_Loco_Coal", R_["ui_bg"][1], R_["ui_bg"], 0.30, ramp_shift=-0.1, opts={"paint": 1.0, "edge": 1.6})
     sc.material("M_Loco_Dial", R_["parchment"][3], R_["parchment"], 0.30, opts={"flat": 0.5, "paint": 0.3})
     sc.material("M_Loco_Warm", R_["vest"][2], R_["vest"], 0.30, opts={"flat": 0.4, "paint": 0.4})   # oranje zone hittemeter
@@ -567,16 +651,8 @@ def build_locomotive():
     sc.add(mk.Part("ShovelLoad", None, (0, 0.006, 0.65), "CoalShovel"))
     # de schepkolen (CoalChunk*, CoalScoopPoint) liggen sinds cabine v3 op de kolenwagen ('CoalStock')
     sc.add(mk.Part("FireboxFeedPoint", None, (fx0 - 0.06, CAB_FLOOR + 0.33, ZC + DOOR_MID_U), "Firebox"))
-    coals = mk.merge(*(mk.ellipsoid(0.07, 0.047, 0.085, 7, 4, mat="M_Loco_Coal").transform(
-        t=(fx0 + x, CAB_FLOOR + 0.135 + y, ZC + DOOR_MID_U + z))
-        for x, y, z in ((0.18, 0, -0.17), (0.19, .014, 0), (0.18, .008, .17), (.31, .016, -.11), (.32, .009, .07), (.32, 0, .21), (.43, .022, 0))))
-    sc.add(mk.Part("FireboxCoals", coals, (0, 0, 0), "Firebox"))
-    flame = mk.merge(
-        mk.lathe([(0, 0), (0.082, 0.021), (0.072, 0.091), (0.045, 0.16), (0, 0.285)], 8, mat="M_Loco_Fire"),
-        *(mk.lathe([(0, 0), (0.064, 0.026), (0.048, 0.085), (0, height)], 7, mat="M_Loco_Fire")
-          .transform(R=mk.rot_x(tilt), t=(x, 0, z))
-          for x, z, height, tilt in ((0.02, -0.11, 0.21, -0.22), (0.055, 0.115, 0.235, 0.27), (-0.095, 0.018, 0.16, -0.18))))
-    sc.add(mk.Part("FireboxFlame", flame, (fx0 + 0.28, CAB_FLOOR + 0.16, ZC + DOOR_MID_U), "Firebox"))
+    sc.add(mk.Part("FireboxCoals", firebox_coals(fx0), (0, 0, 0), "Firebox"))
+    sc.add(mk.Part("FireboxFlame", build_fire(), (fx0 + 0.28, CAB_FLOOR + 0.16, ZC + DOOR_MID_U), "Firebox"))
     sc.add(mk.Part("ChimneySmoke", None, (BOILER[1] - 0.85, BOILER_TOP + 0.89, ZC), "Locomotive"))
     add_couplers(sc, "Locomotive", RAIL_Y, ZC, FRAME[0] - 0.10, FRAME[1] + 0.10, "M_Loco_Trim", "M_Loco_Interact")
     for p in sc.parts:

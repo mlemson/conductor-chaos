@@ -2,9 +2,9 @@
   "model": "Locomotive_Blockout",
   "stats": {
     "parts": 37,
-    "tris": 51430,
-    "verts": 27102,
-    "materials": 15
+    "tris": 59872,
+    "verts": 31489,
+    "materials": 17
   },
   "materials": {
     "M_Loco_Red": {
@@ -230,6 +230,45 @@
         "emissive": 1.0,
         "rim": 0.0,
         "paint": 0.6,
+        "grime": 1.0,
+        "cells": 0.55,
+        "cellSize": 0.8
+      }
+    },
+    "M_Loco_Flame": {
+      "base": "#E2722B",
+      "ramp": [
+        "#CD4C2C",
+        "#DA6B2C",
+        "#EA7931",
+        "#E59C2F",
+        "#F5B038"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.4,
+      "opts": {
+        "emissive": 1.0,
+        "rim": 0.0,
+        "paint": 0.6,
+        "grime": 1.0,
+        "cells": 0.55,
+        "cellSize": 0.8
+      }
+    },
+    "M_Loco_Brick": {
+      "base": "#AA5948",
+      "ramp": [
+        "#523338",
+        "#7E4640",
+        "#AA5948",
+        "#BD7B68",
+        "#CA9380"
+      ],
+      "rampShift": -0.06,
+      "smoothness": 0.15,
+      "opts": {
+        "paint": 1.2,
+        "edge": 1.4,
         "grime": 1.0,
         "cells": 0.55,
         "cellSize": 0.8

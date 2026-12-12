@@ -7,13 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Stn_Dark
-    second: {fileID: 2100000, guid: f4f8c14a2d071b7df81729e35f8c15fb, type: 2}
+      name: M_Stn_Metal
+    second: {fileID: 2100000, guid: 6a1739cbab34eaeaafb107c26123d222, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Stn_Metal
-    second: {fileID: 2100000, guid: 6a1739cbab34eaeaafb107c26123d222, type: 2}
+      name: M_Stn_Navy
+    second: {fileID: 2100000, guid: 1a9ea4affd27dd0f3292beac180fb551, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -7,18 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Stn_Cream
-    second: {fileID: 2100000, guid: f33ba799c431d373cd590530ce10a073, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Stn_Dark
-    second: {fileID: 2100000, guid: f4f8c14a2d071b7df81729e35f8c15fb, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: M_Stn_Navy
     second: {fileID: 2100000, guid: 1a9ea4affd27dd0f3292beac180fb551, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Stn_Stone
+    second: {fileID: 2100000, guid: fceff3130a940483dc18c62f76426cb4, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

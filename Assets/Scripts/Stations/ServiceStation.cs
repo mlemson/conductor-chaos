@@ -53,7 +53,8 @@ namespace ConductorChaos.Stations
                 if (Mathf.Min(Distance(departure, root.transform), Distance(arrival, root.transform)) > stationRadiusSquared) continue;
                 foreach (Transform node in root.GetComponentsInChildren<Transform>())
                 {
-                    if (node.name != "Sign_Name") continue;
+                    // Het FREIGHT-bord bij de goederenhoek is hetzelfde bordmodel, maar houdt zijn eigen tekst.
+                    if (node.name != "Sign_Name" || root.name.StartsWith("Vracht", System.StringComparison.Ordinal)) continue;
                     float toDeparture = Distance(departure, node);
                     float toArrival = Distance(arrival, node);
                     if (Mathf.Min(toDeparture, toArrival) > stationRadiusSquared) continue;

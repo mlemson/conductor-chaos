@@ -14,54 +14,58 @@ import math
 
 import numpy as np
 
-from station_common import ball, cyl, mk, rbox
+from station_common import ball, capsule, cyl, disc, mk, rbox
 
-SEG = 12
+SEG = 20
 POST_H = 0.78          # hoogte van de oude blokpaal; de bel hangt 0,52 boven het midden daarvan
 BELL_ABOVE_POST = 0.52
 
 
 def bell():
-    plate = mk.lathe([(0.0, -0.100), (0.128, -0.100), (0.136, -0.090), (0.128, -0.076), (0.0, -0.076)], SEG, mat="M_Stn_Dark")
-    dome = mk.lathe([(0.118, -0.088), (0.124, -0.060), (0.116, -0.022), (0.096, 0.016), (0.062, 0.044),
-                     (0.026, 0.056), (0.0, 0.058)], SEG, mat="M_Stn_Yellow")
-    lip = mk.lathe([(0.112, -0.084), (0.134, -0.070), (0.134, -0.056), (0.112, -0.046)], SEG, mat="M_Stn_YellowDark")
-    pin = cyl(0.016, 0.05, 8, 0.0, "M_Stn_Dark").transform(t=(0, 0.062, 0))            # 0,037 .. 0,087
-    knob = mk.lathe([(0.0, 0.072), (0.040, 0.072), (0.046, 0.082), (0.040, 0.094), (0.022, 0.100), (0.0, 0.100)],
-                    SEG, mat="M_Stn_Red")
-    stem = cyl(0.034, 0.16, 8, 0.0, "M_Stn_Metal").transform(t=(0, -0.168, 0))        # veerstift, zakt in de kom
-    return mk.merge(plate, dome, lip, pin, knob, stem)
+    """Messing tafelbel: marineblauw voetplaatje met gele rand, gladde koepel, rode drukknop."""
+    plate = mk.lathe([(0.0, -0.100), (0.122, -0.100), (0.134, -0.094), (0.136, -0.084), (0.126, -0.076), (0.0, -0.076)],
+                     SEG, mat="M_Stn_Navy")
+    trim = mk.torus(0.128, 0.007, SEG, 6, mat="M_Stn_YellowDark").transform(t=(0, -0.082, 0))
+    dome = mk.lathe([(0.118, -0.080), (0.121, -0.058), (0.114, -0.026), (0.100, 0.004), (0.078, 0.030), (0.050, 0.047),
+                     (0.022, 0.056), (0.0, 0.058)], SEG, mat="M_Stn_Yellow")
+    lip = mk.torus(0.118, 0.010, SEG, 8, mat="M_Stn_YellowDark").transform(t=(0, -0.074, 0))
+    pin = cyl(0.014, 0.05, 10, 0.0, "M_Stn_Metal").transform(t=(0, 0.062, 0))           # 0,037 .. 0,087
+    knob = mk.lathe([(0.0, 0.074), (0.034, 0.074), (0.044, 0.080), (0.046, 0.088), (0.040, 0.096), (0.024, 0.100),
+                     (0.0, 0.101)], SEG, mat="M_Stn_Red")
+    stem = cyl(0.030, 0.16, 10, 0.0, "M_Stn_Metal").transform(t=(0, -0.168, 0))        # veerstift, zakt in de kom
+    return mk.merge(plate, trim, dome, lip, pin, knob, stem)
 
 
-def _bell_icon(z_front):
-    """Klein geel belletje (silhouet) dat 8 mm uit het bordje steekt; z_front = voorvlak van het bordje."""
-    outline = [(-0.046, -0.030), (0.046, -0.030), (0.034, -0.016), (0.030, 0.018), (0.016, 0.038), (-0.016, 0.038),
-               (-0.030, 0.018), (-0.034, -0.016)]
-    body = mk.prism(outline, z_front - 0.006, z_front + 0.008, c=0.004, mat="M_Stn_Yellow")
-    clapper = ball(0.012, "M_Stn_Yellow", 8, 5).transform(t=(0, -0.038, z_front + 0.002))
-    cap = ball(0.009, "M_Stn_Yellow", 8, 5).transform(t=(0, 0.043, z_front + 0.002))
-    return mk.merge(body, clapper, cap)
+def _badge(z):
+    """Rond marineblauw schildje met gele rand en een gedraaid belletje in reliëf; voorvlak naar +Z."""
+    plate = disc(0.078, z - 0.028, z, "M_Stn_Navy", seg=SEG, c=0.006)
+    rim = mk.torus(0.074, 0.008, SEG, 6, mat="M_Stn_Yellow").transform(t=(0, 0, z), R=mk.rot_x(math.pi / 2))
+    bell_icon = mk.merge(
+        mk.lathe([(0.0, 0.034), (0.011, 0.033), (0.018, 0.024), (0.021, 0.004), (0.026, -0.016), (0.036, -0.026),
+                  (0.034, -0.032), (0.0, -0.032)], SEG, mat="M_Stn_Yellow"),
+        ball(0.008, "M_Stn_Yellow", 10, 6).transform(t=(0, 0.040, 0)),
+        ball(0.010, "M_Stn_Yellow", 10, 6).transform(t=(0, -0.038, 0)))
+    # half verzonken: alleen de voorste helft (platgedrukt) steekt uit het schildje
+    return mk.merge(plate, rim, bell_icon.transform(s=(1.0, 1.0, 0.55), t=(0, 0.002, z)))
 
 
 def bell_post():
+    """Zelfde familie als de lantaarnpaal: stenen sokkel, marineblauwe voet en paal, gele kragen, kom voor de bel."""
     y0 = -POST_H / 2
     parts = [
-        mk.lathe([(0.135, y0), (0.135, y0 + 0.045), (0.098, y0 + 0.085), (0.0, y0 + 0.085)], 8, mat="M_Stn_Dark",
-                 phase=math.pi / 8),                                                       # achtkante voet, onder open
-        mk.lathe([(0.056, y0 + 0.070), (0.044, 0.215)], SEG, mat="M_Stn_Navy"),            # taps toelopende paal
-        mk.lathe([(0.050, y0 + 0.105), (0.070, y0 + 0.118), (0.070, y0 + 0.140), (0.050, y0 + 0.153)], SEG,
-                 mat="M_Stn_Yellow"),                                                      # sierring onder
-        mk.lathe([(0.040, 0.150), (0.060, 0.162), (0.060, 0.182), (0.040, 0.194)], SEG, mat="M_Stn_Yellow"),
-        mk.lathe([(0.040, 0.205), (0.104, 0.262), (0.122, 0.330), (0.108, 0.360), (0.0, 0.360)], SEG,
-                 mat="M_Stn_Dark"),                                                        # kom onder de bel
+        rbox(-0.15, 0.15, y0, y0 + 0.08, -0.15, 0.15, 0.03, "M_Stn_Stone"),               # stenen sokkel
+        mk.lathe([(0.0, y0 + 0.07), (0.108, y0 + 0.07), (0.108, y0 + 0.105), (0.080, y0 + 0.150), (0.058, y0 + 0.195),
+                  (0.0, y0 + 0.195)], SEG, mat="M_Stn_Navy"),                              # uitlopende voet
+        capsule((0, y0 + 0.18, 0), (0, 0.21, 0), 0.046, 0.040, seg=SEG, rings=1, mat="M_Stn_Navy"),
+        mk.torus(0.056, 0.014, SEG, 6, mat="M_Stn_Yellow").transform(t=(0, y0 + 0.215, 0)),  # kraag onder
+        mk.torus(0.050, 0.013, SEG, 6, mat="M_Stn_Yellow").transform(t=(0, 0.175, 0)),        # kraag boven
+        mk.lathe([(0.040, 0.190), (0.062, 0.212), (0.098, 0.255), (0.122, 0.312), (0.128, 0.340), (0.118, 0.360),
+                  (0.0, 0.360)], SEG, mat="M_Stn_Navy"),                                   # kom onder de bel
+        mk.torus(0.124, 0.012, SEG, 6, mat="M_Stn_Yellow").transform(t=(0, 0.342, 0)),     # gele rand van de kom
     ]
-    sign_y = (-0.060, 0.090)
-    for s in (1, -1):                                                                      # bordje aan beide kanten
-        side = [rbox(-0.085, 0.085, sign_y[0], sign_y[1], 0.030, 0.064, 0.012, "M_Stn_Navy"),
-                rbox(-0.071, 0.071, sign_y[0] + 0.014, sign_y[1] - 0.014, 0.058, 0.072, 0.006, "M_Stn_Cream"),
-                _bell_icon(0.072).transform(t=(0, 0.012, 0))]
-        m = mk.merge(*side)
-        parts.append(m if s == 1 else m.transform(R=mk.rot_y(math.pi)))
+    for s in (1, -1):                                                                      # schildje aan beide kanten
+        badge = _badge(0.070).transform(t=(0, 0.010, 0))
+        parts.append(badge if s == 1 else badge.transform(R=mk.rot_y(math.pi)))
     return mk.merge(*parts)
 
 

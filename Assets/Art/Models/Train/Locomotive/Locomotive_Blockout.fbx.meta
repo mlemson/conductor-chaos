@@ -67,6 +67,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Loco_Flame
+    second: {fileID: 2100000, guid: 4cb6e9052bbf99224def90f17fa1140d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Loco_Brick
+    second: {fileID: 2100000, guid: 9588e5f3ae1076cc41a9345e5be3c620, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Loco_Coal
     second: {fileID: 2100000, guid: 04066adc70d4512daad84f9efa2ad233, type: 2}
   - first:
