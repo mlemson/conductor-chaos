@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: M_Env_ShutterGreen
+  m_Name: M_Env_BalloonYellow
   m_Shader: {fileID: 4800000, guid: b5459282d8a4f8506c331a2339199b4e, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -26,12 +26,12 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _RampShift: 0.05
+    - _RampShift: 0.0
     - _Flat: 0.0
     - _Edge: 1.0
-    - _Rim: 0.32
+    - _Rim: 0.25
     - _Spec: 0.55
-    - _Cells: 0.2
+    - _Cells: 0.0
     - _CellSize: 0.45
     - _Grime: 0.0
     - _Emissive: 0.0
@@ -48,12 +48,12 @@ Material:
     - _DstBlend: 0.0
     - _ZWrite: 1.0
     m_Colors:
-    - _Ramp0: {r: 0.309804, g: 0.372549, b: 0.227451, a: 1.000}
-    - _Ramp1: {r: 0.341176, g: 0.407843, b: 0.250980, a: 1.000}
-    - _Ramp2: {r: 0.356863, g: 0.423529, b: 0.254902, a: 1.000}
-    - _Ramp3: {r: 0.368627, g: 0.435294, b: 0.254902, a: 1.000}
-    - _Ramp4: {r: 0.392157, g: 0.458824, b: 0.266667, a: 1.000}
-    - _BaseColor: {r: 0.356863, g: 0.423529, b: 0.254902, a: 1.000}
+    - _Ramp0: {r: 0.776471, g: 0.549020, b: 0.172549, a: 1.000}
+    - _Ramp1: {r: 0.964706, g: 0.737255, b: 0.200000, a: 1.000}
+    - _Ramp2: {r: 0.980392, g: 0.749020, b: 0.203922, a: 1.000}
+    - _Ramp3: {r: 0.984314, g: 0.784314, b: 0.219608, a: 1.000}
+    - _Ramp4: {r: 0.992157, g: 0.858824, b: 0.470588, a: 1.000}
+    - _BaseColor: {r: 0.980392, g: 0.749020, b: 0.203922, a: 1.000}
     - _RimColor: {r: 0.698039, g: 0.772549, b: 0.952941, a: 1.000}
     - _DirtColor: {r: 0.313725, g: 0.200000, b: 0.188235, a: 1.000}
     - _GrimeY: {r: -0.350000, g: 0.850000, b: 0.000000, a: 0.000}

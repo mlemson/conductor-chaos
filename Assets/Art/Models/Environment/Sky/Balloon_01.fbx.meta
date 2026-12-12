@@ -1,0 +1,60 @@
+fileFormatVersion: 2
+guid: 3f9b81e1af6f26913ed09018253fa3e1
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_BalloonYellow
+    second: {fileID: 2100000, guid: c4ac666cb9a6bdae7456653156b4f274, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_HouseTimber
+    second: {fileID: 2100000, guid: 27350043b4ca643bce832841f5a2b38e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Opening
+    second: {fileID: 2100000, guid: 2d069ec7deeabd5da6b282b06fcef6c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Plaster
+    second: {fileID: 2100000, guid: d8ff03113ba8820cd79f5fadcd03c117, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_ShutterRed
+    second: {fileID: 2100000, guid: 563f2001a98b98eb1cddbca867e7da41, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Thatch
+    second: {fileID: 2100000, guid: 1c63ad0189359c6ffb4911f491bed262, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

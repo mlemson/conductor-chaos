@@ -10,8 +10,9 @@ vakwerk) steken minstens 1 cm uit het vlak eronder, zodat er geen dubbele vlakke
   Ruins/     Ruin_Tower_01 (ronde toren met afgebrokkelde kroon, klimop, puin), Ruin_Wall_01 (muur met kantelen en
              vensters), Ruin_Gate_01 (poort tussen twee torenstompen), Ruin_Castle_Hill_01 (kasteelruïne op een heuvel,
              voor ver in de achtergrond)
-  Village/   House_Cottage_01 (wit huisje, pannendak, blauwe luiken), House_Cottage_02 (vakwerkhuis, twee lagen),
-             House_Town_01 (smal bakstenen huis met trapgevel), Church_01 (dorpskerk met toren, klok en kerkhofje),
+  Village/   House_Cottage_01 (oud stenen huisje met rieten dak), House_Cottage_02 (vakwerkhuis, twee lagen, oude raampjes),
+             House_Town_01 (middeleeuwse herberg: stenen benedenverdieping, overstekend vakwerk, uithangbord),
+             Church_01 (dorpskerk met toren, klok en kerkhofje),
              Church_Tower_01 (losse kerktoren)
 Voorkant van gebouwen is +Z (deur), behalve waar vermeld.
 """
@@ -35,18 +36,16 @@ def materials(R):
         "M_Env_RuinStoneDark": (R["plinth_stone"][1], R["plinth_stone"], 0.05, -0.12, {"cells": 0.6, "cellSize": 0.6, "rim": 0.18}),
         "M_Env_Opening": (R["master_navy"][1], R["master_navy"], 0.05, 0.0, {"cells": 0.0, "rim": 0.05}),
         "M_Env_Plaster": (R["parchment"][3], R["parchment"], 0.05, 0.04, {"cells": 0.5, "cellSize": 0.9, "rim": 0.22}),
-        "M_Env_Brick": (R["gs_brick"][2], R["gs_brick"], 0.05, 0.0, {"cells": 0.7, "cellSize": 0.5, "rim": 0.2}),
-        "M_Env_Trim": (R["wool"][3], R["wool"], 0.05, 0.05, {"cells": 0.0, "rim": 0.25}),
         "M_Env_HouseTimber": (R["gs_wood"][1], R["gs_wood"], 0.05, -0.10, {"cells": 0.4, "cellSize": 0.5}),
         "M_Env_RoofTile": (R["roof_terracotta"][2], R["roof_terracotta"], 0.05, 0.02, {"cells": 0.6, "cellSize": 0.6, "rim": 0.2}),
         "M_Env_RoofSlate": (R["gs_roof"][2], R["gs_roof"], 0.05, 0.0, {"cells": 0.6, "cellSize": 0.6, "rim": 0.2}),
         "M_Env_WindowPane": (R["gs_roof"][1], R["gs_roof"], 0.30, 0.10, {"cells": 0.0, "rim": 0.35}),
         "M_Env_ShutterBlue": (R["station_navy"][3], R["station_navy"], 0.05, 0.05, {"cells": 0.2}),
-        "M_Env_ShutterGreen": (R["chalk_green"][3], R["chalk_green"], 0.05, 0.05, {"cells": 0.2}),
         "M_Env_ShutterRed": (R["train_red"][1], R["train_red"], 0.05, 0.0, {"cells": 0.2}),
         "M_Env_ChurchStone": (R["gs_sandstone"][2], R["gs_sandstone"], 0.05, -0.04, {"cells": 0.7, "cellSize": 0.8, "rim": 0.2}),
         "M_Env_Brass": (R["gs_brass"][2], R["gs_brass"], 0.25, 0.05, dict(plain)),
         "M_Env_ClockFace": (R["parchment"][4], R["parchment"], 0.05, 0.0, {"cells": 0.0}),
+        "M_Env_Thatch": (R["safari_hat"][1], R["safari_hat"], 0.05, -0.08, {"cells": 0.7, "cellSize": 0.35, "rim": 0.2}),
     }
 
 
@@ -100,49 +99,55 @@ def place(m, centre, R, u, y):
     return m.transform(R=R, t=centre + R @ np.array([u, y, 0.0]))
 
 
-def window(rng, w=0.75, h=0.95, shutter=None, trim="M_Env_Trim", flowers=False):
-    """Raam voor een gevel (lokaal naar +Z, middelpunt van het glas in de oorsprong, gevelvlak op z=0)."""
-    fw = 0.09
-    parts = [box(w, h, 0.14, "M_Env_WindowPane", t=(0, 0, -0.04))]                  # voorkant op z=+0.03
-    parts += [box(w + 2 * fw, fw, 0.16, trim, t=(0, s * (h / 2 + fw / 2 - 0.02), 0)) for s in (-1, 1)]
-    parts += [box(fw, h + 0.02, 0.15, trim, t=(s * (w / 2 + fw / 2 - 0.02), 0, -0.005)) for s in (-1, 1)]
-    parts.append(box(0.045, h, 0.11, trim, t=(0, 0, -0.005)))                         # middenstijl
-    parts.append(box(w, 0.045, 0.105, trim, t=(0, h * 0.12, -0.01)))                  # kalf
-    parts.append(box(w + 2 * fw + 0.12, 0.08, 0.24, trim, t=(0, -h / 2 - fw + 0.01, 0.05)))   # vensterbank
-    if shutter:
-        for s in (-1, 1):
-            parts.append(box(w * 0.52, h + 0.06, 0.08, shutter, t=(s * (w / 2 + fw + w * 0.26 + 0.03), 0, 0.02)))
-            for k in (-1, 1):
-                parts.append(box(w * 0.40, 0.06, 0.10, shutter, t=(s * (w / 2 + fw + w * 0.26 + 0.03), k * h * 0.28, 0.025)))
-    if flowers:
-        y = -h / 2 - fw - 0.16
-        parts.append(box(w + 0.1, 0.2, 0.24, "M_Env_HouseTimber", t=(0, y, 0.12)))
-        for k in range(5):
-            mat = ("M_Env_Tulip", "M_Env_FlowerPink", "M_Env_TulipYellow")[k % 3]
-            x = (k - 2) / 2 * (w * 0.4)
-            parts.append(blob(0.11, 0.09, 0.09, rng, 0.08, seg=6, rings=4, mat="M_Env_Bush").transform(t=(x, y + 0.14, 0.12)))
-            parts.append(blob(0.06, 0.05, 0.06, rng, 0.06, seg=5, rings=3, mat=mat).transform(t=(x + 0.03, y + 0.24, 0.16)))
+def old_window(w=0.6, h=0.75, frame_mat="M_Env_HouseTimber", sill="M_Env_RuinStone"):
+    """Klein oud raampje: dik houten kozijn met kruisroede, zware latei erboven en een stenen dorpel, geen luiken
+    (lokaal naar +Z, middelpunt van het glas in de oorsprong, gevelvlak op z=0)."""
+    fw = 0.08
+    return mk.merge(box(w, h, 0.14, "M_Env_WindowPane", t=(0, 0, -0.05)),
+                    *[box(w + 2 * fw, fw, 0.16, frame_mat, t=(0, s * (h / 2 + fw / 2 - 0.02), 0)) for s in (-1, 1)],
+                    *[box(fw, h + 0.02, 0.15, frame_mat, t=(s * (w / 2 + fw / 2 - 0.02), 0, -0.005)) for s in (-1, 1)],
+                    box(0.045, h, 0.1, frame_mat, t=(0, 0, -0.01)),
+                    box(w, 0.045, 0.095, frame_mat, t=(0, 0, -0.012)),
+                    box(w + 0.42, 0.2, 0.24, frame_mat, t=(0, h / 2 + fw + 0.05, 0.02)),
+                    box(w + 0.3, 0.1, 0.26, sill, t=(0, -h / 2 - fw - 0.01, 0.04)))
+
+
+def old_door(w=0.95, h=1.95, surround="M_Env_RuinStoneDark"):
+    """Planken deur met rondboog, stenen omlijsting, ijzeren hengsels en een stoepsteen (lokaal naar +Z, onderkant y=0)."""
+    parts = [arch(w + 0.34, h + 0.17, -0.05, 0.1, surround).transform(t=(0, -0.01, 0)),
+             arch(w, h, -0.03, 0.14, "M_Env_HouseTimber")]
+    for y in (h * 0.25, h * 0.62):
+        parts.append(box(w * 0.6, 0.07, 0.04, "M_Env_Opening", t=(-w * 0.17, y, 0.15)))
+    parts.append(mk.ellipsoid(0.05, 0.05, 0.04, 6, 4, mat="M_Env_Opening").transform(t=(w * 0.3, h * 0.45, 0.16)))
+    parts.append(box(w + 0.6, 0.16, 0.55, "M_Env_RuinStone", t=(0, 0.06, 0.22)))
     return mk.merge(*parts)
 
 
-def door(w=0.95, h=2.0, mat="M_Env_HouseTimber", trim="M_Env_Trim"):
-    """Deur met kozijn en stoepje, lokaal naar +Z, onderkant op y=0."""
-    return mk.merge(box(w, h, 0.16, mat, t=(0, h / 2, -0.03)),
-                    box(w + 0.18, 0.12, 0.18, trim, t=(0, h + 0.04, 0.0)),
-                    box(0.1, h, 0.17, trim, t=(-w / 2 - 0.03, h / 2, -0.005)),
-                    box(0.1, h, 0.17, trim, t=(w / 2 + 0.03, h / 2, -0.005)),
-                    mk.ellipsoid(0.05, 0.05, 0.04, 6, 4, mat="M_Env_Brass").transform(t=(w * 0.3, h * 0.48, 0.07)),
-                    box(w + 0.5, 0.16, 0.5, "M_Env_RuinStone", t=(0, 0.06, 0.2)))
+def thatch_roof(L, D, H, pitch, ov=0.55, T=0.5, mat="M_Env_Thatch"):
+    """Dik rieten dak met ronde nok en bolle dakrand; nok langs X, lengte L, onderkant raakt de muren (diepte D) op hoogte H."""
+    k = math.tan(math.radians(pitch))
+    rise, e = D / 2 * k, D / 2 + ov
+    yi = lambda z: H + rise - abs(z) * k                                       # noqa: E731  onderkant
+    yo = lambda z: yi(z) + T / math.cos(math.radians(pitch))                   # noqa: E731  bovenkant
+    top = yo(0.4) + 0.25 * k * 0.7
+    half = [(e + 0.06, yi(e) + 0.25), (e - 0.02, yo(e) - 0.02), (0.4, yo(0.4)), (0.15, top)]
+    prof = [(-e, yi(e)), (0.0, yi(0)), (e, yi(e))] + half + [(-x, y) for (x, y) in reversed(half)]
+    m = mk.prism(prof, -L / 2, L / 2, 0.1, mat=mat).transform(R=frame((1, 0, 0)))
+    roll = mk.cylinder(0.26, L - 0.1, 8, 0.05, mat=mat, axis="x").transform(t=(0, top - 0.06, 0))
+    return [m, roll], top
 
 
 def gable_block(W, D, H, pitch, wall, roof, plinth="M_Env_RuinStoneDark", overhang=0.35, ridge_mat=None):
-    """Huisromp: muren, zolder (driehoek) en een zadeldak met de nok langs X. Geeft (onderdelen, nokhoogte)."""
+    """Huisromp: muren, zolder (driehoek) en een zadeldak met de nok langs X (roof=None: zonder dak). Geeft (onderdelen,
+    nokhoogte)."""
     rise = D / 2 * math.tan(math.radians(pitch))
     parts = [box(W + 0.24, 0.45, D + 0.24, plinth, t=(0, 0.17, 0)),
              box(W, H, D, wall, t=(0, H / 2 + 0.05, 0), r=0.06)]
     attic = mk.prism([(-(D / 2 - 0.03), H - 0.1), (D / 2 - 0.03, H - 0.1), (0.0, H + rise - 0.05)], -(W / 2 - 0.03), W / 2 - 0.03, 0.03,
                      mat=wall)
     parts.append(attic.transform(R=frame((1, 0, 0))))
+    if roof is None:
+        return parts, H + rise
     th = 0.2
     slope = math.hypot(D / 2, rise)
     for s in (-1, 1):
@@ -351,8 +356,11 @@ def ruin_tower(rng, lathe_mod, r=2.4, H=10.0, seg=10):
     return mk.merge(*parts)
 
 
-def wall_profile(rng, L, h, battlements=(0.3, 0.7), gate=None):
-    """Muurdoorsnede (x, y): ingestorte stukken, kantelen in het middendeel, optioneel een poortboog."""
+def wall_profile(rng, L, h, battlements=(0.3, 0.7), gate=None, intact=False):
+    """Muurdoorsnede (x, y): ingestorte stukken, kantelen in het middendeel, optioneel een poortboog.
+    intact=True: kantelen over de hele lengte en geen afgebrokkeld eind (heel kasteel)."""
+    if intact:
+        battlements = (-1.0, 2.0)
     bottom = [(-L / 2, -0.3)]
     if gate:
         g, hg = gate
@@ -366,14 +374,16 @@ def wall_profile(rng, L, h, battlements=(0.3, 0.7), gate=None):
     x = L / 2
     while x > -L / 2 + 0.1:
         f = (x + L / 2) / L
-        if battlements[0] < f < battlements[1]:
+        if battlements[0] < f < battlements[1] and x - 1.25 > -L / 2 + 0.1:
             top += [(x, h), (x - 0.7, h), (x - 0.7, h - 0.65), (x - 1.25, h - 0.65)]
             x -= 1.25
+        elif intact:
+            break
         else:
             edge = min(f, 1 - f) * 2                               # aan de uiteinden lager en brokkelig
             top.append((x, h * (0.45 + 0.5 * edge) - rng.uniform(0, 0.8)))
             x -= rng.uniform(0.6, 1.1)
-    top.append((-L / 2, h * 0.4 - rng.uniform(0, 0.5)))
+    top.append((-L / 2, h if intact else h * 0.4 - rng.uniform(0, 0.5)))
     return bottom + top
 
 
@@ -430,20 +440,32 @@ def castle_hill(rng, lathe_mod):
 
 
 # ------------------------------------------------------------------ dorp
-def cottage(rng, W=5.6, D=4.4, H=2.7, shutter="M_Env_ShutterBlue", roof="M_Env_RoofTile"):
-    """Wit huisje van één laag met pannendak, schoorsteen, luiken en bloembakken."""
-    parts, top = gable_block(W, D, H, 42, "M_Env_Plaster", roof)
+def cottage(rng, W=6.0, D=4.4, H=2.8):
+    """Oud stenen huisje van één laag onder een dik rieten dak: lage muren, kleine raampjes, rondboogdeur,
+    schoorsteen tegen de zijgevel, houtstapel en een rozenstruik."""
+    parts, _ = gable_block(W, D, H, 50, "M_Env_ChurchStone", None)
+    roof, top = thatch_roof(W + 0.9, D, H, 50)
+    parts += roof
     F = faces(W, D)
     c, R, _ = F[0]
-    parts.append(place(door(), c, R, -0.9, 0.38))
-    parts.append(place(window(rng, shutter=shutter, flowers=True), c, R, 1.2, 1.55))
-    parts.append(place(window(rng, shutter=shutter), F[1][0], F[1][1], -1.1, 1.6))
-    parts.append(place(window(rng, shutter=shutter), F[1][0], F[1][1], 1.2, 1.6))
+    parts.append(place(old_door(), c, R, -1.3, 0.38))
+    parts.append(place(old_window(), c, R, 0.4, 1.5))
+    parts.append(place(old_window(), c, R, 1.9, 1.5))
+    for u in (-1.4, 1.2):
+        parts.append(place(old_window(), F[1][0], F[1][1], u, 1.5))
     for c, R, _ in F[2:]:
-        parts.append(place(window(rng, 0.6, 0.8, shutter=shutter), c, R, 0, 1.65))
-        parts.append(place(window(rng, 0.45, 0.55), c, R, 0, H + 0.75))               # zolderraampje in de gevel
-    parts.append(box(0.6, 2.2, 0.6, "M_Env_Brick", t=(W * 0.28, top - 0.15, -D * 0.18)))
-    parts.append(box(0.72, 0.16, 0.72, "M_Env_RuinStoneDark", t=(W * 0.28, top + 0.98, -D * 0.18)))
+        parts.append(place(old_window(0.5, 0.55), c, R, 0.9, 1.45))
+        parts.append(place(old_window(0.4, 0.45), c, R, 0, H + 0.85))               # zolderraampje in de gevel
+    parts.append(box(1.0, top + 0.5, 0.9, "M_Env_RuinStoneDark", t=(W / 2 + 0.3, (top + 0.5) / 2 - 0.1, -0.6)))
+    parts.append(box(0.66, 0.5, 0.56, "M_Env_ChurchStone", t=(W / 2 + 0.3, top + 0.55, -0.6)))
+    for k, (x, y) in enumerate(((0, 0), (0.31, 0), (0.62, 0), (0.155, 0.28), (0.465, 0.28), (0.31, 0.56))):   # houtstapel
+        L = 0.9 + 0.06 * (k % 3)
+        parts.append(mk.cylinder(0.14, L, 7, 0.02, mat="M_Env_Log", axis="x")
+                     .transform(R=mk.rot_x(k * 0.37), t=(-W / 2 - 0.05 - L / 2, 0.16 + y, -0.4 + x)))
+    parts.append(blob(0.45, 0.4, 0.35, rng, 0.1, seg=7, rings=4, mat="M_Env_Bush").transform(t=(-2.35, 0.35, D / 2 + 0.35)))
+    for k in range(4):
+        parts.append(blob(0.07, 0.06, 0.06, rng, 0.05, seg=5, rings=3, mat="M_Env_FlowerPink")
+                     .transform(t=(-2.35 + (k - 1.5) * 0.18, 0.55 + (k % 2) * 0.12, D / 2 + 0.62)))
     return mk.merge(*parts)
 
 
@@ -464,64 +486,75 @@ def timber_lines(R, c, half, y0, y1, posts, ext=0.12, braces=True):
 
 
 def timber_house(rng, W=5.2, D=4.6, H=5.0):
-    """Vakwerkhuis van twee lagen met leien dak, groene luiken."""
+    """Vakwerkhuis van twee lagen met leien dak, kleine oude raampjes en een rondboogdeur."""
     parts, top = gable_block(W, D, H, 48, "M_Env_Plaster", "M_Env_RoofSlate", overhang=0.45)
     F = faces(W, D)
     c, R, half = F[0]
-    parts.append(place(door(), c, R, 0.0, 0.38))
-    parts.append(place(window(rng, shutter="M_Env_ShutterGreen", flowers=True), c, R, -1.5, 1.55))
-    parts.append(place(window(rng, shutter="M_Env_ShutterGreen", flowers=True), c, R, 1.5, 1.55))
+    parts.append(place(old_door(), c, R, 0.0, 0.38))
+    parts.append(place(old_window(0.7, 0.85), c, R, -1.5, 1.55))
+    parts.append(place(old_window(0.7, 0.85), c, R, 1.5, 1.55))
     for u in (-1.5, 0.0, 1.5):
-        parts.append(place(window(rng, 0.65, 0.85), c, R, u, 3.75))
+        parts.append(place(old_window(0.6, 0.75), c, R, u, 3.75))
     parts += timber_lines(R, c, half, 2.75, H - 0.02, [-half + 0.08, -2.0, -1.0, -0.5, 0.5, 1.0, 2.0, half - 0.08], braces=False)
     c, R, half = F[1]
     for u in (-1.4, 1.4):
-        parts.append(place(window(rng, shutter="M_Env_ShutterGreen"), c, R, u, 1.6))
-        parts.append(place(window(rng, 0.65, 0.85), c, R, u, 3.75))
+        parts.append(place(old_window(0.7, 0.85), c, R, u, 1.6))
+        parts.append(place(old_window(0.6, 0.75), c, R, u, 3.75))
     parts += timber_lines(R, c, half, 2.75, H - 0.02, [-half + 0.08, -1.9, -0.9, 0.9, 1.9, half - 0.08], braces=False)
     for c, R, half in F[2:]:
-        parts.append(place(window(rng, 0.6, 0.8, shutter="M_Env_ShutterGreen"), c, R, 0, 1.65))
-        parts.append(place(window(rng, 0.6, 0.8), c, R, 0, 3.75))
+        parts.append(place(old_window(0.5, 0.65), c, R, 0, 1.65))
+        parts.append(place(old_window(0.5, 0.65), c, R, 0, 3.75))
         parts += timber_lines(R, c, half, 2.79, H - 0.06, [-half + 0.22, -0.65, 0.65, half - 0.22], ext=-0.02)
         parts.append(place(box(0.16, top - H - 0.35, 0.11, "M_Env_HouseTimber"), c, R, 0, (H + top - 0.35) / 2 + 0.02))
-    parts.append(box(0.65, 2.6, 0.65, "M_Env_Brick", t=(-W * 0.3, top - 0.2, D * 0.12)))
-    parts.append(box(0.78, 0.16, 0.78, "M_Env_RuinStoneDark", t=(-W * 0.3, top + 1.15, D * 0.12)))
+    parts.append(box(0.65, 2.6, 0.65, "M_Env_RuinStoneDark", t=(-W * 0.3, top - 0.2, D * 0.12)))
+    parts.append(box(0.78, 0.16, 0.78, "M_Env_RuinStone", t=(-W * 0.3, top + 1.15, D * 0.12)))
     return mk.merge(*parts)
 
 
-def town_house(rng, Wf=4.4, D=7.0, H=6.2):
-    """Smal bakstenen huis met trapgevel aan de straatkant (+Z); nok loodrecht op de straat."""
-    parts, top = gable_block(D, Wf, H, 52, "M_Env_Brick", "M_Env_RoofTile", overhang=0.15)
-    # de blokfunctie heeft de nok langs X; draai alles zodat de gevel met de deur naar +Z kijkt
-    rise = top - H
-    half, n = Wf / 2 + 0.05, 4
-    left = [(-half, H - 0.2)]
-    for k in range(n):
-        y = H + rise * (k + 1) / n * 0.92 + 0.35
-        left += [(-half * (1 - k / n), y), (-(half * (1 - (k + 1) / n) if k < n - 1 else 0.45), y)]
-    y_top = left[-1][1] + 0.55
-    steps = left + [(-0.45, y_top), (0.45, y_top)] + [(-x, y) for (x, y) in reversed(left)]
-    for s in (-1, 1):
-        at = (s * (D / 2 + 0.06), 0, 0)
-        parts.append(mk.prism(steps, -0.18, 0.18, 0.03, mat="M_Env_Brick").transform(R=frame((s, 0, 0)), t=at))
-        for (xa, ya), (xb, yb) in zip(steps, steps[1:]):                         # witte afdekstenen op de trappen
-            if abs(ya - yb) < 1e-6 and ya > H:
-                cap = box(abs(xb - xa) + 0.12, 0.1, 0.5, "M_Env_Trim", t=((xa + xb) / 2, ya + 0.03, 0))
-                parts.append(cap.transform(R=frame((s, 0, 0)), t=at))
-    F = faces(D, Wf)
-    c, R, half = F[2]                                                              # +X wordt straks de voorgevel
-    parts.append(place(door(0.9, 2.1, "M_Env_ShutterRed"), c, R, -1.1, 0.38))
-    parts.append(place(window(rng, 0.9, 1.25), c, R, 0.9, 1.65))
-    for u in (-1.0, 1.0):
-        parts.append(place(window(rng, 0.8, 1.15), c, R, u, 3.9))
-    parts.append(place(window(rng, 0.6, 0.85), c + R @ [0, 0, 0.24], R, 0, H + 1.0))
-    parts.append(place(box(0.7, 0.24, 0.14, "M_Env_Trim"), c + R @ [0, 0, 0.24], R, 0, H + 2.05))
-    c, R, half = F[3]
-    parts.append(place(window(rng, 0.8, 1.1), c, R, 0, 3.9))
-    for c, R, half in F[:2]:
-        for u in (-2.0, 1.2):
-            parts.append(place(window(rng, 0.75, 1.0, shutter="M_Env_ShutterRed"), c, R, u, 1.7))
-    return mk.merge(*parts).transform(R=mk.rot_y(-math.pi / 2))                     # +X -> +Z
+def town_house(rng, W=6.4, D=4.8, Hg=2.8, H=5.4):
+    """Middeleeuws huis (herberg): stenen benedenverdieping, overstekende vakwerkverdieping erboven, steil leien dak,
+    rondboogdeur en een uithangbord. Nok langs X, voorkant +Z."""
+    Wu, Du = W + 0.1, D + 0.8                                                     # bovenverdieping steekt 40 cm over
+    parts = gable_block(Wu, Du, H, 56, "M_Env_Plaster", "M_Env_RoofSlate", overhang=0.4)[0][2:]   # dak + zolder
+    top = H + Du / 2 * math.tan(math.radians(56))
+    parts += [box(W + 0.24, 0.45, D + 0.24, "M_Env_RuinStoneDark", t=(0, 0.17, 0)),
+              box(W, Hg + 0.1, D, "M_Env_RuinStone", t=(0, (Hg + 0.1) / 2 + 0.05, 0), r=0.06),
+              box(Wu, H - Hg + 0.05, Du, "M_Env_Plaster", t=(0, Hg + (H - Hg + 0.05) / 2, 0), r=0.06)]
+    for s in (-1, 1):                                                              # balkkoppen onder de overstek
+        for u in np.linspace(-W / 2 + 0.3, W / 2 - 0.3, 9):
+            parts.append(box(0.15, 0.16, 0.5, "M_Env_HouseTimber", t=(u, Hg - 0.03, s * (D / 2 + 0.2))))
+    G, U = faces(W, D), faces(Wu, Du)
+    c, R, _ = G[0]                                                                 # beneden voor
+    parts.append(place(old_door(1.0, 2.05), c, R, -1.7, 0.38))
+    parts.append(place(old_window(0.7, 0.8), c, R, 0.4, 1.5))
+    parts.append(place(old_window(0.7, 0.8), c, R, 2.0, 1.5))
+    c, R, _ = G[1]
+    for u in (-1.6, 1.4):
+        parts.append(place(old_window(0.6, 0.7), c, R, u, 1.5))
+    for c, R, _ in G[2:]:
+        parts.append(place(old_window(0.5, 0.6), c, R, 0.6, 1.5))
+    posts = [-Wu / 2 + 0.08, -2.0, -0.9, 0.9, 2.0, Wu / 2 - 0.08]
+    for c, R, half in U[:2]:                                                       # vakwerk boven, voor en achter
+        parts += timber_lines(R, c, half, Hg + 0.08, H - 0.02, posts)
+        for u in (-1.45, 0.0, 1.45):
+            parts.append(place(old_window(0.55 if u else 0.75, 0.7), c, R, u, 4.15))
+    for c, R, half in U[2:]:
+        parts += timber_lines(R, c, half, Hg + 0.12, H - 0.06, [-half + 0.22, -0.7, 0.7, half - 0.22], ext=-0.02)
+        parts.append(place(old_window(0.5, 0.65), c, R, 0, 4.15))
+        parts.append(place(box(0.16, top - H - 0.35, 0.11, "M_Env_HouseTimber"), c, R, 0, (H + top - 0.35) / 2 + 0.02))
+        parts.append(place(old_window(0.38, 0.45), c, R, -0.75, H + 0.9))
+    parts.append(box(0.8, 3.2, 0.8, "M_Env_RuinStoneDark", t=(W * 0.3, top - 0.6, -D * 0.15)))
+    parts.append(box(0.95, 0.18, 0.95, "M_Env_RuinStone", t=(W * 0.3, top + 1.05, -D * 0.15)))
+    # uithangbord aan een smeedijzeren arm onder de overstek, haaks op de gevel
+    x, z = -0.6, D / 2
+    parts.append(box(0.08, 0.08, 1.05, "M_Env_Opening", t=(x, 2.35, z + 0.5)))
+    parts.append(box(0.06, 0.45, 0.06, "M_Env_Opening", t=(x, 2.15, z + 0.05)))
+    for dz in (0.55, 0.95):
+        parts.append(box(0.03, 0.2, 0.03, "M_Env_Opening", t=(x, 2.22, z + dz)))
+    parts.append(box(0.07, 0.6, 0.62, "M_Env_HouseTimber", t=(x, 1.83, z + 0.75)))
+    parts.append(box(0.09, 0.44, 0.46, "M_Env_ShutterRed", t=(x, 1.83, z + 0.75)))
+    parts.append(mk.ellipsoid(0.08, 0.12, 0.1, 6, 4, mat="M_Env_Brass").transform(t=(x, 1.83, z + 0.75)))
+    return mk.merge(*parts)
 
 
 def church_tower(rng, s=3.6, H=14.0, hidden=()):

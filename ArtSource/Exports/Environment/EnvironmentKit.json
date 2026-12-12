@@ -2226,38 +2226,34 @@
     "House_Cottage_01": {
       "category": "Village",
       "fbx": "Assets/Art/Models/Environment/Village/House_Cottage_01.fbx",
-      "tris": 3224,
+      "tris": 3510,
       "min": [
-        -3.13,
-        -0.055,
-        -2.567
+        -4.07,
+        -0.1,
+        -2.81
       ],
       "max": [
-        3.13,
-        5.741,
-        2.65
+        3.8,
+        6.732,
+        2.874
       ],
       "materials": [
-        "M_Env_Brass",
-        "M_Env_Brick",
         "M_Env_Bush",
+        "M_Env_ChurchStone",
         "M_Env_FlowerPink",
         "M_Env_HouseTimber",
-        "M_Env_Plaster",
-        "M_Env_RoofTile",
+        "M_Env_Log",
+        "M_Env_Opening",
         "M_Env_RuinStone",
         "M_Env_RuinStoneDark",
-        "M_Env_ShutterBlue",
-        "M_Env_Trim",
-        "M_Env_Tulip",
-        "M_Env_TulipYellow",
+        "M_Env_Thatch",
         "M_Env_WindowPane"
       ]
     },
     "House_Cottage_02": {
       "category": "Village",
       "fbx": "Assets/Art/Models/Environment/Village/House_Cottage_02.fbx",
-      "tris": 6052,
+      "tris": 4872,
       "min": [
         -3.01,
         -0.055,
@@ -2266,47 +2262,41 @@
       "max": [
         3.01,
         8.784,
-        2.75
+        2.795
       ],
       "materials": [
-        "M_Env_Brass",
-        "M_Env_Brick",
-        "M_Env_Bush",
-        "M_Env_FlowerPink",
         "M_Env_HouseTimber",
+        "M_Env_Opening",
         "M_Env_Plaster",
         "M_Env_RoofSlate",
         "M_Env_RuinStone",
         "M_Env_RuinStoneDark",
-        "M_Env_ShutterGreen",
-        "M_Env_Trim",
-        "M_Env_Tulip",
-        "M_Env_TulipYellow",
         "M_Env_WindowPane"
       ]
     },
     "House_Town_01": {
       "category": "Village",
       "fbx": "Assets/Art/Models/Environment/Village/House_Town_01.fbx",
-      "tris": 3984,
+      "tris": 6420,
       "min": [
-        -2.425,
+        -3.62,
         -0.055,
-        -3.81
+        -3.167
       ],
       "max": [
-        2.425,
-        9.771,
-        3.95
+        3.62,
+        10.691,
+        3.46
       ],
       "materials": [
         "M_Env_Brass",
-        "M_Env_Brick",
-        "M_Env_RoofTile",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_Plaster",
+        "M_Env_RoofSlate",
         "M_Env_RuinStone",
         "M_Env_RuinStoneDark",
         "M_Env_ShutterRed",
-        "M_Env_Trim",
         "M_Env_WindowPane"
       ]
     },
@@ -2322,7 +2312,7 @@
       "max": [
         8.6,
         23.125,
-        6.106
+        6.101
       ],
       "materials": [
         "M_Env_Brass",
@@ -2358,6 +2348,187 @@
         "M_Env_Opening",
         "M_Env_RoofSlate",
         "M_Env_RuinStoneDark"
+      ]
+    },
+    "Aqueduct_01": {
+      "category": "Landmarks",
+      "fbx": "Assets/Art/Models/Environment/Landmarks/Aqueduct_01.fbx",
+      "tris": 2940,
+      "min": [
+        -20.15,
+        -0.3,
+        -4.463
+      ],
+      "max": [
+        26.481,
+        14.293,
+        5.155
+      ],
+      "materials": [
+        "M_Env_ChurchStone",
+        "M_Env_Moss",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "Abbey_Ruin_01": {
+      "category": "Landmarks",
+      "fbx": "Assets/Art/Models/Environment/Landmarks/Abbey_Ruin_01.fbx",
+      "tris": 2664,
+      "min": [
+        -4.45,
+        -0.3,
+        -17.007
+      ],
+      "max": [
+        9.006,
+        9.5,
+        0.85
+      ],
+      "materials": [
+        "M_Env_ChurchStone",
+        "M_Env_Moss",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark"
+      ]
+    },
+    "Stone_Circle_01": {
+      "category": "Landmarks",
+      "fbx": "Assets/Art/Models/Environment/Landmarks/Stone_Circle_01.fbx",
+      "tris": 522,
+      "min": [
+        -6.663,
+        -0.2,
+        -6.925
+      ],
+      "max": [
+        6.832,
+        4.194,
+        8.164
+      ],
+      "materials": [
+        "M_Env_Moss",
+        "M_Env_RidgeRock"
+      ]
+    },
+    "Castle_01": {
+      "category": "Landmarks",
+      "fbx": "Assets/Art/Models/Environment/Landmarks/Castle_01.fbx",
+      "tris": 5344,
+      "min": [
+        -9.15,
+        -0.3,
+        -7.15
+      ],
+      "max": [
+        9.15,
+        19.63,
+        7.15
+      ],
+      "materials": [
+        "M_Env_BalloonYellow",
+        "M_Env_Brass",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_RoofSlate",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterRed"
+      ]
+    },
+    "Watermill_01": {
+      "category": "Farm",
+      "fbx": "Assets/Art/Models/Environment/Farm/Watermill_01.fbx",
+      "tris": 4572,
+      "min": [
+        -3.37,
+        -0.275,
+        -6.15
+      ],
+      "max": [
+        5.11,
+        7.6,
+        4.3
+      ],
+      "materials": [
+        "M_Env_ChurchStone",
+        "M_Env_HouseTimber",
+        "M_Env_Moss",
+        "M_Env_Opening",
+        "M_Env_Plank",
+        "M_Env_PlankDark",
+        "M_Env_Plaster",
+        "M_Env_RoofSlate",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_Water",
+        "M_Env_WaterLight",
+        "M_Env_WindowPane"
+      ]
+    },
+    "Haystacks_01": {
+      "category": "Farm",
+      "fbx": "Assets/Art/Models/Environment/Farm/Haystacks_01.fbx",
+      "tris": 384,
+      "min": [
+        -3.64,
+        -0.304,
+        -3.448
+      ],
+      "max": [
+        4.913,
+        4.13,
+        1.539
+      ],
+      "materials": [
+        "M_Env_HouseTimber",
+        "M_Env_Thatch"
+      ]
+    },
+    "Balloon_01": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Balloon_01.fbx",
+      "tris": 452,
+      "min": [
+        -3.05,
+        0.0,
+        -3.05
+      ],
+      "max": [
+        3.05,
+        9.95,
+        3.05
+      ],
+      "materials": [
+        "M_Env_BalloonYellow",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_Plaster",
+        "M_Env_ShutterRed",
+        "M_Env_Thatch"
+      ]
+    },
+    "Balloon_02": {
+      "category": "Sky",
+      "fbx": "Assets/Art/Models/Environment/Sky/Balloon_02.fbx",
+      "tris": 452,
+      "min": [
+        -3.05,
+        0.0,
+        -3.05
+      ],
+      "max": [
+        3.05,
+        9.95,
+        3.05
+      ],
+      "materials": [
+        "M_Env_BalloonYellow",
+        "M_Env_HouseTimber",
+        "M_Env_Opening",
+        "M_Env_Plaster",
+        "M_Env_ShutterBlue",
+        "M_Env_Thatch"
       ]
     }
   },
@@ -3736,39 +3907,6 @@
         "rim": 0.22
       }
     },
-    "M_Env_Brick": {
-      "base": "#AA5948",
-      "ramp": [
-        "#523338",
-        "#7E4640",
-        "#AA5948",
-        "#BD7B68",
-        "#CA9380"
-      ],
-      "rampShift": 0.0,
-      "smoothness": 0.05,
-      "opts": {
-        "cells": 0.7,
-        "cellSize": 0.5,
-        "rim": 0.2
-      }
-    },
-    "M_Env_Trim": {
-      "base": "#FDEEDC",
-      "ramp": [
-        "#352F3C",
-        "#BDABC1",
-        "#DCC7C5",
-        "#FDEEDC",
-        "#FDF6E8"
-      ],
-      "rampShift": 0.05,
-      "smoothness": 0.05,
-      "opts": {
-        "cells": 0.0,
-        "rim": 0.25
-      }
-    },
     "M_Env_HouseTimber": {
       "base": "#705340",
       "ramp": [
@@ -3850,21 +3988,6 @@
         "cells": 0.2
       }
     },
-    "M_Env_ShutterGreen": {
-      "base": "#5E6F41",
-      "ramp": [
-        "#4F5F3A",
-        "#576840",
-        "#5B6C41",
-        "#5E6F41",
-        "#647544"
-      ],
-      "rampShift": 0.05,
-      "smoothness": 0.05,
-      "opts": {
-        "cells": 0.2
-      }
-    },
     "M_Env_ShutterRed": {
       "base": "#8D3432",
       "ramp": [
@@ -3926,6 +4049,39 @@
       "smoothness": 0.05,
       "opts": {
         "cells": 0.0
+      }
+    },
+    "M_Env_Thatch": {
+      "base": "#DDAC73",
+      "ramp": [
+        "#C2925E",
+        "#DDAC73",
+        "#EFBF86",
+        "#F4C892",
+        "#FCD8A4"
+      ],
+      "rampShift": -0.08,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.7,
+        "cellSize": 0.35,
+        "rim": 0.2
+      }
+    },
+    "M_Env_BalloonYellow": {
+      "base": "#FABF34",
+      "ramp": [
+        "#C68C2C",
+        "#F6BC33",
+        "#FABF34",
+        "#FBC838",
+        "#FDDB78"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.05,
+      "opts": {
+        "cells": 0.0,
+        "rim": 0.25
       }
     }
   }

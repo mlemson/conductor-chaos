@@ -3,6 +3,8 @@
 // onder één root ('Achtergrond · Dorp en ruïne'); opnieuw draaien vervangt die root. Plaatsing is vast per scène (seed uit
 // de naam): op het terrein, ver genoeg van spoor en stations, niet in het water en niet op een steile helling.
 // Achtergrond: geen botsvormen, spelers komen er niet.
+// Tweede menu: landmerken (kasteel, abdij of steencirkel, aquaduct, watermolen met hooimijten, luchtballonnen) onder een eigen
+// root ('Achtergrond · Landmerken'), zodat het dorp en handmatige aanpassingen daarin blijven staan.
 using System.Collections.Generic;
 using System.Linq;
 using ConductorChaos.Nature;
@@ -19,6 +21,7 @@ namespace ConductorChaos.EditorTools
     public static class BackdropDresser
     {
         public const string RootName = "Achtergrond · Dorp en ruïne";
+        public const string LandmarkRoot = "Achtergrond · Landmerken";
         const string EnvDir = "Assets/Art/Models/Environment";
         static readonly string[] Levels = { "ServiceLevel01", "ServiceLevel02", "ServiceLevel05" };
 
@@ -31,25 +34,39 @@ namespace ConductorChaos.EditorTools
         }
 
         [MenuItem("Tools/Conductor Chaos/Achtergrond: dorp, ruïne, bergen en wolken (level 1, 2 en 5, opslaan)")]
-        public static void DressLevels()
+        public static void DressLevels() => DressAll(false);
+
+        [MenuItem("Tools/Conductor Chaos/Achtergrond: landmerken (open scène)")]
+        public static void DressLandmarksOpenScene()
+        {
+            var scene = SceneManager.GetActiveScene();
+            Debug.Log(Dress(scene, true));
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        [MenuItem("Tools/Conductor Chaos/Achtergrond: landmerken (level 1, 2 en 5, opslaan)")]
+        public static void DressLandmarkLevels() => DressAll(true);
+
+        static void DressAll(bool landmarks)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             foreach (var name in Levels)
             {
                 var scene = EditorSceneManager.OpenScene($"Assets/Scenes/{name}.unity", OpenSceneMode.Single);
-                Debug.Log(Dress(scene));
+                Debug.Log(Dress(scene, landmarks));
                 EditorSceneManager.SaveScene(scene);
             }
         }
 
         static GameObject Model(string rel) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvDir}/{rel}.fbx");
 
-        public static string Dress(Scene scene)
+        public static string Dress(Scene scene, bool landmarks = false)
         {
-            foreach (var old in scene.GetRootGameObjects().Where(r => r.name == RootName).ToArray()) Object.DestroyImmediate(old);
+            string rootName = landmarks ? LandmarkRoot : RootName;
+            foreach (var old in scene.GetRootGameObjects().Where(r => r.name == rootName).ToArray()) Object.DestroyImmediate(old);
             Physics.SyncTransforms();
-            var c = new Context(scene);
-            c.Run();
+            var c = new Context(scene, rootName, landmarks ? 0x1a4d3e : 0x5ac4d0);
+            c.Run(landmarks);
             return $"{scene.name}: {c.Summary}";
         }
 
@@ -66,11 +83,11 @@ namespace ConductorChaos.EditorTools
             readonly List<Bounds> obstacles = new();
             Bounds area;
 
-            public Context(Scene scene)
+            public Context(Scene scene, string rootName, int salt)
             {
                 this.scene = scene;
-                rng = new Random(scene.name.GetHashCode() ^ 0x5ac4d0);
-                var go = new GameObject(RootName);
+                rng = new Random(scene.name.GetHashCode() ^ salt);
+                var go = new GameObject(rootName);
                 SceneManager.MoveGameObjectToScene(go, scene);
                 root = go.transform;
             }
@@ -80,7 +97,7 @@ namespace ConductorChaos.EditorTools
             T[] InScene<T>() where T : Component =>
                 scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<T>(true)).ToArray();
 
-            public void Run()
+            public void Run(bool landmarks)
             {
                 foreach (var piece in InScene<TrackPiece>())
                 {
@@ -108,6 +125,15 @@ namespace ConductorChaos.EditorTools
                     obstacles.Add(b);
                 }
 
+                if (landmarks)
+                {
+                    Castle();
+                    OldStones();
+                    Aqueduct();
+                    Mill();
+                    Balloons();
+                    return;
+                }
                 Village();
                 Hamlet();
                 Ruin();
@@ -359,6 +385,74 @@ namespace ConductorChaos.EditorTools
                     added++;
                 }
                 log.Add($"{added} wolken");
+            }
+
+            // ---------------------------------------------------------------- landmerken
+            void Castle()
+            {
+                // Hoogste zichtbare plek in de verre band: een kasteel hoort boven het land uit te steken.
+                Vector3 best = default;
+                bool found = false;
+                for (int i = 0; i < 20; i++)
+                {
+                    if (!Candidate(out var p, 150f, 330f, 12f, 4f, 12f, 80) && !Candidate(out p, 150f, 480f, 10f, 6f, 14f, 80)) continue;
+                    if (!found || p.y > best.y) { best = p; found = true; }
+                }
+                if (!found) { log.Add("geen plek voor een kasteel"); return; }
+                Place("Landmarks/Castle_01", "Kasteel", best, FacingTrack(best) + R(-20f, 20f), 1.15f, .5f, 24f);   // ruim: niets tegenaan
+                log.Add($"kasteel op {TrackDistanceText(best)}, {best.y:F0} m hoog");
+            }
+
+            void OldStones()
+            {
+                bool abbey = rng.NextDouble() < .5;
+                bool AbbeySpot(out Vector3 q) => Candidate(out q, 90f, 220f, 10f, 3f, 6f) || Candidate(out q, 80f, 320f, 8f, 4f, 7f);
+                bool CircleSpot(out Vector3 q) => Candidate(out q, 70f, 190f, 9f, 1.6f, 2.5f) || Candidate(out q, 60f, 300f, 8f, 2.2f, 3f);
+                Vector3 p;
+                if (!(abbey ? AbbeySpot(out p) : CircleSpot(out p)))
+                {
+                    abbey = !abbey;                                                  // de ander past misschien wel
+                    if (!(abbey ? AbbeySpot(out p) : CircleSpot(out p))) { log.Add("geen plek voor abdij of steencirkel"); return; }
+                }
+                if (abbey) Place("Landmarks/Abbey_Ruin_01", "Abdij", p, FacingTrack(p) + R(-30f, 30f), 1.2f, .4f, 10f);
+                else Place("Landmarks/Stone_Circle_01", "Steencirkel", p, R(0f, 360f), 1f, .25f, 9f);
+                log.Add($"{(abbey ? "abdij" : "steencirkel")} op {TrackDistanceText(p)}");
+            }
+
+            void Aqueduct()
+            {
+                if (!Candidate(out var p, 110f, 260f, 18f, 5f, 8f) && !Candidate(out p, 100f, 350f, 16f, 6f, 8f))
+                { log.Add("geen plek voor het aquaduct"); return; }
+                // Lange kant (+Z) naar het spoor, zodat de bogen te lezen zijn.
+                Place("Landmarks/Aqueduct_01", "Aquaduct", p, FacingTrack(p) + R(-15f, 15f), 1f, .6f, 22f);
+                log.Add($"aquaduct op {TrackDistanceText(p)}");
+            }
+
+            void Mill()
+            {
+                if (!Candidate(out var c, 55f, 140f, 9f, 2f, 5f) && !Candidate(out c, 55f, 220f, 9f, 2.5f, 5f))
+                { log.Add("geen plek voor de watermolen"); return; }
+                Place("Farm/Watermill_01", "Molen", c, FacingTrack(c) + R(-25f, 25f), 1f, .3f, 8f);
+                bool hay = Around("Farm/Haystacks_01", "Molen", c, 13f, 5f, .25f);
+                log.Add($"watermolen{(hay ? " met hooimijten" : "")} op {TrackDistanceText(c)}");
+            }
+
+            void Balloons()
+            {
+                int n = 0;
+                for (int i = 0; i < 300 && n < 2; i++)
+                {
+                    var p = RandomPoint();
+                    float d = TrackDistance(p, out _);
+                    if (d < 80f || d > 260f || !Free(p, 8f) || !Ground(ref p, out _)) continue;
+                    // Boven het hoogste dat eronder staat (kliffen en rotsmassa's zijn geen terrein).
+                    var hits = Physics.RaycastAll(new Vector3(p.x, area.max.y + 600f, p.z), Vector3.down, area.size.y + 1200f, ~0,
+                        QueryTriggerInteraction.Ignore);
+                    p.y = Mathf.Max(p.y, hits.Length > 0 ? hits.Max(h => h.point.y) : p.y) + R(30f, 55f);
+                    Place(n == 0 ? "Sky/Balloon_01" : "Sky/Balloon_02", "Ballonnen", p, R(0f, 360f), R(1.4f, 1.8f), 0f, 30f);
+                    n++;
+                }
+                log.Add($"{n} ballonnen");
             }
 
             string TrackDistanceText(Vector3 p) => $"{TrackDistance(p, out _):F0} m van het spoor";
