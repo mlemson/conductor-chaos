@@ -12,6 +12,7 @@ namespace ConductorChaos.UI.Depot
         RectTransform routeDetails, routeAction;
         Button confirmRoute;
         Text mapHint;
+        RectTransform freeRidePicker;
         int lastHostStop;
         readonly Button[] stops = new Button[DepotCatalog.Levels.Length];
         readonly Text[] votes = new Text[DepotCatalog.Levels.Length];
@@ -25,7 +26,7 @@ namespace ConductorChaos.UI.Depot
                 {
                     if (!DepotSync.OnMap) return;
                     if (IsCrew) DepotSync.Suggest(DepotSync.SuggestExplore, 0);
-                    else StartScene(HighlandRoute.Destination);
+                    else ShowFreeRidePicker();
                 }, 21, Application.CanStreamedLevelBeLoaded(ServiceRun.FirstLevelScene), "route");
             var map = DepotUi.Box(stage, "Modelspoorbaan", 16, 88, 1152, 716);
             railway = map.gameObject.AddComponent<ModelRailway>();
@@ -132,7 +133,7 @@ namespace ConductorChaos.UI.Depot
                 {
                     if (vote.Type == DepotSync.SuggestExplore)
                     {
-                        proposal.Append(DepotSync.PlayerName(vote.Client)).Append("  /  Vrij rijden     ");
+                        proposal.Append(DepotSync.PlayerName(vote.Client)).Append("  /  ").Append(GameLanguage.Text("Vrij rijden")).Append("     ");
                         continue;
                     }
                     if (vote.Type != DepotSync.SuggestRoute) continue;
@@ -152,6 +153,46 @@ namespace ConductorChaos.UI.Depot
             else if (IsCrew)
                 DepotUi.Txt(routeAction, "Host   /   " + ServiceStationName(destination, false), 0, 0, 308, 58, 20, ChaosUI.Gold, true, TextAnchor.MiddleRight);
             else DepotUi.Btn(routeAction, GameLanguage.Text("Terug naar de trein"), 0, 0, 308, 58, ChaosUI.Paper, () => Visit(destination), 20);
+        }
+
+        /// <summary>Host: vóór vrij rijden een loc kiezen. Elke loc mag mee, ook een die nog niet gekocht is.</summary>
+        void ShowFreeRidePicker()
+        {
+            CloseFreeRidePicker();
+            var veil = DepotUi.Panel(stage, "Sluier vrij rijden", -400, -200, 2400, 1300, new Color(.08f, .055f, .067f, .72f));
+            veil.GetComponent<Image>().raycastTarget = true;
+            freeRidePicker = veil;
+            var dialog = DepotUi.Panel(veil, "Vrij rijden", 570, 380, 1260, 500, DepotUi.PanelFace, DepotUi.Edge);
+            DepotUi.Icon(dialog, "route", 24, 22, 44);
+            DepotUi.Txt(dialog, GameLanguage.Text("Kies je trein voor het Bergland"), 78, 18, 1150, 52, 30, ChaosUI.Paper, true);
+            DepotUi.Txt(dialog, GameLanguage.Text("Bij vrij rijden mag elke trein mee, ook als je hem nog niet hebt gekocht."), 24, 74, 1212, 30, 17, ChaosUI.Muted);
+            Button first = null;
+            for (int i = 0; i < DepotCatalog.Trains.Length; i++)
+            {
+                var train = DepotCatalog.Trains[i];
+                var kind = train.Kind;
+                var card = DepotUi.Panel(dialog, GameLanguage.Text("Trein ") + train.Name, 24 + i * 307, 116, 291, 290, DepotUi.Inset, DepotUi.Edge);
+                DepotUi.Vehicle(card, train.Sprite, 14, 22, 263, 166);
+                DepotUi.Track(card, 0, 196, 291);
+                var pick = DepotUi.Btn(card, train.Name, 12, 222, 267, 56, ChaosUI.Gold, () => StartFreeRide(kind), 20, true, "play");
+                if (!first) first = pick;
+            }
+            DepotUi.Btn(dialog, GameLanguage.Text("Annuleren"), 1076, 424, 160, 56, ChaosUI.Paper, CloseFreeRidePicker, 20);
+            if (EventSystem.current && first) EventSystem.current.SetSelectedGameObject(first.gameObject);
+        }
+
+        void CloseFreeRidePicker()
+        {
+            if (freeRidePicker) Destroy(freeRidePicker.gameObject);
+            freeRidePicker = null;
+        }
+
+        void StartFreeRide(TrainKind train)
+        {
+            CloseFreeRidePicker();
+            if (IsCrew || !DepotSync.OnMap) return;
+            DepotLoadout.StartFreeRide(train);
+            StartScene(HighlandRoute.Destination);
         }
 
         void UpdateMapControls()

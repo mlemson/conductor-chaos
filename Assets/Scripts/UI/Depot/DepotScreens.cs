@@ -94,6 +94,7 @@ namespace ConductorChaos.UI.Depot
                 return;
             }
             afterRun = fromRun;
+            DepotLoadout.EndFreeRide();
             viewedTrain = DepotLoadout.Selection.Train;
             trainShop = wagonShop = false;
             DepotSync.Open(level);
@@ -151,6 +152,7 @@ namespace ConductorChaos.UI.Depot
         /// <summary>Esc/terug vanuit het menu. Geeft false als het depot niets meer te sluiten heeft.</summary>
         public bool Back()
         {
+            if (freeRidePicker) { CloseFreeRidePicker(); return true; }
             if (modal != null) { modal = null; Render(); return true; }
             if (Current == Mode.Train && trainShop) { ShowTrainShop(false); return true; }
             if (Current == Mode.Wagons && wagonShop) { wagonShop = false; Render(); return true; }

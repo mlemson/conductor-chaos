@@ -83,6 +83,7 @@ namespace ConductorChaos.Stations
         {
             train = ServiceRun.Active ? ServiceRun.Active.Train : null;
             if (train) train.RegisterFreightWagon(Body);
+            TrainRunningGear.AttachVehicle(transform); // after ApplyKind, so the chosen model's wheels turn
         }
 
         public override void OnNetworkDespawn()

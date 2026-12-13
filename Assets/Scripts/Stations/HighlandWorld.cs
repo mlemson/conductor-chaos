@@ -174,7 +174,7 @@ namespace ConductorChaos.Stations
             uint mask = (state >> (3*stop)) & 7;
             return (int)((mask&1) + ((mask>>1)&1) + (mask>>2));
         }
-        string DestinationFor(int fork) => fork == 0 ? (Divert(0) ? "Doorsteek" : "Duinlicht") :
+        string DestinationFor(int fork) => fork == 0 ? (Divert(0) ? GameLanguage.Text("Doorsteek") : "Duinlicht") :
             (Divert(1) ? "Spiegelmeer" : "Wolkenpas");
 
         internal void Present(uint value)
@@ -199,9 +199,9 @@ namespace ConductorChaos.Stations
             {
                 var stop = Stops[i];
                 if ((Lines[stop.line][stop.knot*Samples]-p).sqrMagnitude > 28*28) continue;
-                string lever = i==0 || i==3 ? "  Wissel naar " + DestinationFor(i==0 ? 0 : 1) + " (rode hendel)." : "";
-                if (Mathf.Abs(train.ServiceSpeed)>.18f) return stop.name + "  ·  Stop voor een opdracht." + lever;
-                string job = Done(i)==3 ? "Klaar!" : stop.job + " via de gele knoppen (" + Done(i) + "/3).";
+                string lever = i==0 || i==3 ? GameLanguage.Format($"  Wissel naar {DestinationFor(i==0 ? 0 : 1)} (rode hendel).") : "";
+                if (Mathf.Abs(train.ServiceSpeed)>.18f) return GameLanguage.Format($"{stop.name}  ·  Stop voor een opdracht.") + lever;
+                string job = Done(i)==3 ? GameLanguage.Text("Klaar!") : GameLanguage.Format($"{GameLanguage.Text(stop.job)} via de gele knoppen ({Done(i)}/3).");
                 return stop.name + "  ·  " + job + lever;
             }
             int line = 0, nearest = 0;
@@ -227,11 +227,11 @@ namespace ConductorChaos.Stations
                 }
                 foreach (var stop in Stops)
                     if (stop.line==line && stop.knot*Samples==nearest)
-                        return "Volgende halte  ·  " + stop.name + "   " + Mathf.RoundToInt(distance) + " m";
+                        return GameLanguage.Format($"Volgende halte  ·  {stop.name}   {Mathf.RoundToInt(distance)} m");
                 distance += Vector3.Distance(Lines[line][nearest],Lines[line][nearest+1]);
                 nearest++;
             }
-            return "Vrij rijden";
+            return GameLanguage.Text("Vrij rijden");
         }
 
         internal void Dispose()

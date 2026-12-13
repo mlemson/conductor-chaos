@@ -72,7 +72,7 @@ namespace ConductorChaos.Depot
             },
             new TrainInfo
             {
-                Kind = TrainKind.Modern, Name = "Modern Express", Era = "2020 · stuurstand met modern rijtuig", Short = "2020",
+                Kind = TrainKind.Modern, Name = "Moderne Express", Era = "2020 · stuurstand met modern rijtuig", Short = "2020",
                 Description = "Snel en elektrisch, met brede schuifdeuren. Geen brandstof, maar vaker storingen onderweg.",
                 SpecialTitle = "Stroomafnemer", SpecialText = "Valt de stroomafnemer uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
                 Speed = 4, Acceleration = 4, MaxWagons = 5, Cost = 2500, UnlockLevel = 4, MaximumSpeed = 10f, AccelerationRate = 2.8f,
@@ -80,7 +80,7 @@ namespace ConductorChaos.Depot
             },
             new TrainInfo
             {
-                Kind = TrainKind.Futuristic, Name = "Futuristic Express", Era = "2040 · stuurstand met futuristisch rijtuig", Short = "2040",
+                Kind = TrainKind.Futuristic, Name = "Futuristische Express", Era = "2040 · stuurstand met futuristisch rijtuig", Short = "2040",
                 Description = "Het snelste wat het depot heeft. Geen brandstof, wel de meeste storingen.",
                 SpecialTitle = "Energiecel", SpecialText = "Valt de energiecel uit, dan staat de trein stil tot iemand hem repareert.", SpecialIcon = "speed-gauge",
                 Speed = 5, Acceleration = 5, MaxWagons = 6, Cost = 6000, UnlockLevel = 6, MaximumSpeed = 12f, AccelerationRate = 3.2f,

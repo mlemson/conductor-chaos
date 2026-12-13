@@ -53,7 +53,7 @@ namespace ConductorChaos.UI
             RectTransform header = ChaosUI.Panel(root, "Trial status", V(.018f, .865f), V(.245f, .978f),
                 ChaosUI.Slate, 2, ChaosUI.Dark);
             ChaosUISpriteCatalog.Add(header, "Train", "train", V(.025f, .20f), V(.25f, .94f), ChaosUI.Paper);
-            ChaosUI.Label(header, "Mode", "TRAIN PLAYGROUND", 19, ChaosUI.Paper,
+            ChaosUI.Label(header, "Mode", "TREINSPEELTUIN", 19, ChaosUI.Paper,
                 TextAnchor.MiddleLeft, FontStyle.Bold, V(.26f, .56f), V(.98f, .96f));
             networkText = ChaosUI.Label(header, "Network state", "", 17,
                 ChaosUI.GoldLight, TextAnchor.MiddleLeft, FontStyle.Bold, V(.26f, .29f), V(.97f, .61f));

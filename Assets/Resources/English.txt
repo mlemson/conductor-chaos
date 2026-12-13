@@ -525,3 +525,26 @@ Laad de vracht in de wagon. Los alles na aankomst in het gele vrachtvak.	Load th
 Laad de vracht in de wagon. De zware hijsvracht gaat met de kraan: zet een wagon onder de haak. Los alles na aankomst in het gele vrachtvak, ook daar staat een kraan.	Load the freight into the wagon. The heavy load goes with the crane: put a wagon under the hook. On arrival, unload everything into the yellow freight area; there is a crane there too.
 Zet de vracht in het gele vak.	Put the freight in the yellow area.
 Zet de vracht in of op de trein.	Load the freight in or onto the train.
+Vrij rijden	Free ride
+Vrij rijden  ·  Bergland	Free ride  ·  Highlands
+Vrij rijden voorstellen	Suggest a free ride
+Kies je trein voor het Bergland	Choose your train for the Highlands
+Bij vrij rijden mag elke trein mee, ook als je hem nog niet hebt gekocht.	On a free ride any train can come along, even one you haven't bought yet.
+Bergland	Highlands
+Doorsteek	Shortcut
+Klaar!	Done!
+  Wissel naar {0} (rode hendel).	  Switch to {0} (red lever).
+{0}  ·  Stop voor een opdracht.	{0}  ·  Stop for a task.
+{0} via de gele knoppen ({1}/3).	{0} with the yellow buttons ({1}/3).
+Volgende halte  ·  {0}   {1} m	Next stop  ·  {0}   {1} m
+Stempel de postzakken	Stamp the mail bags
+Ontsteek de havenlampen	Light the harbour lamps
+Merk de houtstapels	Mark the timber stacks
+Controleer de seinen	Check the signals
+Luid de bergbellen	Ring the mountain bells
+Inspecteer de ertskisten	Inspect the ore crates
+Steek de steigerlichten aan	Light the jetty lamps
+Oefening {0}	Lesson {0}
+Moderne Express	Modern Express
+Futuristische Express	Futuristic Express
+TREINSPEELTUIN	TRAIN PLAYGROUND

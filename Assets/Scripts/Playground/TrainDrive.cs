@@ -235,8 +235,13 @@ namespace ConductorChaos.Playground
             // Depot (#239): de gekozen loc vervangt het stoommodel vóór het spawnen, op host en clients gelijk.
             Depot.DepotVehicles.ApplyLocomotive(this, availableWagons);
             TrainBreakdowns.PrepareDoors(gameObject);
+            TrainRunningGear.AttachVehicle(transform);
             foreach (var wagon in availableWagons)
-                if (wagon) TrainBreakdowns.PrepareDoors(wagon.gameObject);
+                if (wagon)
+                {
+                    TrainBreakdowns.PrepareDoors(wagon.gameObject);
+                    TrainRunningGear.AttachVehicle(wagon.transform);
+                }
         }
 
         internal void SetDepotPerformance(float topSpeed, float accelerationRate)
@@ -719,7 +724,8 @@ namespace ConductorChaos.Playground
                 {
                     highlands = run.EnsureHighlands(true);
                     Configure(highlands.First, highlands.Orient(rearwardRailSign > 0));
-                    SetDepotPerformance(10f, 2.4f);
+                    var chosen = Depot.DepotCatalog.Train(Depot.DepotLoadout.Active.Train);
+                    SetDepotPerformance(Mathf.Max(10f, chosen.MaximumSpeed), Mathf.Max(2.4f, chosen.AccelerationRate));
                 }
             }
             BuildRailLinks();

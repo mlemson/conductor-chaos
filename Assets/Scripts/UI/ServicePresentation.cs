@@ -237,7 +237,7 @@ namespace ConductorChaos.UI
                 warningPanel.SetActive(false);
                 rows.Clear();
                 var world = run.Highlands;
-                objectiveCard.Show("Bergland", "route", world.Score, false, world.Guidance(run.Train), rows);
+                objectiveCard.Show(GameLanguage.Text("Bergland"), "route", world.Score, false, world.Guidance(run.Train), rows);
                 return;
             }
             bool showEngine = false, byFiller = false;
@@ -275,7 +275,7 @@ namespace ConductorChaos.UI
                     ServiceRun.Lesson.Drive when !run.PowerOn => GameLanguage.Text("Druk in de cabine op de startknop."),
                     _ => GameLanguage.Format($"Houd de rijhendel vast en rijd een stukje. ({run.Progress}/5 m)")
                 };
-                objectiveCard.Show("Training " + ((int)run.CurrentLesson + 1), "route", GameLanguage.Text("Vrij"), false, lesson, rows);
+                objectiveCard.Show(GameLanguage.Format($"Oefening {(int)run.CurrentLesson + 1}"), "route", GameLanguage.Text("Vrij"), false, lesson, rows);
                 if (warningPanel.activeSelf) warningPanel.SetActive(false);
                 return;
             }

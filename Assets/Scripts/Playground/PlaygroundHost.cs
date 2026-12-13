@@ -278,6 +278,7 @@ namespace ConductorChaos.Playground
             // Use the existing networked locomotive and coach from the first service.
             Exploring = scene == HighlandRoute.Destination;
             if (Exploring) scene = ServiceRun.FirstLevelScene;
+            else Depot.DepotLoadout.EndFreeRide();
             if (!ServiceRun.IsServiceScene(scene)) return;
             if (!Application.CanStreamedLevelBeLoaded(scene))
             {

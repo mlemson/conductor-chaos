@@ -9,6 +9,8 @@ namespace ConductorChaos.Depot
     public sealed class DepotLoadout
     {
         public TrainKind Train = TrainKind.Steam;
+        /// <summary>Vrij rijden door het Bergland: elke loc mag mee, ook een die nog niet gekocht is. Niet opgeslagen.</summary>
+        public bool FreeRide;
         public readonly List<WagonKind> Wagons = new();
 
         /// <summary>De keuze die de host in het depot maakt (alleen lokaal).</summary>
@@ -33,6 +35,7 @@ namespace ConductorChaos.Depot
 
         internal static DepotLoadout ForScene(string scene)
         {
+            if (Active.FreeRide) return Active;
             var level = DepotCatalog.LevelForScene(scene);
             if (level == null || level.CanChooseLoadout) return Active;
             var starter = new DepotLoadout();
@@ -47,6 +50,19 @@ namespace ConductorChaos.Depot
             DepotSync.MarkDirty();
         }
 
+        /// <summary>Host: kies de loc voor vrij rijden; de gewone depotkeuze blijft bewaard.</summary>
+        public static void StartFreeRide(TrainKind train)
+        {
+            Selection = new DepotLoadout { Train = train, FreeRide = true };
+            DepotSync.MarkDirty();
+        }
+
+        /// <summary>Terug naar de opgeslagen depotkeuze zodra er geen vrije rit meer start.</summary>
+        internal static void EndFreeRide()
+        {
+            if (selection is { FreeRide: true }) ForgetSelection();
+        }
+
         internal static void ForgetSelection()
         {
             selection = null;
@@ -55,7 +71,7 @@ namespace ConductorChaos.Depot
 
         public DepotLoadout Clone()
         {
-            var copy = new DepotLoadout { Train = Train };
+            var copy = new DepotLoadout { Train = Train, FreeRide = FreeRide };
             copy.Wagons.AddRange(Wagons);
             return copy;
         }
@@ -66,7 +82,8 @@ namespace ConductorChaos.Depot
         /// eigen loc, hooguit één regionaal rijtuig en niet meer dan de loc trekt.</summary>
         public DepotLoadout Sanitized(bool checkOwnership)
         {
-            var result = new DepotLoadout { Train = Train };
+            var result = new DepotLoadout { Train = Train, FreeRide = FreeRide };
+            checkOwnership &= !FreeRide;
             if (checkOwnership && !DepotProgress.Owns(result.Train)) result.Train = TrainKind.Steam;
             foreach (var saved in Wagons)
             {
@@ -84,7 +101,7 @@ namespace ConductorChaos.Depot
 
         public void Write(FastBufferWriter writer)
         {
-            writer.WriteValueSafe((byte)Train);
+            writer.WriteValueSafe((byte)((byte)Train | (FreeRide ? FreeRideBit : 0)));
             writer.WriteValueSafe((byte)Wagons.Count);
             foreach (var wagon in Wagons) writer.WriteValueSafe((byte)wagon);
         }
@@ -93,7 +110,7 @@ namespace ConductorChaos.Depot
         {
             reader.ReadValueSafe(out byte train);
             reader.ReadValueSafe(out byte count);
-            var loadout = new DepotLoadout { Train = (TrainKind)System.Math.Min((int)train, 3) };
+            var loadout = new DepotLoadout { Train = (TrainKind)System.Math.Min(train & ~FreeRideBit, 3), FreeRide = (train & FreeRideBit) != 0 };
             for (int i = 0; i < count && i < 8; i++)
             {
                 reader.ReadValueSafe(out byte wagon);
@@ -104,11 +121,12 @@ namespace ConductorChaos.Depot
 
         public bool SameAs(DepotLoadout other)
         {
-            if (other == null || other.Train != Train || other.Wagons.Count != Wagons.Count) return false;
+            if (other == null || other.Train != Train || other.FreeRide != FreeRide || other.Wagons.Count != Wagons.Count) return false;
             for (int i = 0; i < Wagons.Count; i++) if (Wagons[i] != other.Wagons[i]) return false;
             return true;
         }
 
         public const int ByteSize = 2 + 8;
+        private const int FreeRideBit = 0x80; // in the train byte, so the message size stays the same
     }
 }
