@@ -1,0 +1,95 @@
+fileFormatVersion: 2
+guid: 003d3a2333b8dc29ac7791ea10fce0fd
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Brass
+    second: {fileID: 2100000, guid: c9eb9083a7994bfc782b70596dada6ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Bush
+    second: {fileID: 2100000, guid: f69f6c574081197df2c9be6daa74dd3e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_CactusFlower
+    second: {fileID: 2100000, guid: 83fc7d66889711bdc40eb15eb9c6ede4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_HouseTimber
+    second: {fileID: 2100000, guid: 27350043b4ca643bce832841f5a2b38e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_HouseTimberDark
+    second: {fileID: 2100000, guid: 689283aefc2e85435abce628e44b72b7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_IronBand
+    second: {fileID: 2100000, guid: 273cb960fb84b847a680de796be2843c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Lantern
+    second: {fileID: 2100000, guid: f9985bc7232c0b88bb189912dbb84372, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Log
+    second: {fileID: 2100000, guid: 570bb417747fa943e7081af8e826d23c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RoofTile
+    second: {fileID: 2100000, guid: be6c321a5e831d8af2b3879e588b7743, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStone
+    second: {fileID: 2100000, guid: 5756b79a8c32fceef359b2782fc04ea6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RuinStoneDark
+    second: {fileID: 2100000, guid: 1b0b800c990f78b4caa3d37e74185385, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_ShutterRed
+    second: {fileID: 2100000, guid: 563f2001a98b98eb1cddbca867e7da41, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Window
+    second: {fileID: 2100000, guid: 023d9faf2f079c1a96ff44bf8067e699, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

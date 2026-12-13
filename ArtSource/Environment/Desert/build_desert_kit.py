@@ -475,30 +475,80 @@ def mine_entrance(rng, W=4.4, H=4.6, D=2.2):
 
 
 def mine_cart(rng, L=1.5, W=1.0, H=0.78):
+    """Mijnkarretje vol goud: uitlopende bak van losse planken (twee houttinten) met ijzeren rand en hoekbeslag,
+    onderstel met buffers, spaakwielen met flens, en een bolle berg ronde klompen met een houweel erop."""
     parts = []
-    y0 = 0.30
-    tub = mk.rounded_box(W, H - y0, L, 0.06, 2, mat="M_Env_TimberDark").transform(t=(0, y0 + (H - y0) / 2, 0))
-    V = tub.V.copy()
-    top = V[:, 1] > y0 + (H - y0) / 2
-    V[top, 0] *= 1.12
-    V[top, 2] *= 1.10
-    tub.V = V
-    parts.append(tub)
-    for z in (-L * 0.32, L * 0.32):
-        parts.append(box(-W * 0.6, W * 0.6, H - 0.08, H + 0.02, z - 0.05, z + 0.05, "M_Env_IronBand", 0.015))
-    parts.append(box(-W * 0.6, W * 0.6, y0 + 0.02, y0 + 0.1, -L * 0.56, L * 0.56, "M_Env_IronBand", 0.015))
-    for sx in (-1, 1):
+    y0, t = 0.34, 0.07
+    flare = lambda m: _flare(m, y0, H, 0.12)
+    tub = []
+    tub.append(box(-W / 2 + 0.02, W / 2 - 0.02, y0, y0 + 0.08, -L / 2 + 0.02, L / 2 - 0.02, "M_Env_TimberDark", 0.02))
+    n = 3
+    ph = (H - y0 - 0.02) / n
+    for i in range(n):                                   # planken: kleine naad ertussen, tinten wisselen
+        ya, yb = y0 + i * ph + 0.012, y0 + (i + 1) * ph
+        mat = "M_Env_Timber" if i % 2 == 0 else "M_Env_TimberDark"
+        for sx in (-1, 1):
+            tub.append(box(sx * W / 2 - t / 2, sx * W / 2 + t / 2, ya, yb, -L / 2, L / 2, mat, 0.02))
         for sz in (-1, 1):
-            parts.append(mk.cylinder(0.17, 0.10, 14, 0.02, mat="M_Env_IronBand", axis="x").transform(t=(sx * (W * 0.5 - 0.02), 0.17, sz * L * 0.32)))
-            parts.append(mk.cylinder(0.07, 0.12, 8, 0.0, mat="M_Env_TimberDark", axis="x").transform(t=(sx * (W * 0.5 + 0.02), 0.17, sz * L * 0.32)))
-    parts.append(beam((-W * 0.5, 0.17, -L * 0.32), (W * 0.5, 0.17, -L * 0.32), 0.07, "M_Env_IronBand", 0.01))
-    parts.append(beam((-W * 0.5, 0.17, L * 0.32), (W * 0.5, 0.17, L * 0.32), 0.07, "M_Env_IronBand", 0.01))
-    for k in range(16):
-        x, z = rng.uniform(-W * 0.38, W * 0.38), rng.uniform(-L * 0.38, L * 0.38)
-        s = rng.uniform(0.12, 0.2)
-        n = blob(s, s * 0.8, s, rng, 0.18, seg=5, rings=3, mat="M_Env_Gold")
-        parts.append(n.transform(t=(x, H - 0.06 + s * 0.35 * (1 - (x * x + z * z) / (L * L * 0.2)), z)))
+            tub.append(box(-W / 2 + t / 2 + 0.012, W / 2 - t / 2 - 0.012, ya, yb, sz * L / 2 - t / 2, sz * L / 2 + t / 2,
+                           "M_Env_TimberDark" if i % 2 == 0 else "M_Env_Timber", 0.02))
+    for sx in (-1, 1):                                   # ijzeren rand boven
+        tub.append(box(sx * W / 2 - 0.055, sx * W / 2 + 0.055, H - 0.03, H + 0.035, -L / 2 - 0.05, L / 2 + 0.05, "M_Env_IronBand", 0.015))
+    for sz in (-1, 1):
+        tub.append(box(-W / 2 + 0.06, W / 2 - 0.06, H - 0.025, H + 0.03, sz * L / 2 - 0.05, sz * L / 2 + 0.05, "M_Env_IronBand", 0.015))
+    for sx in (-1, 1):                                   # hoekbeslag dekt de hoeknaad
+        for sz in (-1, 1):
+            tub.append(box(sx * W / 2 - 0.045 + sx * 0.02, sx * W / 2 + 0.045 + sx * 0.02, y0 + 0.02, H - 0.04,
+                           sz * L / 2 - 0.045 + sz * 0.02, sz * L / 2 + 0.045 + sz * 0.02, "M_Env_IronBand", 0.015))
+    for zb in (-L * 0.18, L * 0.18):                     # verticale banden over de lange zijden
+        for sx in (-1, 1):
+            tub.append(box(sx * W / 2 - 0.045 + sx * 0.03, sx * W / 2 + 0.045 + sx * 0.03, y0 + 0.03, H - 0.04,
+                           zb - 0.04, zb + 0.04, "M_Env_IronBand", 0.012))
+    parts += [flare(m) for m in tub]
+    for sx in (-1, 1):                                   # onderstel: twee langsliggers en buffers
+        parts.append(box(sx * W * 0.3 - 0.07, sx * W * 0.3 + 0.07, 0.24, y0 + 0.005, -L * 0.5 - 0.12, L * 0.5 + 0.12, "M_Env_TimberDark", 0.025))
+    for sz in (-1, 1):
+        parts.append(box(-W * 0.42, W * 0.42, 0.22, 0.36, sz * (L * 0.5 + 0.12) - 0.06, sz * (L * 0.5 + 0.12) + 0.06, "M_Env_Timber", 0.03))
+        parts.append(mk.cylinder(0.05, 0.08, 8, 0.01, mat="M_Env_IronBand", axis="z").transform(t=(0, 0.29, sz * (L * 0.5 + 0.22))))
+    rw = 0.2
+    for sz in (-L * 0.3, L * 0.3):
+        parts.append(mk.cylinder(0.035, W + 0.08, 8, 0.0, mat="M_Env_IronBand", axis="x").transform(t=(0, rw, sz)))
+        for sx in (-1, 1):
+            x = sx * (W * 0.5 + 0.02)
+            parts.append(mk.cylinder(rw, 0.07, 16, 0.02, mat="M_Env_IronBand", axis="x").transform(t=(x, rw, sz)))
+            parts.append(mk.cylinder(rw + 0.035, 0.025, 16, 0.006, mat="M_Env_IronBand", axis="x").transform(t=(x - sx * 0.045, rw, sz)))
+            parts.append(mk.cylinder(rw * 0.68, 0.075, 12, 0.01, mat="M_Env_TimberDark", axis="x").transform(t=(x + sx * 0.012, rw, sz)))
+            for k in range(4):                           # vier spaken op de buitenkant
+                ang = k * math.pi / 4 + 0.3
+                d = np.array([0, math.cos(ang), math.sin(ang)]) * rw * 0.62
+                c = np.array([x + sx * 0.05, rw, sz])
+                parts.append(beam(tuple(c - d), tuple(c + d), 0.04, "M_Env_IronBand", 0.01))
+            parts.append(mk.cylinder(0.055, 0.05, 8, 0.01, mat="M_Env_IronBand", axis="x").transform(t=(x + sx * 0.07, rw, sz)))
+    # goud: bolle berg met ronde klompen erop
+    gw, gl = W * 0.5, L * 0.5
+    parts.append(blob(gw * 0.98, 0.26, gl * 0.98, rng, 0.03, seg=10, rings=5, mat="M_Env_Gold").transform(t=(0, H - 0.04, 0)))
+    for k in range(26):
+        u, v = rng.uniform(-0.85, 0.85), rng.uniform(-0.85, 0.85)
+        if u * u + v * v > 0.8:
+            continue
+        sz = rng.uniform(0.08, 0.15)
+        y = H - 0.04 + 0.26 * math.sqrt(max(0.0, 1 - u * u - v * v)) - sz * 0.25
+        parts.append(blob(sz, sz * 0.85, sz, rng, 0.06, seg=7, rings=5, mat="M_Env_Gold").transform(t=(u * gw, y, v * gl)))
+    # houweel schuin op de berg
+    parts.append(beam((W * 0.34, H + 0.1, -L * 0.48), (-W * 0.1, H + 0.38, L * 0.22), 0.06, "M_Env_Timber", 0.012))
+    head = np.array([-W * 0.1, H + 0.38, L * 0.22])
+    parts.append(beam(tuple(head + np.array([0.02, -0.22, 0.03])), tuple(head + np.array([-0.02, 0.22, -0.03])), 0.065, "M_Env_IronBand", 0.01))
     return mk.merge(*parts)
+
+
+def _flare(m, y0, y1, k):
+    """Bak die naar boven uitloopt: schaal x en z met de hoogte (k = extra breedte bovenaan)."""
+    V = m.V.copy()
+    f = 1 + k * np.clip((V[:, 1] - y0) / (y1 - y0), 0, 1.2)
+    V[:, 0] *= f
+    V[:, 2] *= 1 + (f - 1) * 0.6
+    m.V = V
+    return m
 
 
 def mine_crane(rng):

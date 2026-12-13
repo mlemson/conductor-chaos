@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Env_Bush
+    second: {fileID: 2100000, guid: f69f6c574081197df2c9be6daa74dd3e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Env_Trunk
     second: {fileID: 2100000, guid: f91e64aa1926be43450277a03e97ba71, type: 2}
   - first:

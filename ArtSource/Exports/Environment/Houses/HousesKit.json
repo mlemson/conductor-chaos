@@ -1,5 +1,60 @@
 {
   "assets": {
+    "House_Alpine_MountainHut_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Alpine_MountainHut_01.fbx",
+      "tris": 10434,
+      "min": [
+        -2.797,
+        -0.32,
+        -3.758
+      ],
+      "max": [
+        2.797,
+        4.901,
+        4.1
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_Bush",
+        "M_Env_CactusFlower",
+        "M_Env_HouseTimber",
+        "M_Env_HouseTimberDark",
+        "M_Env_IronBand",
+        "M_Env_Lantern",
+        "M_Env_Log",
+        "M_Env_RoofTile",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterRed",
+        "M_Env_Window"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            2.14,
+            0.0
+          ],
+          "size": [
+            4.4,
+            4.281,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            4.2,
+            0.36,
+            1.3
+          ]
+        }
+      ]
+    },
     "House_Desert_Adobe_01": {
       "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Adobe_01.fbx",
       "tris": 3536,
@@ -110,12 +165,12 @@
       "min": [
         -3.57,
         -0.25,
-        -2.917
+        -2.887
       ],
       "max": [
         3.57,
         3.927,
-        4.417
+        4.387
       ],
       "materials": [
         "M_Env_AdobeLight",
@@ -250,7 +305,7 @@
       "min": [
         -4.373,
         -0.25,
-        -2.936
+        -2.909
       ],
       "max": [
         4.6,
@@ -458,7 +513,7 @@
       "tris": 4360,
       "min": [
         -4.193,
-        -0.3,
+        -0.731,
         -3.953
       ],
       "max": [
@@ -469,9 +524,9 @@
       "materials": [
         "M_Env_Brass",
         "M_Env_HouseTimber",
+        "M_Env_HouseTimberDark",
         "M_Env_IronBand",
         "M_Env_Log",
-        "M_Env_PlankDark",
         "M_Env_RuinStoneDark",
         "M_Env_SnowSoft",
         "M_Env_Window"
@@ -508,7 +563,7 @@
       "tris": 10646,
       "min": [
         -3.84,
-        -0.3,
+        -0.587,
         -3.41
       ],
       "max": [
@@ -519,9 +574,9 @@
       "materials": [
         "M_Env_Brass",
         "M_Env_HouseTimber",
+        "M_Env_HouseTimberDark",
         "M_Env_Ice",
         "M_Env_Log",
-        "M_Env_PlankDark",
         "M_Env_RuinStone",
         "M_Env_RuinStoneDark",
         "M_Env_ShutterRed",
@@ -545,25 +600,25 @@
     },
     "House_Snow_MountainHut_01": {
       "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_MountainHut_01.fbx",
-      "tris": 6982,
+      "tris": 9220,
       "min": [
-        -3.337,
-        -0.3,
-        -2.82
+        -3.235,
+        -0.648,
+        -3.81
       ],
       "max": [
-        3.213,
-        5.013,
-        2.925
+        3.097,
+        5.092,
+        4.646
       ],
       "materials": [
         "M_Env_Brass",
         "M_Env_HouseTimber",
+        "M_Env_HouseTimberDark",
         "M_Env_Ice",
         "M_Env_IronBand",
         "M_Env_Lantern",
         "M_Env_Log",
-        "M_Env_PlankDark",
         "M_Env_RuinStone",
         "M_Env_RuinStoneDark",
         "M_Env_ShutterBlue",
@@ -575,19 +630,61 @@
         {
           "center": [
             0.0,
-            1.997,
+            2.14,
             0.0
           ],
           "size": [
-            5.2,
-            3.994,
-            3.8
+            4.4,
+            4.281,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            4.2,
+            0.36,
+            1.3
           ]
         }
       ]
     }
   },
   "prefabs": [
+    {
+      "name": "House_Alpine_MountainHut_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Alpine_MountainHut_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            2.14,
+            0.0
+          ],
+          "size": [
+            4.4,
+            4.281,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            4.2,
+            0.36,
+            1.3
+          ]
+        }
+      ]
+    },
     {
       "name": "House_Desert_Adobe_01",
       "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Adobe_01.fbx",
@@ -967,13 +1064,25 @@
         {
           "center": [
             0.0,
-            1.997,
+            2.14,
             0.0
           ],
           "size": [
-            5.2,
-            3.994,
-            3.8
+            4.4,
+            4.281,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            3.05
+          ],
+          "size": [
+            4.2,
+            0.36,
+            1.3
           ]
         }
       ]

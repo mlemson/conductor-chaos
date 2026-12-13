@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Env_Timber
+    second: {fileID: 2100000, guid: c6569ae4dde23387a129101006d7588f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Env_TimberDark
     second: {fileID: 2100000, guid: a619f1a1423cdd5fe7cc645a5626611c, type: 2}
   materials:

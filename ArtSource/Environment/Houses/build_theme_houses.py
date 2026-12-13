@@ -45,9 +45,11 @@ MATERIALS = {
     "M_Env_AdobeLight": (R["scarf_cream"][2], R["scarf_cream"], 0.05, 0.02, {"cells": 0.6, "cellSize": 0.9, "rim": 0.22}),
     "M_Env_DoorTeal": (R["backpack_teal"][3], R["backpack_teal"], 0.05, 0.10, {"cells": 0.2, "cellSize": 0.4}),
     "M_Env_Awning": (R["shirt_coral"][2], R["shirt_coral"], 0.05, 0.05, {"cells": 0.2, "cellSize": 0.6}),
+    # donker huishout op de grijsbruine gs_wood-ramp: interior_wood (M_Env_PlankDark) loopt naar oranje en vloekt met sneeuw en steen
+    "M_Env_HouseTimberDark": (R["gs_wood"][0], R["gs_wood"], 0.05, -0.24, {"cells": 0.4, "cellSize": 0.5}),
 }
 
-SNOW, ICE, LOG, PLANK, WOOD = "M_Env_SnowSoft", "M_Env_Ice", "M_Env_Log", "M_Env_PlankDark", "M_Env_HouseTimber"
+SNOW, ICE, LOG, PLANK, WOOD = "M_Env_SnowSoft", "M_Env_Ice", "M_Env_Log", "M_Env_HouseTimberDark", "M_Env_HouseTimber"
 STONE, STONE_DARK, LIT, SHUTTER = "M_Env_RuinStone", "M_Env_RuinStoneDark", "M_Env_Window", "M_Env_ShutterRed"
 ADOBE, TIMBER, TIMBER_DARK, HOLE, CLAY = "M_Env_Adobe", "M_Env_Timber", "M_Env_TimberDark", "M_Env_Opening", "M_Env_RoofTile"
 
@@ -167,6 +169,7 @@ def snow_roof(rng, W, D, H, pitch, eave=0.75, gable=0.75, snow=0.58, icicles=Tru
 
 def slope_ribs(s, run, pitch, ridge, length, th, r, step, mat, x0=0.1, z_margin=0.12):
     """Ribbels langs de helling op de bovenkant van een dakplaat (dikte th) aan kant s: golfplaat of holle pannen."""
+    run -= 0.03                          # 3 cm voor de dakrand: geen gedeeld kopvlak met de plaat
     L = (run - x0) / math.cos(pitch)
     n = np.array([s * math.sin(pitch), math.cos(pitch), 0.0])
     xm = s * (run + x0) / 2
@@ -200,7 +203,7 @@ def barrel(x, z, mat=TIMBER, h=0.85, r=0.33):
 
 def snow_drifts(rng, spots):
     """Half ingegraven sneeuwhopen: (x, z, rx, ry, rz)."""
-    return [blob(rx, ry, rz, rng, 0.08, seg=9, rings=4, mat=SNOW, flat_bottom=0.0).transform(t=(x, -0.12, z))
+    return [blob(rx, ry, rz, rng, 0.08, seg=9, rings=4, mat=SNOW).transform(t=(x, -0.12, z))
             for (x, z, rx, ry, rz) in spots]
 
 
@@ -278,61 +281,106 @@ def chalet(rng):
     return mk.merge(*parts), [walls]
 
 
-def mountain_hut(rng):
-    """Berghut: lage, dikke stenen muren, steil dak vol sneeuw (nok langs de voorgevel), afdakje boven de deur met een
-    lantaarn, blauwe luiken, ski's tegen de muur, brandhout en sneeuwhopen. Gebouwd met de voorkant naar +X."""
-    W, D, H = 1.9, 2.6, 2.4
-    pitch = math.radians(40)
+def mountain_hut(rng, snow=True):
+    """Berghut (Almhütte): lage stenen muren, steil zadeldak met de gevel naar voren (+Z) dat ver overstekt en op twee
+    palen een overdekte veranda vormt; houten gevel met staande latten en een rond raampje, bank onder het raam en lantaarn bij
+    de deur, bloembakken onder de luiken, schoorsteen en brandhout onder het achteroverstek.
+    snow=True: dikke sneeuw, ijspegels, ski's en sneeuwhopen; snow=False: dakplanken met ribbels en stenen op het
+    dak, geraniums en bloempotten."""
+    W, D, H = 2.2, 2.4, 2.3
+    pitch = math.radians(42)
+    t = math.tan(pitch)
+    shutter = "M_Env_ShutterBlue" if snow else SHUTTER
     parts = [box(-W, W, -0.3, H, -D, D, STONE, 0.1, soft=True),
-             box(-W - 0.08, W + 0.08, -0.3, 0.35, -D - 0.08, D + 0.08, STONE_DARK, 0.06, soft=True)]
-    roof, ridge = snow_roof(rng, W, D, H, pitch, eave=0.6, gable=0.5, snow=0.5, roll=0.25)
+             box(-W - 0.08, W + 0.08, -0.32, 0.32, -D - 0.08, D + 0.08, STONE_DARK, 0.06, soft=True),
+             box(-W - 0.06, W + 0.06, H - 0.12, H + 0.06, -D - 0.06, D + 0.06, PLANK, 0.03)]
+    if snow:
+        roof, ridge = snow_roof(rng, W, D, H, pitch, eave=0.5, gable=1.35, snow=0.45, roll=0.22)
+    else:
+        roof, ridge = snow_roof(rng, W, D, H, pitch, eave=0.5, gable=1.35, snow=0, ribs=(0.045, 0.34, WOOD))
     parts += roof
-    parts.append(mk.prism([(-W + 0.02, H - 0.02), (W - 0.02, H - 0.02), (0.0, ridge + 0.04)], -D, D, 0.03, mat=STONE))
-    # deur met afdakje en lantaarn (lokaal: voorgevel naar +Z, later op +X)
-    du = 0.6
-    canopy = [box(-0.8, 0.8, 0.0, 0.1, -0.05, 0.95, PLANK, 0.02).transform(R=mk.rot_x(0.28)),
-              box(-0.84, 0.84, 0.07, 0.3, -0.05, 1.0, SNOW, 0.09, soft=True).transform(R=mk.rot_x(0.28))]
-    for x in (-0.68, 0.68):
-        canopy.append(desert.beam((x, -0.55, -0.02), (x, 0.02, 0.62), 0.09, PLANK))
-    parts.append(on_wall(mk.merge(*canopy), "+x", du, 2.25, W))
-    parts.append(on_wall(plank_door(0.9, 1.85, mat=PLANK, frame=WOOD, pane=None), "+x", du, 0.0, W))
-    parts.append(on_wall(box(-0.7, 0.7, -0.3, 0.38, -0.1, 0.5, STONE_DARK, 0.04), "+x", du, 0.0, W))
+    parts.append(mk.prism([(-W + 0.02, H + 0.06), (W - 0.02, H + 0.06), (0.0, ridge + 0.04)], -D, D, 0.03, mat=WOOD))
+    # gevels: staande latten rond een rond raampje (voor) of een klein raam (achter)
+    for side in ("+z", "-z"):
+        for x in np.arange(-W + 0.3, W - 0.2, 0.27):
+            y1 = ridge - abs(x) * t - 0.22 - 0.135 * t
+            lo, hi = (H + 0.62, H + 1.33) if abs(x) < 0.42 else (None, None)
+            for ya, yb in ((H + 0.16, y1),) if lo is None else ((H + 0.16, lo), (hi, y1)):
+                if yb - ya > 0.15:
+                    parts.append(on_wall(box(x - 0.05, x + 0.05, ya, yb, 0.0, 0.04, PLANK, 0.012), side, 0.0, 0.0, D))
+        parts.append(on_wall(window(0.42, 0.45), side, 0.0, H + 0.98, D + 0.02))
+    # veranda: plankenvloer, trapje, twee palen met een dwarsbalk onder het gevel-overstek
+    pz0, pz1 = D, D + 1.3
+    parts.append(box(-W + 0.1, W - 0.1, -0.2, 0.18, pz0 - 0.02, pz1, PLANK, 0.03))
+    parts.append(box(-0.75, 0.75, -0.2, 0.05, pz1, pz1 + 0.4, STONE_DARK, 0.04))
+    for x in (-W + 0.32, W - 0.32):
+        top = ridge - abs(x) * t - 0.02
+        parts.append(box(x - 0.1, x + 0.1, 0.16, top, pz1 - 0.3, pz1 - 0.1, PLANK, 0.025))
+        parts.append(desert.beam((x, H - 0.45, pz1 - 0.2), (x * 0.6, H + 0.04, pz1 - 0.8), 0.09, PLANK, 0.015))
+    parts.append(box(-W + 0.2, W - 0.2, H - 0.2, H + 0.02, pz1 - 0.29, pz1 - 0.11, PLANK, 0.025))
+    parts.append(on_wall(plank_door(0.95, 1.9, mat=WOOD, frame=PLANK, pane=LIT), "+z", 0.0, 0.2, D + 0.012))
     lantern = [box(-0.03, 0.03, -0.03, 0.03, -0.02, 0.22, "M_Env_IronBand", 0.01),
                box(-0.09, 0.09, -0.26, 0.0, 0.14, 0.32, "M_Env_IronBand", 0.02),
                box(-0.065, 0.065, -0.235, -0.025, 0.12, 0.34, "M_Env_Lantern", 0.015),
                lathe([(0.0, 0.0), (0.13, 0.0), (0.0, 0.1)], 4, "M_Env_IronBand", phase=math.pi / 4).transform(t=(0, -0.005, 0.23))]
-    parts.append(on_wall(mk.merge(*lantern), "+x", du + 0.78, 1.95, W))
-    blue = "M_Env_ShutterBlue"
-    parts.append(on_wall(window(0.6, 0.65, shutters=blue, snow=True), "+x", -1.45, 1.4, W))
-    for u in (-1.3, 1.3):
-        parts.append(on_wall(window(0.6, 0.65, shutters=blue, snow=True), "-x", u, 1.4, W))
-    for side in ("+z", "-z"):
-        parts.append(on_wall(window(0.6, 0.65, shutters=blue, snow=True), side, 0.0, 1.4, D))
-        parts.append(on_wall(window(0.36, 0.4), side, 0.0, H + 0.75, D))
+    parts.append(on_wall(mk.merge(*lantern), "+z", -0.75, 2.05, D))
+    bench = [box(0.0, 1.1, 0.42, 0.5, 0.05, 0.45, WOOD, 0.02)]          # bank onder het rechterraam, muur als leuning
+    for x in (0.1, 1.0):
+        for z in (0.1, 0.38):
+            bench.append(box(x - 0.04, x + 0.04, 0.0, 0.42, z - 0.035, z + 0.035, PLANK, 0.012))
+    parts.append(on_wall(mk.merge(*bench), "+z", 0.9, 0.18, D + 0.01))
+    # ramen met luiken en bloembakken
+    def flower_box(w):
+        fb = [box(-w / 2, w / 2, -0.24, 0.0, 0.02, 0.3, PLANK, 0.02)]
+        if snow:
+            fb.append(box(-w / 2 + 0.02, w / 2 - 0.02, -0.03, 0.08, 0.04, 0.28, SNOW, 0.035, soft=True))
+            return mk.merge(*fb)
+        fb.append(blob(w / 2, 0.12, 0.14, rng, 0.1, seg=8, rings=4, mat="M_Env_Bush").transform(t=(0, 0.02, 0.16)))
+        for k in range(7):
+            fb.append(blob(0.06, 0.055, 0.06, rng, 0.05, seg=5, rings=3, mat="M_Env_CactusFlower")
+                      .transform(t=(-w / 2 + 0.1 + k * (w - 0.2) / 6, 0.12 + 0.04 * (k % 2), 0.12 + 0.07 * (k % 2))))
+        return mk.merge(*fb)
+    wins = [("+z", -1.45), ("+z", 1.45), ("-z", -1.1), ("-z", 1.1), ("+x", -0.8), ("+x", 0.8), ("-x", 0.0)]
+    for side, u in wins:
+        half = D if "z" in side else W
+        parts.append(on_wall(window(0.6, 0.7, shutters=shutter, snow=snow), side, u, 1.35, half))
+        if (side, u) != ("+z", 1.45) and (side == "+z" or not snow):
+            parts.append(on_wall(flower_box(0.86), side, u, 0.78, half))
     # schoorsteen
-    cx, cz, top = -0.55, 1.5, ridge + 0.8
-    parts.append(box(cx - 0.28, cx + 0.28, ridge - 1.4, top, cz - 0.28, cz + 0.28, STONE_DARK, 0.05, soft=True))
-    parts.append(box(cx - 0.34, cx + 0.34, top - 0.06, top + 0.07, cz - 0.34, cz + 0.34, STONE, 0.04))
-    parts.append(blob(0.3, 0.13, 0.3, rng, 0.06, seg=8, rings=4, mat=SNOW).transform(t=(cx, top + 0.09, cz)))
-    # ski's en stokken tegen de voorgevel, rechts van de deur
-    skis = []
-    for u, mat in ((1.75, "M_Env_ShutterRed"), (1.95, "M_Env_ShutterRed")):
-        ski = mk.merge(box(-0.045, 0.045, 0.0, 1.7, -0.015, 0.015, mat, 0.008),
-                       box(-0.028, 0.028, 1.6, 1.78, -0.015, 0.04, mat, 0.008).transform(t=(0, 0, 0.0)))
-        skis.append(ski.transform(R=mk.rot_x(-0.2), t=(u, 0.0, 0.42)))
-    for u, yb in ((2.2, 0.14), (2.32, 0.18)):
-        skis.append(limb((u, 0.0, 0.36), (u, 1.4, 0.05), 0.018, 0.015, "M_Env_IronBand", 5))
-        skis.append(mk.cylinder(0.07, 0.015, 8, 0.0, mat="M_Env_IronBand", axis="y").transform(t=(u, yb, 0.36 - yb * 0.22)))
-    parts.append(on_wall(mk.merge(*skis), "+x", 0.0, -0.05, W))
-    # brandhout tegen de achtergevel (-Z), sneeuwhopen
+    cx, cz, top = -1.0, -1.0, ridge + 0.55
+    parts.append(box(cx - 0.3, cx + 0.3, ridge - 1.5, top, cz - 0.3, cz + 0.3, STONE_DARK, 0.05, soft=True))
+    parts.append(box(cx - 0.36, cx + 0.36, top - 0.06, top + 0.07, cz - 0.36, cz + 0.36, STONE, 0.04))
+    if snow:
+        parts.append(blob(0.32, 0.13, 0.32, rng, 0.06, seg=8, rings=4, mat=SNOW).transform(t=(cx, top + 0.09, cz)))
+    # brandhout onder het achteroverstek
     for k in range(3):
-        for j in range(5 - k):
-            x = -1.1 + j * 0.3 + k * 0.15
+        for j in range(6 - k):
+            x = -1.0 + j * 0.3 + k * 0.15
             parts.append(mk.cylinder(0.14, 0.62, 7, 0.02, mat=LOG, axis="z")
-                         .transform(R=mk.rot_z(rng.uniform(0, 1)), t=(x, 0.12 + k * 0.25, -D - 0.3)))
-    parts += snow_drifts(rng, ((W + 0.15, -1.6, 0.7, 0.42, 0.8), (-W - 0.1, 0.9, 0.8, 0.5, 1.2), (-W - 0.15, -1.6, 0.6, 0.4, 0.7),
-                               (0.9, D + 0.15, 0.9, 0.45, 0.6), (-0.8, -D - 0.1, 0.8, 0.35, 0.5)))
-    return turned(mk.merge(*parts), [{"center": [0.0, ridge / 2, 0.0], "size": [2 * W, ridge, 2 * D]}])
+                         .transform(R=mk.rot_z(rng.uniform(0, 1)), t=(x, 0.12 + k * 0.25, -D - 0.45)))
+    if snow:
+        skis = []
+        for u, mat in ((1.75, "M_Env_ShutterRed"), (1.95, "M_Env_ShutterRed")):
+            ski = mk.merge(box(-0.045, 0.045, 0.0, 1.7, -0.015, 0.015, mat, 0.008),
+                           box(-0.028, 0.028, 1.6, 1.78, -0.015, 0.04, mat, 0.008))
+            skis.append(ski.transform(R=mk.rot_x(-0.2), t=(u, 0.0, 0.42)))
+        for u, yb in ((2.2, 0.14), (2.32, 0.18)):
+            skis.append(limb((u, 0.0, 0.36), (u, 1.4, 0.05), 0.018, 0.015, "M_Env_IronBand", 5))
+            skis.append(mk.cylinder(0.07, 0.015, 8, 0.0, mat="M_Env_IronBand", axis="y").transform(t=(u, yb, 0.36 - yb * 0.22)))
+        parts.append(on_wall(mk.merge(*skis), "+x", -0.6, -0.05, W))
+        parts += snow_drifts(rng, ((W + 0.15, -1.4, 0.7, 0.42, 0.8), (-W - 0.1, 1.2, 0.8, 0.5, 1.0),
+                                   (-W - 0.15, -1.5, 0.6, 0.4, 0.7), (-1.6, pz1 + 0.35, 0.8, 0.4, 0.6), (1.7, pz1 + 0.3, 0.7, 0.35, 0.5)))
+    else:
+        for s in (-1, 1):                                # stenen op het dak houden de planken vast
+            for x, z in ((0.7, -1.9), (1.4, -0.4), (0.9, 1.1), (1.6, 2.6)):
+                r = rng.uniform(0.16, 0.22)
+                y = ridge - x * t + 0.16 / math.cos(pitch) + 0.045 + r * 0.5
+                parts.append(blob(r, r * 0.75, r, rng, 0.1, seg=6, rings=4, mat=STONE).transform(t=(s * x, y, z + s * 0.3)))
+        for x in (-0.9, 0.9):
+            parts += flower_pot(rng, x, pz1 + 0.15, y=0.03, sc=0.9)
+    walls = {"center": [0.0, ridge / 2, 0.0], "size": [2 * W, ridge, 2 * D]}
+    porch = {"center": [0.0, 0.0, (pz0 + pz1) / 2], "size": [2 * W - 0.2, 0.36, pz1 - pz0]}
+    return mk.merge(*parts), [walls, porch]
 
 
 def a_frame(rng):
@@ -794,6 +842,7 @@ def ranch_house(rng):
 def build(rng_for):
     return {"House_Snow_Chalet_01": (chalet(rng_for(81)), 200, 0.30),
             "House_Snow_MountainHut_01": (mountain_hut(rng_for(82)), 200, 0.30),
+            "House_Alpine_MountainHut_01": (mountain_hut(rng_for(84), snow=False), 200, 0.30),
             "House_Snow_AFrame_01": (a_frame(rng_for(83)), 200, 0.30),
             "House_Desert_Adobe_01": (adobe_house(rng_for(91)), 200, 0.30),
             "House_Desert_Dome_01": (dome_house(rng_for(92)), 200, 0.30),

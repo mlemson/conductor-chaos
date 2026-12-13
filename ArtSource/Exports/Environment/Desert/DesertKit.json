@@ -388,20 +388,21 @@
     },
     "MineCart_Gold_01": {
       "fbx": "Assets/Art/Models/Environment/Desert/MineCart_Gold_01.fbx",
-      "tris": 2424,
+      "tris": 10660,
       "min": [
-        -0.6,
-        0.0,
-        -0.84
+        -0.636,
+        -0.035,
+        -1.01
       ],
       "max": [
-        0.6,
-        0.956,
-        0.84
+        0.636,
+        1.385,
+        1.01
       ],
       "materials": [
         "M_Env_Gold",
         "M_Env_IronBand",
+        "M_Env_Timber",
         "M_Env_TimberDark"
       ]
     },

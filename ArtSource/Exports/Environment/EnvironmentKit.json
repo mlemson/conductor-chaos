@@ -925,18 +925,19 @@
     "Tree_Willow_01": {
       "category": "Trees",
       "fbx": "Assets/Art/Models/Environment/Trees/Tree_Willow_01.fbx",
-      "tris": 2392,
+      "tris": 3980,
       "min": [
-        -2.501,
-        -0.179,
-        -2.479
+        -2.802,
+        -0.171,
+        -2.541
       ],
       "max": [
-        2.543,
-        5.475,
-        2.587
+        2.453,
+        4.968,
+        2.686
       ],
       "materials": [
+        "M_Env_Bush",
         "M_Env_Trunk",
         "M_Env_Willow"
       ]

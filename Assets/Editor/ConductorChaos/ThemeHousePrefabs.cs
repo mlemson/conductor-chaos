@@ -79,7 +79,7 @@ namespace ConductorChaos.EditorTools
                     var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
                     ground.transform.SetPositionAndRotation(origin + Vector3.down * 0.02f, Quaternion.identity);
                     ground.transform.localScale = Vector3.one * 12f;
-                    string groundMat = house.name.Contains("Desert") ? "M_Env_DesertSand" : "M_Env_Snow";
+                    string groundMat = house.name.Contains("Desert") ? "M_Env_DesertSand" : house.name.Contains("Snow") ? "M_Env_Snow" : "M_Env_Grass";
                     ground.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/Materials/Environment/{groundMat}.mat");
                     var camera = new GameObject("HouseShotCamera").AddComponent<Camera>();
                     SceneManager.SetActiveScene(previous);

@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Env_HouseTimberDark
+    second: {fileID: 2100000, guid: 689283aefc2e85435abce628e44b72b7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Env_Ice
     second: {fileID: 2100000, guid: 9af0e8b454dca7c1136e1f0383d06d47, type: 2}
   - first:
@@ -34,11 +39,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Env_Log
     second: {fileID: 2100000, guid: 570bb417747fa943e7081af8e826d23c, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Env_PlankDark
-    second: {fileID: 2100000, guid: 336413399fae4c920cda47b58903bb2c, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

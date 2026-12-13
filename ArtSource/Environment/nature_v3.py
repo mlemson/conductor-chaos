@@ -197,38 +197,72 @@ def birch(rng, leaf="M_Env_LeafBirch", height=6.0):
     return mk.merge(*parts, *crown(rng, centers, leaf, 0.12))
 
 
+def sweep(path, side, widths, thick, mat, seg=6):
+    """Dichte, afgeplatte buis langs een pad (lijst punten) met vaste zijrichting; breedte per punt, puntige uiteinden."""
+    P = np.asarray(path, float)
+    side = np.asarray(side, float) / np.linalg.norm(side)
+    V, F, rings = [tuple(P[0])], [], []
+    for i, p in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+        n = np.cross(t / np.linalg.norm(t), side)
+        n /= np.linalg.norm(n)
+        idx = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            idx.append(len(V))
+            V.append(tuple(p + side * widths[i] * math.cos(a) + n * thick[i] * math.sin(a)))
+        rings.append(idx)
+    V.append(tuple(P[-1] + (P[-1] - P[-2]) * 0.6))
+    for k in range(seg):
+        k2 = (k + 1) % seg
+        F.append((0, rings[0][k2], rings[0][k]))
+        F.append((rings[-1][k], rings[-1][k2], len(V) - 1))
+    for r0, r1 in zip(rings[:-1], rings[1:]):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            F.append((r0[k], r0[k2], r1[k2], r1[k]))
+    m = mk.Mesh(np.array(V, float), F, [mat] * len(F))
+    m.sharp = True
+    return mk._orient_closed(m)
+
+
 def willow(rng, height=5.0):
-    """Treurwilg: knoestige stam met drie boogtakken, bolle koepel en een gordijn van dikke, ronde hangende plukken
-    (lathe-druppels, geen dunne platen) met een geschulpte zoom."""
-    tr, lf = "M_Env_Trunk", "M_Env_Willow"
-    h0 = height * 0.42
-    parts = [limb((0, -0.15, 0), (0.18, h0, 0.08), 0.36, 0.25, tr, 7),
-             lathe([(0.0, -0.1), (0.58, -0.1), (0.38, 0.3), (0.0, 0.36)], 7, tr)]
-    for k in range(3):                                   # boogtakken naar de rand van de koepel
+    """Treurwilg als fontein: knoestige stam, en twijgbundels die vanuit de top omhoog en naar buiten boggen en dan
+    als een gordijn neerhangen (afgeplatte, taps toelopende buizen; binnenste laag donkerder), met een geschulpte zoom."""
+    tr = "M_Env_Trunk"
+    h0 = height * 0.5
+    parts = [limb((0, -0.15, 0), (0.15, h0, 0.05), 0.38, 0.22, tr, 7),
+             lathe([(0.0, -0.1), (0.6, -0.1), (0.4, 0.3), (0.0, 0.36)], 7, tr)]
+    for k in range(3):
         a = 2 * math.pi * k / 3 + rng.uniform(-0.25, 0.25)
-        mid = (math.cos(a) * 0.7, h0 + 0.8, math.sin(a) * 0.7)
-        tip = (math.cos(a) * 1.35, h0 + 1.25, math.sin(a) * 1.35)
-        parts += [limb((0.18, h0 - 0.1, 0.08), mid, 0.2, 0.13, tr, 6), limb(mid, tip, 0.13, 0.07, tr, 5)]
-    top = height * 0.8
-    centers = [(0, top + 0.1, 0, 1.6)] + [(math.cos(a) * 1.4, top - 0.35, math.sin(a) * 1.4, rng.uniform(1.0, 1.15))
-                                     for a in (2 * math.pi * (k + rng.uniform(-0.1, 0.1)) / 5 for k in range(5))]
-    parts += crown(rng, centers, lf, 0.08)
-    # twee lagen hangende plukken (zelfde twee materialen als voorheen: de Bergland-propslijst onthoudt ze), zoom op wisselende hoogte zodat de stamvoet zichtbaar blijft
-    for ring, (n, R, y_lo, y_hi, w, mat) in enumerate([(16, 1.95, 0.75, 1.6, 0.42, lf), (10, 1.3, 1.2, 1.9, 0.42, lf)]):
+        parts.append(limb((0.15, h0 - 0.4, 0.05), (math.cos(a) * 0.8, h0 + 0.9, math.sin(a) * 0.8), 0.17, 0.09, tr, 6))
+    top = height * 0.86
+    parts.append(blob(1.4, 0.6, 1.4, rng, 0.08, seg=9, rings=5, mat="M_Env_Willow").transform(t=(0, top + 0.05, 0)))
+    for ring, (n, reach, y_lo, y_hi, mat) in enumerate([(20, 1.0, 0.7, 1.5, "M_Env_Willow"),
+                                                       (15, 0.7, 1.2, 2.1, "M_Env_Bush")]):
         for k in range(n):
-            a = 2 * math.pi * (k + rng.uniform(-0.25, 0.25)) / n + ring * 0.3
-            y0, y1 = top - 0.3 - ring * 0.15, rng.uniform(y_lo, y_hi)
-            L = y0 - y1
-            ww = w * rng.uniform(0.85, 1.15)
-            prof = [(0.0, y1), (ww * 0.5, y1 + 0.12), (ww * 0.85, y1 + L * 0.25), (ww, y1 + L * 0.5), (ww * 0.95, y1 + L * 0.75),
-                    (ww * 0.8, y0), (0.0, y0 + 0.12)]
-            prof = [(r * rng.uniform(0.92, 1.08) if 0 < i < 6 else r, y) for i, (r, y) in enumerate(prof)]
-            lobe = lathe(prof, 7, mat, phase=rng.uniform(0, 1))
-            f = np.clip((y0 - lobe.V[:, 1]) / L, 0, 1)   # 0 boven, 1 onder
-            lobe.V[:, 0] *= 0.78                         # bijna rond: een volle pluk, geen plaat
-            lobe.V[:, 0] += 0.25 * np.sin(f * math.pi * 0.8)
-            lobe.V[:, 2] += f * rng.uniform(-0.15, 0.15) # elke pluk zwaait een tikje opzij
-            parts.append(lobe.transform(R=mk.rot_y(-a), t=(math.cos(a) * R, 0, math.sin(a) * R)))
+            a = 2 * math.pi * (k + 0.5 * ring + rng.uniform(-0.2, 0.2)) / n
+            u, side = np.array([math.cos(a), 0, math.sin(a)]), np.array([-math.sin(a), 0, math.cos(a)])
+            R = 2.25 * reach * rng.uniform(0.92, 1.08)
+            lift = rng.uniform(0.2, 0.4) * (1.1 - 0.3 * ring)
+            y_end = rng.uniform(y_lo, y_hi)
+            sway = rng.uniform(-0.25, 0.25)
+            dy = rng.uniform(-0.05, 0.05)                 # geen twee bundels op exact dezelfde hoogte (z-fighting)
+            pts, w, th = [], [], []
+            ts = np.linspace(0, 1, 9)
+            for t in ts:
+                if t < 0.45:                              # boog: van de top omhoog en naar buiten
+                    q = t / 0.45
+                    r = 0.25 + (R - 0.25) * math.sin(q * math.pi / 2)
+                    y = top + lift * math.sin(q * math.pi) - 0.35 * q * q
+                else:                                     # val: bijna recht naar beneden, iets uitwaaierend
+                    q = (t - 0.45) / 0.55
+                    r = R + 0.25 * math.sin(q * math.pi * 0.6)
+                    y = (top - 0.35) + (y_end - (top - 0.35)) * q
+                pts.append(u * r + side * sway * max(0, t - 0.45) + np.array([0, y + dy, 0]))
+                w.append(0.42 * (1.0 - 0.7 * t ** 1.6) + 0.05)
+                th.append(0.2 * (1.0 - 0.55 * t) + 0.04)
+            parts.append(sweep(pts, side, w, th, mat))
     return mk.merge(*parts)
 
 
