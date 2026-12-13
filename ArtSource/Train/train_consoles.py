@@ -12,7 +12,7 @@ bestuurder af, lokale Z = naar rechts), zodat je ze in Unity simpel kunt animere
   Lamp_Green/Yellow/Red   indicatielampjes (materiaal wisselen of aan/uit zetten)
 
 Knoppen per stijl:
-  60s   Button_Horn (geel), Button_Alarm (rood), Switch_Lights / Switch_Wiper / Switch_Fan
+  60s   Button_Horn (geel), Button_Alarm (rood), Button_Start (groen), Switch_Lights / Switch_Wiper / Switch_Fan
   2020  Button_Start (groen), Button_Stop (rood), Button_Doors (crème, twee deurbladen met pijltjes — het
         pauzesymbool uit het blad is vervangen omdat het nergens op sloeg), Button_Horn (geel),
         Button_Lights en Button_Wiper (rond)
@@ -198,6 +198,7 @@ def add_console(car, style, xw=None):
         static += [face.plate(0.15 + 0.035 * k, 0.165 + 0.035 * k, 0.66, 0.76, 0.03, H_SUB + 0.011, m("Trim"), 0.003) for k in range(3)]
         button("Button_Horn", desk, 0.25, -0.60, "Interact", "horn")
         button("Button_Alarm", desk, 0.25, -0.36, "Hot", "alarm", icon_mat="Cream")
+        button("Button_Start", desk, 0.25, -0.14, "Go", "go", size=0.13)
         static.append(desk.plate(0.045, 0.14, -0.74, -0.22, -0.001, H_SUB, m(S["dark"])))           # schakelaars
         for (name, u, icon) in (("Switch_Lights", -0.63, "lights"), ("Switch_Wiper", -0.48, "wiper"), ("Switch_Fan", -0.33, "fan")):
             sw = mk.merge(mk.cylinder(0.022, 0.085, 8, 0.008, mat=m("Cream"), axis="y").transform(t=(0, 0.04, 0)),

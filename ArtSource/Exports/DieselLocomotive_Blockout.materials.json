@@ -1,9 +1,9 @@
 {
   "model": "DieselLocomotive_Blockout",
   "stats": {
-    "parts": 53,
-    "tris": 58696,
-    "verts": 31245,
+    "parts": 54,
+    "tris": 59111,
+    "verts": 31459,
     "materials": 24
   },
   "repairPoints": [
