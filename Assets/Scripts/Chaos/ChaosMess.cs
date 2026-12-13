@@ -72,6 +72,15 @@ namespace ConductorChaos.Chaos
 
         internal static ChaosMess Current { get; private set; }
 
+        internal event Action<Kind, Vector3> Scrubbed;
+        internal bool HasSpill(Kind kind, Vector3 point)
+        {
+            for (int i = 0; i < spots.Count; i++)
+                if ((Kind)spots[i].Kind == kind && TryPosition(spots[i], out var at) &&
+                    (point - at).sqrMagnitude < .25f) return true;
+            return false;
+        }
+
         public void Configure(GameObject[] kindModels) => models = kindModels;
 
         private void Awake() => spots = new NetworkList<Spot>();
@@ -155,7 +164,12 @@ namespace ConductorChaos.Chaos
                 flat.y = 0f;
                 if (flat.sqrMagnitude > reach * reach) continue;
                 int left = spot.Amount - Mathf.Max(1, Mathf.RoundToInt(scrub * 255f));
-                if (left <= 25) { spots.RemoveAt(i); continue; }
+                if (left <= 25)
+                {
+                    spots.RemoveAt(i);
+                    Scrubbed?.Invoke((Kind)spot.Kind, at);
+                    continue;
+                }
                 spot.Amount = (byte)left;
                 spots[i] = spot;
             }

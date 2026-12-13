@@ -2347,11 +2347,18 @@ namespace ConductorChaos.Playground
                     if (occupied) continue;
                     coal.isKinematic = true;
                     coalRestPoses[i] = new Pose(coalHomes[i], coalHomeRotations[i]);
-                    coal.position = home;
-                    coal.rotation = source.rotation * coalHomeRotations[i];
+                    coal.transform.SetPositionAndRotation(home, source.rotation * coalHomeRotations[i]);
                     coalAsleep[i] = true;
                     coalCalmTime[i] = 0f;
                     coal.gameObject.SetActive(true);
+                }
+                // A free ride moves the consist to another map after stoking setup.
+                // Rebase resting pieces before testing the firebox and loss distances.
+                if (coalAsleep[i] && !derailed && (coal.position - source.position).sqrMagnitude > 10000f)
+                {
+                    Pose rest = coalRestPoses[i];
+                    coal.position = source.position + source.rotation * rest.position;
+                    coal.rotation = source.rotation * rest.rotation;
                 }
                 Vector3 position = coal.position;
                 float reach = coalRadius[i] + 0.025f;

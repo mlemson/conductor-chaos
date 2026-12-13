@@ -17,15 +17,33 @@ namespace ConductorChaos.Stations
         {
             public string key;
             public Part[] parts;
+            public Bounds bounds;
+            public Vector3[] vertices;
+            public int[] triangles;
+            [NonSerialized] public Mesh shape;
         }
         public GameObject stationSign;
+        public Material terrainStyle;
+        public Material waterSurface;
+        public Material sky;
+        public TerrainLayer grass, rock, drySand, dryRock, snow;
         public Model[] models;
         readonly System.Collections.Generic.Dictionary<string,Model> lookup = new();
 
-        internal bool Place(string key, Transform parent, Vector3 position, float angle, float scale = 1f, bool solid = false)
+        internal void Prepare(System.Collections.Generic.List<Mesh> owned)
         {
-            if (lookup.Count == 0)
-                foreach (var item in models) lookup[item.key] = item;
+            lookup.Clear();
+            foreach (var model in models)
+            {
+                lookup[model.key] = model;
+                if (model.triangles == null || model.triangles.Length == 0) continue;
+                model.shape = new Mesh { name = model.key, vertices = model.vertices, triangles = model.triangles };
+                owned.Add(model.shape);
+            }
+        }
+
+        internal bool Place(string key, Transform parent, Vector3 position, float angle, float scale = 1f)
+        {
             if (!lookup.TryGetValue(key,out var model) || model.parts.Length == 0) return false;
             var root = new GameObject(key).transform;
             root.SetParent(parent, false);
@@ -44,13 +62,39 @@ namespace ConductorChaos.Stations
                 child.AddComponent<MeshFilter>().sharedMesh = part.mesh;
                 var renderer = child.AddComponent<MeshRenderer>();
                 renderer.sharedMaterials = part.materials;
+                if (key is "cloud" or "wisps")
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderers[i] = renderer;
-                if (solid) child.AddComponent<MeshCollider>().sharedMesh = part.mesh;
+            }
+            if (model.shape)
+                root.gameObject.AddComponent<MeshCollider>().sharedMesh = model.shape;
+            else if (key is "oak" or "birch" or "willow" or "beech" or "maple" or "chestnut" or
+                "pine" or "snowPine" or "fir" or "frostFir" or "farPine" or "cactus" or "lamp")
+            {
+                var trunk = root.gameObject.AddComponent<CapsuleCollider>();
+                trunk.radius = key == "lamp" ? .105f : .22f;
+                trunk.height = key == "lamp" ? 3f : 2.8f;
+                trunk.center = Vector3.up * (trunk.height * .5f);
+            }
+            else if (key is not ("cloud" or "wisps" or "grassTuft" or "flowers" or "reeds" or
+                     "scrub" or "balloon" or "balloonBlue" or "peak" or "ridgePair" or "mesa"))
+            {
+                var local = model.bounds;
+                if (key is "rock" or "granite" or "snowRock" or "boulder" or "crags" or "bush" or "blossom")
+                    local.size = Vector3.Scale(local.size, new Vector3(.76f, .9f, .76f));
+                Box(root.gameObject, local);
             }
             var lod = root.gameObject.AddComponent<LODGroup>();
             lod.SetLODs(new[] { new LOD(.012f, renderers) });
             lod.RecalculateBounds();
             return true;
+        }
+
+        static void Box(GameObject target, Bounds bounds)
+        {
+            var box = target.AddComponent<BoxCollider>();
+            box.center = bounds.center;
+            box.size = Vector3.Max(bounds.size, Vector3.one * .025f);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ConductorChaos.Stations;
+using Unity.Collections;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -12,13 +13,20 @@ namespace ConductorChaos.Editor
     internal sealed class HighlandPropsImport : IPreprocessBuildWithReport
     {
         const string Output = "Assets/Resources/HighlandProps.asset";
+        const string TerrainLayers = "Assets/Art/Terrain/Layers/";
         static readonly (string key, string path)[] Sources = {
             ("station", "Assets/Art/Prefabs/Station/Station_Building_Small.prefab"),
             ("bench", "Assets/Art/Prefabs/Station/Props/Prop_Bench.prefab"),
             ("lamp", "Assets/Art/Prefabs/Station/Props/Prop_LampPost.prefab"),
             ("planter", "Assets/Art/Prefabs/Station/Props/Prop_Planter.prefab"),
             ("cart", "Assets/Art/Prefabs/Station/Props/Prop_LuggageCart.prefab"),
+            ("coffeeStand", "Assets/Art/Prefabs/Station/Props/Prop_Crate.prefab"),
             ("crate", "Assets/Art/Prefabs/Station/Props/Prop_CrateStack.prefab"),
+            ("chalet", "Assets/Art/Prefabs/Houses/House_Snow_Chalet_01.prefab"),
+            ("alpineHut", "Assets/Art/Prefabs/Houses/House_Snow_MountainHut_01.prefab"),
+            ("aFrame", "Assets/Art/Prefabs/Houses/House_Snow_AFrame_01.prefab"),
+            ("adobe", "Assets/Art/Prefabs/Houses/House_Desert_Adobe_01.prefab"),
+            ("ranch", "Assets/Art/Prefabs/Houses/House_Desert_Ranch_01.prefab"),
             ("pine", "Assets/Art/Models/Environment/Trees/Tree_Pine_Medium_01.fbx"),
             ("snowPine", "Assets/Art/Models/Environment/Winter/Tree_Pine_Snow_Medium.fbx"),
             ("bush", "Assets/Art/Models/Environment/Trees/Bush_01.fbx"),
@@ -73,6 +81,20 @@ namespace ConductorChaos.Editor
             ("watermill", "Assets/Art/Models/Environment/Farm/Watermill_01.fbx"),
             ("hay", "Assets/Art/Models/Environment/Farm/Haystacks_01.fbx"),
             ("barn", "Assets/Art/Prefabs/Station/Farm/Farm_Barn.prefab"),
+            ("cliffLedge", "Assets/Art/Models/Environment/Cliffs/Stone/Cliff_Ledge_Low_Stone.prefab"),
+            ("beech", "Assets/Art/Models/Environment/Trees/Tree_Beech_Tall_01.fbx"),
+            ("maple", "Assets/Art/Models/Environment/Trees/Tree_Maple_Autumn_01.fbx"),
+            ("chestnut", "Assets/Art/Models/Environment/Trees/Tree_Chestnut_01.fbx"),
+            ("farPine", "Assets/Art/Models/Environment/Trees/Tree_Pine_Background_01.fbx"),
+            ("crags", "Assets/Art/Models/Environment/Cliffs/Stone/Cliff_Cluster_Tall_Stone.prefab"),
+            ("terrace", "Assets/Art/Models/Environment/Cliffs/Cliff_Cluster_Step.fbx"),
+            ("peak", "Assets/Art/Models/Environment/Mountains/Mountain_Back_01.fbx"),
+            ("ridgePair", "Assets/Art/Models/Environment/Mountains/Mountain_Back_02.fbx"),
+            ("mesa", "Assets/Art/Models/Environment/Desert/Mesa_Back_01.fbx"),
+            ("cloud", "Assets/Art/Models/Environment/Sky/Cloud_Cumulus_01.fbx"),
+            ("wisps", "Assets/Art/Models/Environment/Sky/Cloud_Wisp_01.fbx"),
+            ("scrub", "Assets/Art/Models/Environment/Desert/Desert_Scrub_01.fbx"),
+            ("grassTuft", "Assets/Art/Models/Environment/Plants/Grass_Tuft_01.fbx"),
         };
         public int callbackOrder => 0;
         public void OnPreprocessBuild(BuildReport report) => Rebuild();
@@ -108,7 +130,46 @@ namespace ConductorChaos.Editor
                     });
                 }
                 if (parts.Count == 0) throw new BuildFailedException("No visible Highland art: " + source.path);
-                models.Add(new HighlandProps.Model { key = source.key, parts = parts.ToArray() });
+                var model = new HighlandProps.Model { key = source.key, parts = parts.ToArray() };
+                // Store one local shape per model. The player needn't read the original FBX.
+                var vertices = new List<Vector3>();
+                var triangles = new List<int>();
+                foreach (var collider in prefab.GetComponentsInChildren<MeshCollider>())
+                {
+                    if (!collider.enabled || collider.isTrigger || !collider.sharedMesh) continue;
+                    var mesh = collider.sharedMesh;
+                    var matrix = prefab.transform.worldToLocalMatrix * collider.transform.localToWorldMatrix;
+                    using var data = MeshUtility.AcquireReadOnlyMeshData(mesh);
+                    using var points = new NativeArray<Vector3>(mesh.vertexCount, Allocator.Temp);
+                    data[0].GetVertices(points);
+                    int start = vertices.Count;
+                    foreach (var point in points) vertices.Add(matrix.MultiplyPoint3x4(point));
+                    for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                    {
+                        using var indices = new NativeArray<int>(mesh.GetSubMesh(sub).indexCount, Allocator.Temp);
+                        data[0].GetIndices(indices, sub);
+                        foreach (int index in indices) triangles.Add(start + index);
+                    }
+                }
+                model.vertices = vertices.ToArray();
+                model.triangles = triangles.ToArray();
+                bool first = true;
+                foreach (var part in model.parts)
+                {
+                    var matrix = Matrix4x4.TRS(part.position, part.rotation, part.scale);
+                    var b = part.mesh.bounds;
+                    for (int corner = 0; corner < 8; corner++)
+                    {
+                        var point = matrix.MultiplyPoint3x4(new Vector3(
+                            (corner & 1) == 0 ? b.min.x : b.max.x,
+                            (corner & 2) == 0 ? b.min.y : b.max.y,
+                            (corner & 4) == 0 ? b.min.z : b.max.z));
+                        if (first) model.bounds = new Bounds(point, Vector3.zero);
+                        else model.bounds.Encapsulate(point);
+                        first = false;
+                    }
+                }
+                models.Add(model);
             }
             var catalog = AssetDatabase.LoadAssetAtPath<HighlandProps>(Output);
             if (!catalog)
@@ -120,9 +181,23 @@ namespace ConductorChaos.Editor
                 "Assets/Art/Prefabs/Station/Props/Prop_StationSign.prefab");
             if (!catalog.stationSign || !catalog.stationSign.GetComponentInChildren<StationSign>())
                 throw new BuildFailedException("Missing Highland station sign or lettering");
+            catalog.sky = Load<Material>("Assets/Art/Lighting/M_Sky_Gradient.mat");
+            catalog.terrainStyle = Load<Material>("Assets/Art/Terrain/M_StylizedTerrain.mat");
+            catalog.waterSurface = Load<Material>("Assets/Art/Materials/Environment/M_Env_WaterSurface.mat");
+            catalog.grass = Load<TerrainLayer>(TerrainLayers + "TL_Grass.terrainlayer");
+            catalog.rock = Load<TerrainLayer>(TerrainLayers + "TL_Winter_Rock.terrainlayer");
+            catalog.drySand = Load<TerrainLayer>(TerrainLayers + "TL_Desert_Sand.terrainlayer");
+            catalog.dryRock = Load<TerrainLayer>(TerrainLayers + "TL_Desert_Rock.terrainlayer");
+            catalog.snow = Load<TerrainLayer>(TerrainLayers + "TL_Winter_Snow.terrainlayer");
             catalog.models = models.ToArray();
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
+        }
+
+        static T Load<T>(string path) where T : UnityEngine.Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset ? asset : throw new BuildFailedException("Missing Highland art: " + path);
         }
     }
 }

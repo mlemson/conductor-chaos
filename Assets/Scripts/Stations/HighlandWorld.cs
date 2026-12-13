@@ -17,7 +17,8 @@ namespace ConductorChaos.Stations
         readonly HighlandScenery scenery;
         readonly List<(BoxCollider target, Transform flag, int bit)> controls = new();
         readonly bool[] held = new bool[2];
-        readonly TextMesh[] indicators = new TextMesh[2];
+        readonly StationSign[] indicators = new StationSign[2];
+        readonly List<HighlandJob> jobs = new();
         uint state;
         internal TrackPiece First => rails[0][0];
         internal Transform Spawn { get; }
@@ -38,7 +39,8 @@ namespace ConductorChaos.Stations
                 int index = stop.knot*Samples;
                 Vector3 forward = path[index+1]-path[index];
                 forward.y = 0;
-                var platform = scenery.Station(i, path[index], forward.normalized, controls);
+                var platform = scenery.Station(i, path[index], forward.normalized);
+                if (server) jobs.Add(new HighlandJob(i, platform.parent));
                 if (i == 0) Spawn = platform;
                 if (i == 0 || i == 3)
                 {
@@ -143,13 +145,13 @@ namespace ConductorChaos.Stations
         // the platform, so a player left behind cannot reroute the rear of a passing train.
         internal uint Interact(TrainDrive train, uint bits)
         {
-            if (Mathf.Abs(train.ServiceSpeed) > .18f) return bits;
+            bool stopped = Mathf.Abs(train.ServiceSpeed) <= .18f;
+            foreach (var job in jobs) bits = job.Tick(train, bits, stopped);
+            if (!stopped) return bits;
             var rail = train.ServiceRailPosition;
             foreach (var control in controls)
             {
                 uint mask = 1u << control.bit;
-                bool lever = control.bit >= SwitchBit;
-                if (!lever && (bits & mask) != 0) continue;
                 if ((control.target.transform.position-rail).sqrMagnitude > 42*42) continue;
                 bool pressed = false;
                 foreach (var player in PlaygroundPlayer.SpawnedPlayers)
@@ -158,13 +160,9 @@ namespace ConductorChaos.Stations
                         pressed = true;
                         break;
                     }
-                if (lever)
-                {
-                    int fork = control.bit-SwitchBit;
-                    if (pressed && !held[fork]) bits ^= mask;
-                    held[fork] = pressed;
-                }
-                else if (pressed) bits |= mask;
+                int fork = control.bit-SwitchBit;
+                if (pressed && !held[fork]) bits ^= mask;
+                held[fork] = pressed;
             }
             return bits;
         }
@@ -181,15 +179,15 @@ namespace ConductorChaos.Stations
         {
             state = value;
             int complete = 0;
-            for (int i=0; i<Stops.Length; i++) if (Done(i)==3) complete++;
+            for (int i=0; i<Stops.Length; i++) if (Done(i)==HighlandJob.Target(i)) complete++;
             Score = complete + "/" + Stops.Length;
             foreach (var c in controls)
             {
                 bool on = (state & (1u<<c.bit)) != 0;
-                if (c.bit >= SwitchBit) c.flag.localRotation = Quaternion.Euler(0,0,on ? -34 : 34);
-                else c.flag.gameObject.SetActive(!on);
+                c.flag.localRotation = Quaternion.Euler(0,0,on ? -34 : 34);
             }
-            for (int fork=0; fork<2; fork++) indicators[fork].text = DestinationFor(fork);
+            for (int fork=0; fork<2; fork++)
+                if (indicators[fork] && indicators[fork].Text != DestinationFor(fork)) indicators[fork].Text = DestinationFor(fork);
         }
 
         internal string Guidance(TrainDrive train)
@@ -201,7 +199,9 @@ namespace ConductorChaos.Stations
                 if ((Lines[stop.line][stop.knot*Samples]-p).sqrMagnitude > 28*28) continue;
                 string lever = i==0 || i==3 ? GameLanguage.Format($"  Wissel naar {DestinationFor(i==0 ? 0 : 1)} (rode hendel).") : "";
                 if (Mathf.Abs(train.ServiceSpeed)>.18f) return GameLanguage.Format($"{stop.name}  ·  Stop voor een opdracht.") + lever;
-                string job = Done(i)==3 ? GameLanguage.Text("Klaar!") : GameLanguage.Format($"{GameLanguage.Text(stop.job)} via de gele knoppen ({Done(i)}/3).");
+                int target = HighlandJob.Target(i);
+                string job = Done(i)==target ? GameLanguage.Text("Klaar!") : GameLanguage.Text(stop.job) +
+                    (target > 1 ? $" ({Done(i)}/{target})" : "");
                 return stop.name + "  ·  " + job + lever;
             }
             int line = 0, nearest = 0;
@@ -236,6 +236,7 @@ namespace ConductorChaos.Stations
 
         internal void Dispose()
         {
+            foreach (var job in jobs) job.Release(false);
             scenery.Dispose();
             if (root) Object.Destroy(root);
         }

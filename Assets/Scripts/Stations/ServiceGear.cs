@@ -734,16 +734,30 @@ namespace ConductorChaos.Stations
         }
 
         /// <summary>Koffiekar met de kan en drie lege kopjes op het blad (plekken uit het model; FBX spiegelt X).</summary>
-        private static void SpawnCoffeeCart(Vector3 floor, Quaternion rotation, Rigidbody support)
+        internal static void SpawnCoffeeCart(Vector3 floor, Quaternion rotation, Rigidbody support,
+            System.Action<GameObject> register = null, Vector3? potPosition = null)
         {
             const float top = .02f + .66f + .008f; // Wheel clearance and countertop height.
             var cart = Spawn(CoffeeCartResource, floor + Vector3.up * .02f, rotation, null);
             if (!cart) return;
+            register?.Invoke(cart);
             Stow(cart, support);
             var cartBody = cart.GetComponent<Rigidbody>();
-            Stow(Spawn(CoffeePotResource, floor + rotation * new Vector3(.25f, top, .12f), rotation, null), cartBody);
+            if (potPosition.HasValue)
+            {
+                var pot = Spawn(CoffeePotResource, potPosition.Value, rotation, null);
+                if (pot) register?.Invoke(pot);
+            }
+            else Place(CoffeePotResource, new Vector3(.25f, top, .12f));
             foreach (var spot in new[] { new Vector3(.03f, top, -.12f), new Vector3(.03f, top, .11f), new Vector3(.26f, top, -.12f) })
-                Stow(Spawn(ChaosCoffeeCup.Resource, floor + rotation * spot, rotation, null), cartBody);
+                Place(ChaosCoffeeCup.Resource, spot);
+
+            void Place(string resource, Vector3 spot)
+            {
+                var item = Spawn(resource, floor + rotation * spot, rotation, null);
+                if (item) register?.Invoke(item);
+                Stow(item, cartBody);
+            }
         }
 
         private static bool SpawnPusher(BoxCollider platform, Vector3 start, Vector3 along)
@@ -774,7 +788,7 @@ namespace ConductorChaos.Stations
             return true;
         }
 
-        private static GameObject Spawn(string resource, Vector3 position, Quaternion rotation, System.Action<ServiceGear> before)
+        internal static GameObject Spawn(string resource, Vector3 position, Quaternion rotation, System.Action<ServiceGear> before)
         {
             var asset = Resources.Load<GameObject>(resource);
             if (!asset || !asset.GetComponent<NetworkObject>())

@@ -197,7 +197,7 @@ namespace ConductorChaos.Stations
             piece.AddForce(Vector3.ClampMagnitude(slip, friction * Time.fixedDeltaTime), ForceMode.VelocityChange);
         }
 
-        private static bool Held(Rigidbody piece)
+        internal static bool Held(Rigidbody piece)
         {
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
                 if (player && player.TryGetControlHand(piece, out _, out _, out _)) return true;

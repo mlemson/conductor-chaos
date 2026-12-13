@@ -71,6 +71,14 @@ namespace ConductorChaos.Chaos
         internal static ChaosFire Current { get; private set; }
         internal int Count => fires?.Count ?? 0;
         /// <summary>Server: zoveel branden zijn deze dienst geblust (niet uitgebrand), voor de beloning (#278).</summary>
+        internal event System.Action<Vector3> SpotExtinguished;
+        internal bool HasSpot(Vector3 point)
+        {
+            for (int i = 0; i < fires.Count; i++)
+                if ((Kind)fires[i].Kind == Kind.Spot && (fires[i].Local - point).sqrMagnitude < .25f) return true;
+            return false;
+        }
+
         internal int Extinguished { get; private set; }
 
         public void Configure(GameObject flame) => flameVisual = flame;
@@ -237,7 +245,13 @@ namespace ConductorChaos.Chaos
                 bool person = (Kind)fire.Kind is Kind.Player or Kind.Passenger or Kind.Animal;
                 state.Age += dt;
                 state.Heat = Mathf.Min(1f, state.Heat + dt / GrowSeconds);
-                if (state.Heat <= 0f) { Extinguished++; Remove(i); continue; }
+                if (state.Heat <= 0f)
+                {
+                    Extinguished++;
+                    if ((Kind)fire.Kind == Kind.Spot) SpotExtinguished?.Invoke(fire.Local);
+                    Remove(i);
+                    continue;
+                }
                 if (state.Age > (person ? PersonBurnSeconds : ObjectBurnSeconds))
                 {
                     // Uitgebrand: voorwerpen en vaste plekken laten een roetvlek achter (ChaosMess).

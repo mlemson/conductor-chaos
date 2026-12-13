@@ -10,7 +10,8 @@ Shader "ConductorChaos/Highland"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             struct Varyings { float4 position : SV_POSITION; half3 color : COLOR; float fog : TEXCOORD0; float3 world : TEXCOORD1; };
@@ -25,7 +26,7 @@ Shader "ConductorChaos/Highland"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                // Keep the vertex-painted facets. Only add the cast shadows of kit models.
+                // Keep the painted facets under the same directional shadows as the terrain.
                 half shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(input.world));
                 shadow = lerp(shadow, 1.0h, GetMainLightShadowFade(input.world));
                 half3 tint = lerp(half3(.60h,.66h,.82h), half3(1,1,1), shadow);
@@ -33,5 +34,6 @@ Shader "ConductorChaos/Highland"
             }
             ENDHLSL
         }
+        UsePass "ConductorChaos/StylizedTerrain/ShadowCaster"
     }
 }

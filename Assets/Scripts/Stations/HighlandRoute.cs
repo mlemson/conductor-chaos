@@ -34,13 +34,13 @@ namespace ConductorChaos.Stations
 
         internal const int Samples = 64;
         internal static readonly (int line, int knot, string name, string job)[] Stops = {
-            (0,0,"Baaihaven","Stempel de postzakken"),
-            (0,5,"Duinlicht","Ontsteek de havenlampen"),
-            (0,13,"Dennenbeek","Merk de houtstapels"),
-            (0,17,"Arendskam","Controleer de seinen"),
-            (0,21,"Wolkenpas","Luid de bergbellen"),
-            (0,26,"Koperklif","Inspecteer de ertskisten"),
-            (2,4,"Spiegelmeer","Steek de steigerlichten aan")
+            (0,0,"Baaihaven","Breng de flamingo naar het gele vak"),
+            (0,5,"Duinlicht","Schenk twee kopjes koffie vol"),
+            (0,13,"Dennenbeek","Dweil de modder van het perron"),
+            (0,17,"Arendskam","Vang de geit met het net"),
+            (0,21,"Wolkenpas","Zet de vogelkooi in de trein"),
+            (0,26,"Koperklif","Blus het vuur met je vrije hand"),
+            (2,4,"Spiegelmeer","Breng surfplank en plant naar het gele vak")
         };
 
         internal static readonly Vector3[][] Lines = { Sample(Main,0,0), Sample(Cut,FirstFork,FirstMerge), Sample(Lake,SecondFork,SecondMerge) };

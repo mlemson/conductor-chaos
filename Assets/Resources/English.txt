@@ -535,15 +535,14 @@ Doorsteek	Shortcut
 Klaar!	Done!
   Wissel naar {0} (rode hendel).	  Switch to {0} (red lever).
 {0}  ·  Stop voor een opdracht.	{0}  ·  Stop for a task.
-{0} via de gele knoppen ({1}/3).	{0} with the yellow buttons ({1}/3).
 Volgende halte  ·  {0}   {1} m	Next stop  ·  {0}   {1} m
-Stempel de postzakken	Stamp the mail bags
-Ontsteek de havenlampen	Light the harbour lamps
-Merk de houtstapels	Mark the timber stacks
-Controleer de seinen	Check the signals
-Luid de bergbellen	Ring the mountain bells
-Inspecteer de ertskisten	Inspect the ore crates
-Steek de steigerlichten aan	Light the jetty lamps
+Breng de flamingo naar het gele vak	Carry the flamingo to the yellow bay
+Schenk twee kopjes koffie vol	Fill two cups of coffee
+Dweil de modder van het perron	Mop the mud off the platform
+Vang de geit met het net	Catch the goat with the net
+Zet de vogelkooi in de trein	Load the birdcage onto the train
+Blus het vuur met je vrije hand	Squeeze your free hand to spray the fire
+Breng surfplank en plant naar het gele vak	Take the surfboard and plant to the yellow bay
 Oefening {0}	Lesson {0}
 Moderne Express	Modern Express
 Futuristische Express	Futuristic Express
