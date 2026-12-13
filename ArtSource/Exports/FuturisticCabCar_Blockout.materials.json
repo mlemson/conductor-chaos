@@ -2,8 +2,8 @@
   "model": "FuturisticCabCar_Blockout",
   "stats": {
     "parts": 55,
-    "tris": 55352,
-    "verts": 30178,
+    "tris": 55129,
+    "verts": 30060,
     "materials": 26
   },
   "repairPoints": [

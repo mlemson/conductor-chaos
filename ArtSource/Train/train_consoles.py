@@ -16,7 +16,7 @@ Knoppen per stijl:
   2020  Button_Start (groen), Button_Stop (rood), Button_Doors (crème, twee deurbladen met pijltjes — het
         pauzesymbool uit het blad is vervangen omdat het nergens op sloeg), Button_Horn (geel),
         Button_Lights en Button_Wiper (rond)
-  2040  Button_Horn (groen), Button_Lights (geel), Button_Stop (rood), Button_Direction (blauw, heen-en-weer)
+  2040  Button_Start (groen), Button_Lights (geel), Button_Stop (rood), Button_Horn (blauw)
 
 Geen tekst of cijfers op de modellen (er zijn geen texturen): schalen zijn streepjes, pictogrammen zijn kleine
 verhoogde vormen. Labels horen in de UI.
@@ -247,13 +247,13 @@ def add_console(car, style, xw=None):
         static += [face.put(mk.cylinder(0.022, 0.012, 8, 0.002, mat=m("Glow"), axis="y"), 0.225, u, H_SUB + 0.017) for u in (0.44, 0.55, 0.66)]
         static.append(face.plate(0.13, 0.16, 0.46, 0.64, 0.03, H_SUB + 0.011, m("GlowY"), 0.004))
         lamps(desk, [("Lamp_Green", "Go", 0.325, -0.09), ("Lamp_Yellow", "Lamp", 0.325, 0.0), ("Lamp_Red", "Hot", 0.325, 0.09)], k=0.62)
-        button("Button_Horn", desk, 0.20, -0.66, "Go", "horn", size=0.17)
+        button("Button_Start", desk, 0.20, -0.66, "Go", "go", size=0.17)
         button("Button_Lights", desk, 0.20, -0.43, "Interact", "lights", size=0.17)
         lever(0.165, 0.0, (-0.10, 0.10), 0.40, right=0.10)
         for sg in (-1, 1):
             static += [desk.plate(0.085 + 0.04 * k, 0.103 + 0.04 * k, sg * 0.262 - 0.022, sg * 0.262 + 0.022, 0.03, H_SUB + 0.011, m("Go"), 0.002) for k in range(4)]
         button("Button_Stop", desk, 0.20, 0.43, "Door", "stop", size=0.17, icon_mat="Cream")
-        button("Button_Direction", desk, 0.20, 0.66, "Glow", "swap", size=0.17, icon_mat="Cream")
+        button("Button_Horn", desk, 0.20, 0.66, "Glow", "horn", size=0.17, icon_mat="Cream")
     car.add("CabDesk", mk.merge(*static))
     for (name, mesh, pivot, R) in parts:
         mesh.sharp = True
