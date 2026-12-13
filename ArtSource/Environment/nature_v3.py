@@ -132,7 +132,7 @@ def limb(p0, p1, r0, r1, mat, seg=6):
 
 def blade(h, w, bend, mat, rng=None):
     """Smal blad/halm: driekantige spits, iets gebogen in +X."""
-    b = lathe([(w, 0.0), (w * 0.7, h * 0.5), (0.0, h)], 3, mat)
+    b = lathe([(0.0, 0.0), (w, 0.001), (w * 0.7, h * 0.5), (0.0, h)], 3, mat)   # dichte voet: waterdicht
     b.V[:, 0] += (b.V[:, 1] / h) ** 2 * bend
     return b
 
@@ -198,26 +198,37 @@ def birch(rng, leaf="M_Env_LeafBirch", height=6.0):
 
 
 def willow(rng, height=5.0):
-    """Treurwilg: knoestige scheve stam, bolle kruin en een gordijn van hangende twijgen (gekartelde rokken)."""
-    tr = "M_Env_Trunk"
-    parts = [limb((0, -0.15, 0), (0.25, height * 0.45, 0.1), 0.36, 0.24, tr, 7),
-             limb((0.25, height * 0.45, 0.1), (-0.2, height * 0.62, 0.0), 0.24, 0.16, tr, 6),
-             lathe([(0.0, -0.1), (0.55, -0.1), (0.38, 0.3), (0.0, 0.35)], 7, tr)]
-    top = height * 0.78
-    parts += crown(rng, [(0, top, 0, 1.55), (0.6, top - 0.3, 0.4, 1.1), (-0.7, top - 0.2, -0.3, 1.1)], "M_Env_Willow", 0.08)
-    # hangende twijgen: smalle 'lamellen' (dunne gebogen platen) rondom, onderrand gekarteld
-    n = 22
-    for k in range(n):
-        a = 2 * math.pi * k / n + rng.uniform(-0.08, 0.08)
-        r = rng.uniform(1.55, 1.85)
-        y0 = top - 0.1
-        y1 = rng.uniform(0.7, 1.3)
-        w = 0.32
-        strand = lathe([(0.0, y1), (w * 0.4, y1 + 0.2), (w, (y0 + y1) / 2), (w * 0.8, y0), (0.0, y0 + 0.1)], 4, "M_Env_Willow",
-                       phase=math.pi / 4)
-        strand.V[:, 2] *= 0.35                                   # plat: een lamel, geen kegel
-        strand.V[:, 0] += (y0 - strand.V[:, 1]) * -0.08          # onderkant buigt iets naar binnen
-        parts.append(strand.transform(R=mk.rot_y(-a + math.pi / 2), t=(math.cos(a) * r, 0, math.sin(a) * r)))
+    """Treurwilg: knoestige stam met drie boogtakken, bolle koepel en een gordijn van dikke, ronde hangende plukken
+    (lathe-druppels, geen dunne platen) met een geschulpte zoom."""
+    tr, lf = "M_Env_Trunk", "M_Env_Willow"
+    h0 = height * 0.42
+    parts = [limb((0, -0.15, 0), (0.18, h0, 0.08), 0.36, 0.25, tr, 7),
+             lathe([(0.0, -0.1), (0.58, -0.1), (0.38, 0.3), (0.0, 0.36)], 7, tr)]
+    for k in range(3):                                   # boogtakken naar de rand van de koepel
+        a = 2 * math.pi * k / 3 + rng.uniform(-0.25, 0.25)
+        mid = (math.cos(a) * 0.7, h0 + 0.8, math.sin(a) * 0.7)
+        tip = (math.cos(a) * 1.35, h0 + 1.25, math.sin(a) * 1.35)
+        parts += [limb((0.18, h0 - 0.1, 0.08), mid, 0.2, 0.13, tr, 6), limb(mid, tip, 0.13, 0.07, tr, 5)]
+    top = height * 0.8
+    centers = [(0, top + 0.1, 0, 1.6)] + [(math.cos(a) * 1.4, top - 0.35, math.sin(a) * 1.4, rng.uniform(1.0, 1.15))
+                                     for a in (2 * math.pi * (k + rng.uniform(-0.1, 0.1)) / 5 for k in range(5))]
+    parts += crown(rng, centers, lf, 0.08)
+    # twee lagen hangende plukken (zelfde twee materialen als voorheen: de Bergland-propslijst onthoudt ze), zoom op wisselende hoogte zodat de stamvoet zichtbaar blijft
+    for ring, (n, R, y_lo, y_hi, w, mat) in enumerate([(16, 1.95, 0.75, 1.6, 0.42, lf), (10, 1.3, 1.2, 1.9, 0.42, lf)]):
+        for k in range(n):
+            a = 2 * math.pi * (k + rng.uniform(-0.25, 0.25)) / n + ring * 0.3
+            y0, y1 = top - 0.3 - ring * 0.15, rng.uniform(y_lo, y_hi)
+            L = y0 - y1
+            ww = w * rng.uniform(0.85, 1.15)
+            prof = [(0.0, y1), (ww * 0.5, y1 + 0.12), (ww * 0.85, y1 + L * 0.25), (ww, y1 + L * 0.5), (ww * 0.95, y1 + L * 0.75),
+                    (ww * 0.8, y0), (0.0, y0 + 0.12)]
+            prof = [(r * rng.uniform(0.92, 1.08) if 0 < i < 6 else r, y) for i, (r, y) in enumerate(prof)]
+            lobe = lathe(prof, 7, mat, phase=rng.uniform(0, 1))
+            f = np.clip((y0 - lobe.V[:, 1]) / L, 0, 1)   # 0 boven, 1 onder
+            lobe.V[:, 0] *= 0.78                         # bijna rond: een volle pluk, geen plaat
+            lobe.V[:, 0] += 0.25 * np.sin(f * math.pi * 0.8)
+            lobe.V[:, 2] += f * rng.uniform(-0.15, 0.15) # elke pluk zwaait een tikje opzij
+            parts.append(lobe.transform(R=mk.rot_y(-a), t=(math.cos(a) * R, 0, math.sin(a) * R)))
     return mk.merge(*parts)
 
 
@@ -472,10 +483,13 @@ def lily_pads(rng):
 
 def reeds(rng, n=16, h=1.1, cattails=False):
     parts = []
-    for (x, z) in scatter(rng, n, 0.35, 0.05):
-        hh = h * rng.uniform(0.7, 1.15)
-        b = blade(hh, 0.03, rng.uniform(-0.12, 0.12), "M_Env_Reed").transform(R=mk.rot_y(rng.uniform(0, 6.28)), t=(x, -0.05, z))
-        parts.append(b)
+    # volle pol: bladen buigen naar buiten, het midden het hoogst, geen losse dunne stokjes
+    for i, (x, z) in enumerate(scatter(rng, int(n * 1.6), 0.35, 0.04)):
+        d = math.hypot(x, z) / 0.35
+        hh = h * (1.15 - 0.45 * d) * rng.uniform(0.85, 1.1)
+        out = math.atan2(z, x) + rng.uniform(-0.4, 0.4)
+        b = blade(hh, 0.05, (0.1 + 0.35 * d) * rng.uniform(0.7, 1.2), "M_Env_Reed")
+        parts.append(b.transform(R=mk.rot_y(-out), t=(x, -0.05, z)))
     if cattails:
         for (x, z) in scatter(rng, 6, 0.25, 0.08):
             hh = h * rng.uniform(1.0, 1.25)
@@ -743,7 +757,7 @@ def build(rng_for, grass_tuft):
     A["Trees/Tree_Oak_Autumn_02"] = (oak(r, "M_Env_LeafAutumnRed", 5.0), 500, 0.25)
     A["Trees/Tree_Birch_01"] = (birch(r), 600, 0.22)
     A["Trees/Tree_Birch_Autumn_01"] = (birch(r, "M_Env_LeafBirchAutumn", 5.4), 600, 0.22)
-    A["Trees/Tree_Willow_01"] = (willow(r), 400, 0.25)
+    A["Trees/Tree_Willow_01"] = (willow(rng_for(19)), 400, 0.25)
     A["Trees/Bush_Round_02"] = (bush_round(r), 900, 0.20)
     A["Trees/Bush_Berry_01"] = (bush_berry(r), 900, 0.18)
     A["Trees/Bush_Blossom_01"] = (bush_blossom(r), 900, 0.18)
@@ -764,8 +778,8 @@ def build(rng_for, grass_tuft):
     r = rng_for(13)
     A["Water/Lily_Pads_01"] = (lily_pads(r), 3000, 0.05)
     A["Water/Lily_Pad_Single"] = (mk.merge(lily_pad(r, 0.3), lily_flower(r).transform(t=(0.02, 0.02, 0.0))), 3000, 0.05)
-    A["Water/Reeds_01"] = (reeds(r), 3000, 0.05)
-    A["Water/Cattails_01"] = (reeds(r, 12, 1.2, cattails=True), 3000, 0.05)
+    A["Water/Reeds_01"] = (reeds(rng_for(20)), 3000, 0.05)
+    A["Water/Cattails_01"] = (reeds(rng_for(21), 12, 1.2, cattails=True), 3000, 0.05)
     A["Water/Duck_01"] = (duck(r).transform(s=(1.25, 1.25, 1.25)), 6000, 0.03)
     A["Water/Duck_02"] = (duck(r, "M_Env_DuckBrown", "M_Env_DuckGreen").transform(s=(1.25, 1.25, 1.25)), 6000, 0.03)
     A["Water/Jetty_01"] = (jetty(r), 900, 0.12)

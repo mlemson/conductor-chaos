@@ -925,16 +925,16 @@
     "Tree_Willow_01": {
       "category": "Trees",
       "fbx": "Assets/Art/Models/Environment/Trees/Tree_Willow_01.fbx",
-      "tris": 800,
+      "tris": 2392,
       "min": [
-        -1.824,
-        -0.187,
-        -1.904
+        -2.501,
+        -0.179,
+        -2.479
       ],
       "max": [
-        1.832,
-        5.21,
-        1.892
+        2.543,
+        5.475,
+        2.587
       ],
       "materials": [
         "M_Env_Trunk",
@@ -1298,16 +1298,16 @@
     "Reeds_01": {
       "category": "Water",
       "fbx": "Assets/Art/Models/Environment/Water/Reeds_01.fbx",
-      "tris": 144,
+      "tris": 300,
       "min": [
-        -0.32,
+        -0.694,
         -0.05,
-        -0.351
+        -0.725
       ],
       "max": [
-        0.344,
-        1.21,
-        0.328
+        0.799,
+        1.182,
+        0.775
       ],
       "materials": [
         "M_Env_Reed"
@@ -1316,16 +1316,16 @@
     "Cattails_01": {
       "category": "Water",
       "fbx": "Assets/Art/Models/Environment/Water/Cattails_01.fbx",
-      "tris": 348,
+      "tris": 468,
       "min": [
-        -0.396,
+        -0.759,
         -0.051,
-        -0.374
+        -0.805
       ],
       "max": [
-        0.24,
-        1.478,
-        0.35
+        0.698,
+        1.485,
+        0.714
       ],
       "materials": [
         "M_Env_Cattail",
