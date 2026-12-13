@@ -1,0 +1,90 @@
+fileFormatVersion: 2
+guid: c5ab0b4ebabc4e4dabe24b87652d0e15
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Adobe
+    second: {fileID: 2100000, guid: dc6e0c55560db1f9ac5861026d0d5936, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_AdobeLight
+    second: {fileID: 2100000, guid: ba82c2434a8751c9c9c01af690a85a51, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Awning
+    second: {fileID: 2100000, guid: d04c45511775f7d2ea6978fe237962a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Brass
+    second: {fileID: 2100000, guid: c9eb9083a7994bfc782b70596dada6ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_DesertCliffStone
+    second: {fileID: 2100000, guid: 22f83426f011c0c251940fd93323f0cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_DoorTeal
+    second: {fileID: 2100000, guid: 018bd67fbda2ce3d4bb9c82fac34f103, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_IronBand
+    second: {fileID: 2100000, guid: 273cb960fb84b847a680de796be2843c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Opening
+    second: {fileID: 2100000, guid: 2d069ec7deeabd5da6b282b06fcef6c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Plaster
+    second: {fileID: 2100000, guid: d8ff03113ba8820cd79f5fadcd03c117, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_RoofTile
+    second: {fileID: 2100000, guid: be6c321a5e831d8af2b3879e588b7743, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_Timber
+    second: {fileID: 2100000, guid: c6569ae4dde23387a129101006d7588f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Env_TimberDark
+    second: {fileID: 2100000, guid: a619f1a1423cdd5fe7cc645a5626611c, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    importBlendShapes: 0
+    importVisibility: 1
+    importCameras: 0
+    importLights: 0
+    generateSecondaryUV: 0
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalSmoothingSource: 0
+  importAnimation: 0
+  animationType: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

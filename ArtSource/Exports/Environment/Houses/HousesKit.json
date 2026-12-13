@@ -1,0 +1,982 @@
+{
+  "assets": {
+    "House_Desert_Adobe_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Adobe_01.fbx",
+      "tris": 3536,
+      "min": [
+        -4.71,
+        -0.25,
+        -2.522
+      ],
+      "max": [
+        3.404,
+        5.1,
+        2.857
+      ],
+      "materials": [
+        "M_Env_Adobe",
+        "M_Env_Brass",
+        "M_Env_DesertCliffStone",
+        "M_Env_DoorTeal",
+        "M_Env_Opening",
+        "M_Env_RoofTile",
+        "M_Env_Timber",
+        "M_Env_TimberDark"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.45,
+            0.0
+          ],
+          "size": [
+            5.2,
+            2.9,
+            4.4
+          ]
+        },
+        {
+          "center": [
+            -1.0,
+            4.0,
+            -0.7
+          ],
+          "size": [
+            2.7,
+            2.2,
+            2.5
+          ]
+        },
+        {
+          "center": [
+            -3.85,
+            0.6,
+            1.0
+          ],
+          "size": [
+            1.7,
+            1.2,
+            1.7
+          ]
+        }
+      ]
+    },
+    "House_Desert_Awning_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Awning_01.fbx",
+      "tris": 4312,
+      "min": [
+        -2.66,
+        -0.25,
+        -2.16
+      ],
+      "max": [
+        3.312,
+        3.32,
+        3.76
+      ],
+      "materials": [
+        "M_Env_Adobe",
+        "M_Env_AdobeLight",
+        "M_Env_Awning",
+        "M_Env_Brass",
+        "M_Env_DesertCliffStone",
+        "M_Env_DoorTeal",
+        "M_Env_IronBand",
+        "M_Env_Opening",
+        "M_Env_Plaster",
+        "M_Env_RoofTile",
+        "M_Env_Timber",
+        "M_Env_TimberDark"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.66,
+            0.0
+          ],
+          "size": [
+            5.0,
+            3.32,
+            4.0
+          ]
+        }
+      ]
+    },
+    "House_Desert_Cantina_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Cantina_01.fbx",
+      "tris": 8158,
+      "min": [
+        -3.57,
+        -0.25,
+        -2.917
+      ],
+      "max": [
+        3.57,
+        3.927,
+        4.417
+      ],
+      "materials": [
+        "M_Env_AdobeLight",
+        "M_Env_Brass",
+        "M_Env_Bush",
+        "M_Env_CactusFlower",
+        "M_Env_DesertCliffStone",
+        "M_Env_DoorTeal",
+        "M_Env_IronBand",
+        "M_Env_Opening",
+        "M_Env_RoofTile",
+        "M_Env_Rope",
+        "M_Env_TimberDark"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.4,
+            0.0
+          ],
+          "size": [
+            6.4,
+            2.8,
+            4.6
+          ]
+        },
+        {
+          "center": [
+            3.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            1.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            -1.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            -3.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        }
+      ]
+    },
+    "House_Desert_Dome_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Dome_01.fbx",
+      "tris": 3356,
+      "min": [
+        -2.22,
+        -0.25,
+        -2.52
+      ],
+      "max": [
+        4.693,
+        5.664,
+        2.95
+      ],
+      "materials": [
+        "M_Env_AdobeLight",
+        "M_Env_Brass",
+        "M_Env_DesertCliffStone",
+        "M_Env_DoorTeal",
+        "M_Env_Opening",
+        "M_Env_Plaster",
+        "M_Env_RoofTile",
+        "M_Env_Timber",
+        "M_Env_TimberDark"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "size": [
+            4.2,
+            3.0,
+            4.2
+          ]
+        },
+        {
+          "center": [
+            3.0,
+            1.1,
+            -0.4
+          ],
+          "size": [
+            2.2,
+            2.2,
+            2.6
+          ]
+        }
+      ]
+    },
+    "House_Desert_Ranch_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Ranch_01.fbx",
+      "tris": 10612,
+      "min": [
+        -4.373,
+        -0.25,
+        -2.936
+      ],
+      "max": [
+        4.6,
+        4.976,
+        4.92
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_Plaster",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_RustBlade",
+        "M_Env_ShutterBlue",
+        "M_Env_Timber",
+        "M_Env_TimberDark",
+        "M_Env_WindowPane"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.988,
+            0.0
+          ],
+          "size": [
+            8.0,
+            3.976,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.1,
+            3.35
+          ],
+          "size": [
+            8.2,
+            0.7,
+            1.9
+          ]
+        },
+        {
+          "center": [
+            3.85,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            1.925,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            -1.925,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            -3.85,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        }
+      ]
+    },
+    "House_Desert_Saloon_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Saloon_01.fbx",
+      "tris": 9052,
+      "min": [
+        -3.05,
+        -0.25,
+        -3.57
+      ],
+      "max": [
+        3.05,
+        5.67,
+        6.91
+      ],
+      "materials": [
+        "M_Env_Gold",
+        "M_Env_IronBand",
+        "M_Env_Opening",
+        "M_Env_RustBlade",
+        "M_Env_SignBlack",
+        "M_Env_Timber",
+        "M_Env_TimberDark",
+        "M_Env_WindowPane"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            2.081,
+            0.15
+          ],
+          "size": [
+            5.6,
+            4.662,
+            7.2
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            4.65
+          ],
+          "size": [
+            5.9,
+            0.56,
+            2.1
+          ]
+        },
+        {
+          "center": [
+            -2.75,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            -0.95,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            0.95,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            2.75,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        }
+      ]
+    },
+    "House_Snow_AFrame_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_AFrame_01.fbx",
+      "tris": 4360,
+      "min": [
+        -4.193,
+        -0.3,
+        -3.953
+      ],
+      "max": [
+        4.267,
+        6.178,
+        4.98
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_HouseTimber",
+        "M_Env_IronBand",
+        "M_Env_Log",
+        "M_Env_PlankDark",
+        "M_Env_RuinStoneDark",
+        "M_Env_SnowSoft",
+        "M_Env_Window"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            0.8,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1.6,
+            5.6
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            3.486,
+            0.0
+          ],
+          "size": [
+            4.357,
+            3.773,
+            5.6
+          ]
+        }
+      ]
+    },
+    "House_Snow_Chalet_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_Chalet_01.fbx",
+      "tris": 10646,
+      "min": [
+        -3.84,
+        -0.3,
+        -3.41
+      ],
+      "max": [
+        3.84,
+        7.459,
+        3.55
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_HouseTimber",
+        "M_Env_Ice",
+        "M_Env_Log",
+        "M_Env_PlankDark",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterRed",
+        "M_Env_SnowSoft",
+        "M_Env_Window"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            3.113,
+            0.0
+          ],
+          "size": [
+            5.6,
+            6.227,
+            5.2
+          ]
+        }
+      ]
+    },
+    "House_Snow_MountainHut_01": {
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_MountainHut_01.fbx",
+      "tris": 6982,
+      "min": [
+        -3.337,
+        -0.3,
+        -2.82
+      ],
+      "max": [
+        3.213,
+        5.013,
+        2.925
+      ],
+      "materials": [
+        "M_Env_Brass",
+        "M_Env_HouseTimber",
+        "M_Env_Ice",
+        "M_Env_IronBand",
+        "M_Env_Lantern",
+        "M_Env_Log",
+        "M_Env_PlankDark",
+        "M_Env_RuinStone",
+        "M_Env_RuinStoneDark",
+        "M_Env_ShutterBlue",
+        "M_Env_ShutterRed",
+        "M_Env_SnowSoft",
+        "M_Env_Window"
+      ],
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.997,
+            0.0
+          ],
+          "size": [
+            5.2,
+            3.994,
+            3.8
+          ]
+        }
+      ]
+    }
+  },
+  "prefabs": [
+    {
+      "name": "House_Desert_Adobe_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Adobe_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.45,
+            0.0
+          ],
+          "size": [
+            5.2,
+            2.9,
+            4.4
+          ]
+        },
+        {
+          "center": [
+            -1.0,
+            4.0,
+            -0.7
+          ],
+          "size": [
+            2.7,
+            2.2,
+            2.5
+          ]
+        },
+        {
+          "center": [
+            -3.85,
+            0.6,
+            1.0
+          ],
+          "size": [
+            1.7,
+            1.2,
+            1.7
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Desert_Awning_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Awning_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.66,
+            0.0
+          ],
+          "size": [
+            5.0,
+            3.32,
+            4.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Desert_Cantina_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Cantina_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.4,
+            0.0
+          ],
+          "size": [
+            6.4,
+            2.8,
+            4.6
+          ]
+        },
+        {
+          "center": [
+            3.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            1.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            -1.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        },
+        {
+          "center": [
+            -3.0,
+            1.0,
+            4.0
+          ],
+          "size": [
+            0.4,
+            2.0,
+            0.4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Desert_Dome_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Dome_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "size": [
+            4.2,
+            3.0,
+            4.2
+          ]
+        },
+        {
+          "center": [
+            3.0,
+            1.1,
+            -0.4
+          ],
+          "size": [
+            2.2,
+            2.2,
+            2.6
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Desert_Ranch_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Ranch_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.988,
+            0.0
+          ],
+          "size": [
+            8.0,
+            3.976,
+            4.8
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.1,
+            3.35
+          ],
+          "size": [
+            8.2,
+            0.7,
+            1.9
+          ]
+        },
+        {
+          "center": [
+            3.85,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            1.925,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            -1.925,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        },
+        {
+          "center": [
+            -3.85,
+            1.5,
+            4.14
+          ],
+          "size": [
+            0.16,
+            2.1,
+            0.16
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Desert_Saloon_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Desert_Saloon_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            2.081,
+            0.15
+          ],
+          "size": [
+            5.6,
+            4.662,
+            7.2
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            0.0,
+            4.65
+          ],
+          "size": [
+            5.9,
+            0.56,
+            2.1
+          ]
+        },
+        {
+          "center": [
+            -2.75,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            -0.95,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            0.95,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        },
+        {
+          "center": [
+            2.75,
+            1.75,
+            5.53
+          ],
+          "size": [
+            0.2,
+            3.0,
+            0.2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Snow_AFrame_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_AFrame_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            0.8,
+            0.0
+          ],
+          "size": [
+            6.0,
+            1.6,
+            5.6
+          ]
+        },
+        {
+          "center": [
+            0.0,
+            3.486,
+            0.0
+          ],
+          "size": [
+            4.357,
+            3.773,
+            5.6
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Snow_Chalet_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_Chalet_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            3.113,
+            0.0
+          ],
+          "size": [
+            5.6,
+            6.227,
+            5.2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "House_Snow_MountainHut_01",
+      "fbx": "Assets/Art/Models/Environment/Houses/House_Snow_MountainHut_01.fbx",
+      "colliders": [
+        {
+          "center": [
+            0.0,
+            1.997,
+            0.0
+          ],
+          "size": [
+            5.2,
+            3.994,
+            3.8
+          ]
+        }
+      ]
+    }
+  ]
+}
