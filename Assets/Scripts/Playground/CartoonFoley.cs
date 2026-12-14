@@ -133,8 +133,8 @@ namespace ConductorChaos
                     Air(.035,.37,.74,.01,.155,1.7); break;
                 case Cue.Latch: Knock(0,1); Knock(.048,.48); Tone(.02,.23,752,682,.18,.001,5); break;
                 case Cue.Bump:
-                    Knock(0,.88); Tone(.01,.53,421,101,.64,.005,3,87,.28);
-                    Tone(.024,.44,844,204,.16,.004,3,155); break;
+                    // A short dull body thud; the old falling, wobbling tone sounded like an animal.
+                    Knock(0,1); Tone(.006,.19,150,72,.5,.002,6); break;
                 case Cue.Wrong:
                     Tone(0,.16,347,304,.37,.012,1,4,.48);
                     Tone(.168,.39,298,143,.51,.018,1.6,19,.49); break;

@@ -68,7 +68,7 @@ namespace ConductorChaos
         {
             int i = (int)cue;
             if (clips[i]) return clips[i];
-            if (cue is Cue.Pop or Cue.Slide or Cue.Latch or Cue.Bump)
+            if (cue is Cue.Pop or Cue.Slide or Cue.Latch)
             {
                 var recording=Resources.Load<AudioClip>(LocalFolder+cue);
                 if (recording) return clips[i]=recording;
