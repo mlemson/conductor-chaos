@@ -15,6 +15,7 @@ namespace ConductorChaos.Stations
         readonly TrackPiece[][] rails = new TrackPiece[3][];
         readonly GameObject root;
         readonly HighlandScenery scenery;
+        readonly HighlandWeather weather;
         readonly List<(BoxCollider target, Transform flag, int bit)> controls = new();
         readonly bool[] held = new bool[2];
         readonly StationSign[] indicators = new StationSign[2];
@@ -32,6 +33,7 @@ namespace ConductorChaos.Stations
             if (server) LayTrack();
             scenery = new HighlandScenery(root.transform);
             scenery.Build();
+            weather = root.AddComponent<HighlandWeather>();
             for (int i=0; i<Stops.Length; i++)
             {
                 var stop = Stops[i];
@@ -263,6 +265,7 @@ namespace ConductorChaos.Stations
         internal void Dispose()
         {
             foreach (var job in jobs) job.Release(false);
+            if (weather) weather.enabled = false; // restore light and sky before scenery hands its skybox back
             scenery.Dispose();
             if (root) Object.Destroy(root);
         }
