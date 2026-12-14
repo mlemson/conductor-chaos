@@ -169,6 +169,16 @@ Shader "ConductorChaos/HighlandTerrain"
                 half3 slopeTint = lerp(half3(.53h,.72h,.98h),half3(.90h,.98h,1.19h),facing);
                 color *= lerp(half3(1,1,1), tint, meadow);
                 color = lerp(color, color*slopeTint + half3(.012h,.025h,.069h), away);
+                // Far hills: lit like the mountain facets in Highland.shader, one palette midtone per
+                // layer (grass, mountain, cliff / desert_rock, snow) on the flat triangle normal.
+                half far = smoothstep(120, 250, range);
+                half sun = .61h + .49h * saturate(dot(face.y < 0 ? -face : face, light.direction));
+                half3 flatTint = w.r * half3(.545h,.624h,.231h) + w.g * half3(.455h,.498h,.702h)
+                    + w.b * lerp(half3(.792h,.584h,.478h), half3(.773h,.396h,.329h), slope)
+                    + w.a * half3(.875h,.902h,.953h);
+                half3 flatColor = SRGBToLinear(flatTint * half3(sun, sun, sun*.87h + .13h))
+                    * lerp(half3(.60h,.66h,.82h), half3(1,1,1), shadow);
+                color = lerp(color, flatColor, far);
                 half shade = saturate(1 - dot(input.weights, half4(1,1,1,1)));
                 color *= 1 - shade * half3(1,.82h,.48h) * smoothstep(25,60,range);
                 return half4(MixFog(color * (1 + relief), input.fog), 1);
