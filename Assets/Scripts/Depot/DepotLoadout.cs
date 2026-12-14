@@ -50,10 +50,20 @@ namespace ConductorChaos.Depot
             DepotSync.MarkDirty();
         }
 
+        // Both the picker and the host use this formation. The steam tender is part of the locomotive.
+        internal static WagonKind[] FreeRideWagons(TrainKind train) => train switch
+        {
+            TrainKind.Diesel => new[] { WagonKind.DieselCoachDoors, WagonKind.DiningCar, WagonKind.Cargo },
+            TrainKind.Modern => new[] { WagonKind.ModernCoach, WagonKind.DiningCar, WagonKind.ModernCoach },
+            TrainKind.Futuristic => new[] { WagonKind.FuturisticCoach, WagonKind.FuturisticCoach, WagonKind.FuturisticCoach },
+            _ => new[] { WagonKind.Regional, WagonKind.Cattle, WagonKind.Flatbed }
+        };
+
         /// <summary>Host: kies de loc voor vrij rijden; de gewone depotkeuze blijft bewaard.</summary>
         public static void StartFreeRide(TrainKind train)
         {
             Selection = new DepotLoadout { Train = train, FreeRide = true };
+            Selection.Wagons.AddRange(FreeRideWagons(train));
             DepotSync.MarkDirty();
         }
 

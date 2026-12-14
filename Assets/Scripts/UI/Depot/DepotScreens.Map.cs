@@ -165,14 +165,17 @@ namespace ConductorChaos.UI.Depot
             var dialog = DepotUi.Panel(veil, "Vrij rijden", 570, 380, 1260, 500, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Icon(dialog, "route", 24, 22, 44);
             DepotUi.Txt(dialog, GameLanguage.Text("Kies je trein voor het Bergland"), 78, 18, 1150, 52, 30, ChaosUI.Paper, true);
-            DepotUi.Txt(dialog, GameLanguage.Text("Bij vrij rijden mag elke trein mee, ook als je hem nog niet hebt gekocht."), 24, 74, 1212, 30, 17, ChaosUI.Muted);
+            DepotUi.Txt(dialog, GameLanguage.Text("Alle treinen zijn beschikbaar. Je krijgt automatisch drie bijpassende wagons."), 24, 74, 1212, 30, 17, ChaosUI.Muted);
             Button first = null;
             for (int i = 0; i < DepotCatalog.Trains.Length; i++)
             {
                 var train = DepotCatalog.Trains[i];
                 var kind = train.Kind;
                 var card = DepotUi.Panel(dialog, GameLanguage.Text("Trein ") + train.Name, 24 + i * 307, 116, 291, 290, DepotUi.Inset, DepotUi.Edge);
-                DepotUi.Vehicle(card, train.Sprite, 14, 22, 263, 166);
+                DepotUi.Vehicle(card, train.Sprite, 14, 8, 263, 115);
+                var wagons = DepotLoadout.FreeRideWagons(kind);
+                for (int j = 0; j < wagons.Length; j++)
+                    DepotUi.Vehicle(card, DepotCatalog.Wagon(wagons[j]).Sprite, 9 + j * 92, 136, 89, 55);
                 DepotUi.Track(card, 0, 196, 291);
                 var pick = DepotUi.Btn(card, train.Name, 12, 222, 267, 56, ChaosUI.Gold, () => StartFreeRide(kind), 20, true, "play");
                 if (!first) first = pick;

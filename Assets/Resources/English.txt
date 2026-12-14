@@ -529,7 +529,7 @@ Vrij rijden	Free ride
 Vrij rijden  ·  Bergland	Free ride  ·  Highlands
 Vrij rijden voorstellen	Suggest a free ride
 Kies je trein voor het Bergland	Choose your train for the Highlands
-Bij vrij rijden mag elke trein mee, ook als je hem nog niet hebt gekocht.	On a free ride any train can come along, even one you haven't bought yet.
+Alle treinen zijn beschikbaar. Je krijgt automatisch drie bijpassende wagons.	All trains are available. Each comes with three matching cars.
 Bergland	Highlands
 Doorsteek	Shortcut
 Klaar!	Done!

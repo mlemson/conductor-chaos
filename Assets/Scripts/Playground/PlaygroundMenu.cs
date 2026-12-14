@@ -507,9 +507,11 @@ namespace ConductorChaos.Playground
         }
         private void Update()
         {
+            // A direct client can join before the language picker closes. Register the
+            // depot messages before the scene creates the locomotive and coach models.
+            DepotSync.Tick();
             if (!GameLanguage.HasSelection) return;
             UpdateLobby();
-            DepotSync.Tick();
             if (networkHost && !networkHost.IsHost && networkHost.Phase is PlaygroundHost.SessionPhase.Lobby or PlaygroundHost.SessionPhase.Playing)
             {
                 // Crew: kijk live mee met het depot van de host.

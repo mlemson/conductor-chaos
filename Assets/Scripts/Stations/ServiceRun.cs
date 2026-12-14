@@ -451,7 +451,11 @@ namespace ConductorChaos.Stations
             if (!IsServer || !IsSpawned || !IsConfigured || Phase != RunPhase.Loading) return false;
             if (Exploring)
             {
-                if (!train.PrepareServiceConsist(true, false, out _)) return false;
+                var selection = Depot.DepotLoadout.Active;
+                IReadOnlyList<Depot.WagonKind> formation = selection.FreeRide
+                    ? selection.Wagons : Depot.DepotLoadout.FreeRideWagons(selection.Train);
+                if (!train.PrepareServiceConsist(formation, _ => true, out _)) return false;
+                withoutPassengerCoach.Value = !train.ServiceCoachVisible;
                 phase.Value = RunPhase.Travelling;
                 return true;
             }
