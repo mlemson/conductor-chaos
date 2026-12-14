@@ -87,9 +87,11 @@ namespace ConductorChaos.Playground
             }
 
             var keyboard = Keyboard.current;
-            // V ingedrukt, of de microfoon in de diesel-cabine vastgepakt (TrainDrive houdt bij wie hem vastheeft).
+            var pad = Gamepad.current;
+            // V of LB ingedrukt, of de microfoon in de diesel-cabine vastgepakt (TrainDrive houdt bij wie hem vastheeft).
             bool wantsTalk = !PlaygroundMenu.BlocksInput && Application.isFocused &&
-                ((keyboard != null && keyboard.vKey.isPressed) || TrainDrive.MicrophoneHeldBy(network.LocalClientId));
+                ((keyboard != null && keyboard.vKey.isPressed) || (pad != null && pad.leftShoulder.isPressed) ||
+                 TrainDrive.MicrophoneHeldBy(network.LocalClientId));
             if (wantsTalk && !micClip) StartMicrophone();
             else if (!wantsTalk && micClip) StopMicrophone();
             if (micClip) Capture(network);
@@ -245,7 +247,8 @@ namespace ConductorChaos.Playground
         {
             string text = null;
             if (micClip) text = GameLanguage.Text("● Omroep aan: je crew hoort je");
-            else if (noMicrophone && Keyboard.current != null && Keyboard.current.vKey.isPressed) text = GameLanguage.Text("Geen microfoon gevonden");
+            else if (noMicrophone && ((Keyboard.current != null && Keyboard.current.vKey.isPressed) ||
+                     (Gamepad.current != null && Gamepad.current.leftShoulder.isPressed))) text = GameLanguage.Text("Geen microfoon gevonden");
             else
                 foreach (var pair in voices)
                     if (Time.unscaledTime - pair.Value.LastHeard < .4f) { text = GameLanguage.Text("Omroep: ") + Depot.DepotSync.PlayerName(pair.Key); break; }

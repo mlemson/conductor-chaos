@@ -547,3 +547,32 @@ Oefening {0}	Lesson {0}
 Moderne Express	Modern Express
 Futuristische Express	Futuristic Express
 TREINSPEELTUIN	TRAIN PLAYGROUND
+Besturing	Controls
+Actie	Action
+Toetsenbord en muis	Keyboard and mouse
+Controller (Xbox-indeling)	Controller (Xbox layout)
+Rondkijken en richten	Look and aim
+Muis	Mouse
+Linker stick	Left stick
+Rechter stick	Right stick
+Linkerhand grijpen	Grab with left hand
+Rechterhand grijpen	Grab with right hand
+Linkermuisknop	Left mouse button
+Rechtermuisknop	Right mouse button
+Cabineknop of hendel	Cab button or lever
+Richten + muisknop	Aim + mouse button
+Richten + LT of RT	Aim + LT or RT
+Sprinten	Sprint
+Shift ingedrukt	Hold Shift
+L3 (klik linker stick)	L3 (click left stick)
+Bukken	Crouch
+Ctrl of C ingedrukt	Hold Ctrl or C
+B ingedrukt	Hold B
+Camera in- en uitzoomen	Camera zoom
+Scrollwiel	Scroll wheel
+D-pad omhoog en omlaag	D-pad up and down
+Omroepen naar je crew	Talk to your crew
+V ingedrukt	Hold V
+LB ingedrukt	Hold LB
+Pauze en terug	Pause and back
+Start (terug in menu: B)	Start (back in menus: B)

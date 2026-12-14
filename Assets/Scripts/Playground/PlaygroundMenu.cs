@@ -22,12 +22,12 @@ namespace ConductorChaos.Playground
         private static PlaygroundMenu instance;
         private Screen screen;
         private Canvas canvas;
-        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, languagePanel, resetProgressPanel;
+        private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, controlsPanel, languagePanel, resetProgressPanel;
         private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
         private bool frameRateLimited;
         private (int FrameRate, int VSync)? previousFramePacing;
-        private Button playButton, resumeButton, settingsBack, routesBack, resetProgressButton, cancelReset;
+        private Button playButton, resumeButton, settingsBack, controlsBack, routesBack, resetProgressButton, cancelReset;
         private RectTransform routesPanel;
         private Text routesStatus;
         private readonly Button[] routeButtons = new Button[ServiceRun.ServiceScenes.Length];
@@ -104,7 +104,9 @@ namespace ConductorChaos.Playground
 
             settingsPanel = ChaosUI.MenuPanel(root, "Settings", V(.36f, .04f), V(.96f, .96f));
             // Kop en twee secties met rijen (label · bediening · waarde). Geen nep-tabbladen meer voor besturing/toegankelijkheid.
-            ChaosUI.Label(settingsPanel, "Heading", GameLanguage.Text("Instellingen"), 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
+            ChaosUI.Label(settingsPanel, "Heading", GameLanguage.Text("Instellingen"), 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.33f, .98f));
+            ChaosUI.Action(settingsPanel, "Controls", GameLanguage.Text("Besturing"), V(.34f, .905f), V(.59f, .97f),
+                ChaosUI.Paper, ChaosUI.Ink, ShowControls, 17, iconKey: "controls");
             SettingsSection(GameLanguage.Text("Geluid"), "audio", .83f);
             volumeText = SettingsSlider(GameLanguage.Text("Mastervolume"), .763f, AudioListener.volume, SetVolume, Mathf.RoundToInt(AudioListener.volume * 100) + "%");
             float musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ServiceMusic.MusicVolumeKey, ServiceMusic.DefaultMusicVolume));
@@ -137,6 +139,7 @@ namespace ConductorChaos.Playground
             LanguageButton(languageRow, GameLanguage.Language.English, "English", V(.64f, .12f), V(.97f, .88f), highlightSelection: true);
             resetProgressButton = ChaosUI.Action(settingsPanel, "Reset progression", GameLanguage.Text("Voortgang wissen"),
                 V(.61f, .905f), V(.965f, .97f), ChaosUI.TrainRed, ChaosUI.Paper, ShowResetProgress, 17);
+            BuildControls(root);
 
             pausePanel = ChaosUI.MenuPanel(root, "Pause", V(.35f, .19f), V(.65f, .81f));
             ChaosUI.Label(pausePanel, "Heading", GameLanguage.Text("Gepauzeerd"), 32, ChaosUI.Paper, TextAnchor.MiddleCenter, FontStyle.Bold, V(.05f, .8f), V(.95f, .95f));
@@ -151,6 +154,50 @@ namespace ConductorChaos.Playground
             ChaosUI.Label(pausePanel, "Notice", GameLanguage.Text("De wereld blijft actief terwijl dit menu open is."), 15, ChaosUI.Muted, TextAnchor.MiddleCenter, FontStyle.Normal, V(.05f, .02f), V(.95f, .13f));
             if (!GameLanguage.HasSelection) BuildLanguagePicker(root);
             BuildResetProgress(root);
+        }
+
+        // Read-only overview of the fixed bindings in PlaygroundPlayer.Update, PlaygroundMenu.Update and TrainAnnouncer.
+        private void BuildControls(RectTransform root)
+        {
+            controlsPanel = ChaosUI.MenuPanel(root, "Controls", V(.36f, .04f), V(.96f, .96f));
+            ChaosUI.Label(controlsPanel, "Heading", GameLanguage.Text("Besturing"), 36, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Bold, V(.035f, .90f), V(.7f, .98f));
+            string[,] rows =
+            {
+                { "Actie", "Toetsenbord en muis", "Controller (Xbox-indeling)" },
+                { "Lopen", "W A S D", "Linker stick" },
+                { "Rondkijken en richten", "Muis", "Rechter stick" },
+                { "Linkerhand grijpen", "Linkermuisknop", "LT" },
+                { "Rechterhand grijpen", "Rechtermuisknop", "RT" },
+                { "Cabineknop of hendel", "Richten + muisknop", "Richten + LT of RT" },
+                { "Springen", "Spatie", "A" },
+                { "Sprinten", "Shift ingedrukt", "L3 (klik linker stick)" },
+                { "Bukken", "Ctrl of C ingedrukt", "B ingedrukt" },
+                { "Camera in- en uitzoomen", "Scrollwiel", "D-pad omhoog en omlaag" },
+                { "Omroepen naar je crew", "V ingedrukt", "LB ingedrukt" },
+                { "Pauze en terug", "Esc", "Start (terug in menu: B)" },
+            };
+            Color rowColor = Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f);
+            for (int i = 0; i < rows.GetLength(0); i++)
+            {
+                float bottom = .83f - i * .058f;
+                bool header = i == 0;
+                RectTransform row = header ? ChaosUI.Rect(controlsPanel, "Columns", V(.035f, bottom), V(.965f, bottom + .05f), V(0, 0), V(0, 0))
+                    : ChaosUI.Panel(controlsPanel, rows[i, 0], V(.035f, bottom), V(.965f, bottom + .05f), rowColor);
+                Color ink = header ? ChaosUI.GoldLight : ChaosUI.Paper;
+                FontStyle style = header ? FontStyle.Bold : FontStyle.Normal;
+                ChaosUI.Label(row, "Action", GameLanguage.Text(rows[i, 0]), 18, ink, TextAnchor.MiddleLeft, FontStyle.Bold, V(.02f, 0f), V(.36f, 1f));
+                ChaosUI.Label(row, "Keyboard", GameLanguage.Text(rows[i, 1]), 18, ink, TextAnchor.MiddleLeft, style, V(.37f, 0f), V(.66f, 1f));
+                ChaosUI.Label(row, "Gamepad", GameLanguage.Text(rows[i, 2]), 18, ink, TextAnchor.MiddleLeft, style, V(.67f, 0f), V(.985f, 1f));
+            }
+            controlsBack = ChaosUI.Action(controlsPanel, "Back", GameLanguage.Text("Terug"), V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowSettings, 20, iconKey: "back");
+            controlsPanel.gameObject.SetActive(false);
+        }
+
+        private void ShowControls()
+        {
+            settingsPanel.gameObject.SetActive(false);
+            controlsPanel.gameObject.SetActive(true);
+            Select(controlsBack);
         }
 
         private void BuildResetProgress(RectTransform root)
@@ -208,6 +255,7 @@ namespace ConductorChaos.Playground
         private void RefreshLanguage()
         {
             bool settingsOpen = settingsPanel.gameObject.activeSelf;
+            bool controlsOpen = controlsPanel.gameObject.activeSelf;
             string code = joinCodeInput.text;
             canvas.gameObject.SetActive(false);
             Destroy(canvas.gameObject);
@@ -216,6 +264,7 @@ namespace ConductorChaos.Playground
             displayedLobbyCount = -1;
             SetScreen(screen);
             if (settingsOpen) ShowSettings();
+            if (controlsOpen) ShowControls();
         }
 
         private void BuildLobby(RectTransform root)
@@ -301,6 +350,7 @@ namespace ConductorChaos.Playground
             lobbyPanel.gameObject.SetActive(screen == Screen.Main);
             routesPanel.gameObject.SetActive(false); // vervangen door de levelkeuze in DepotScreens (#239)
             settingsPanel.gameObject.SetActive(false);
+            controlsPanel.gameObject.SetActive(false);
             resetProgressPanel.gameObject.SetActive(false);
             pausePanel.gameObject.SetActive(screen == Screen.Pause);
             Select(screen == Screen.Routes ? null :
@@ -312,6 +362,7 @@ namespace ConductorChaos.Playground
             lobbyPanel.gameObject.SetActive(false);
             pausePanel.gameObject.SetActive(false);
             settingsPanel.gameObject.SetActive(true);
+            controlsPanel.gameObject.SetActive(false);
             resetProgressPanel.gameObject.SetActive(false);
             resetProgressButton.interactable = CanResetProgress;
             Select(settingsBack);
@@ -423,7 +474,7 @@ namespace ConductorChaos.Playground
                 previousPhase = phase;
             }
             if (screen == Screen.Main && GameLanguage.HasSelection && !settingsPanel.gameObject.activeSelf &&
-                !resetProgressPanel.gameObject.activeSelf)
+                !controlsPanel.gameObject.activeSelf && !resetProgressPanel.gameObject.activeSelf)
                 lobbyPanel.gameObject.SetActive(!inLobby || networkHost.IsHost || !DepotSync.IsOpen);
             routesStatus.text = networkHost.Message;
             hostButton.interactable = joinButton.interactable = networkHost.CanStart;
@@ -526,9 +577,13 @@ namespace ConductorChaos.Playground
             else if (screen == Screen.Service)
                 SetScreen(networkHost && networkHost.Phase == PlaygroundHost.SessionPhase.Playing ? Screen.Game : Screen.Main);
             service.Present(networkHost, run, screen == Screen.Service, screen == Screen.Game && run, depot.Current != DepotScreens.Mode.Hidden);
-            if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+            var pad = Gamepad.current;
+            // Start pauses; B also goes back in menus, but in play B is held to crouch.
+            bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+                (pad != null && (pad.startButton.wasPressedThisFrame || (screen != Screen.Game && pad.buttonEast.wasPressedThisFrame)));
+            if (!back) return;
             if (screen == Screen.Routes) { if (!depot.Back()) SetScreen(Screen.Main); }
-            else if (resetProgressPanel.gameObject.activeSelf) ShowSettings();
+            else if (resetProgressPanel.gameObject.activeSelf || controlsPanel.gameObject.activeSelf) ShowSettings();
             else if (screen == Screen.Service && depot.Current != DepotScreens.Mode.Hidden) depot.Back();
             else if (screen == Screen.Game) SetScreen(Screen.Pause);
             else if (settingsPanel.gameObject.activeSelf) ShowLobby();

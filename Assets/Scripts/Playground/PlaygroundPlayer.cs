@@ -143,6 +143,7 @@ namespace ConductorChaos.Playground
         private float cameraObstructedUntil;
         private float cameraBodyHiddenUntil;
         private float cameraHandFocus;
+        private bool padSprint;
         private float desiredCameraDistance = PlaygroundControls.DefaultCameraDistance;
         private float smoothFocusY, smoothFocusVelocity;
         private bool hasSmoothFocus;
@@ -277,13 +278,15 @@ namespace ConductorChaos.Playground
                 }
                 return;
             }
-            if (keyboard == null || mouse == null)
+            Gamepad pad = Gamepad.current;
+            bool hasKeys = keyboard != null && mouse != null;
+            if (!hasKeys && pad == null)
             {
                 if (lastLeft || lastRight) SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
                 lastLeft = lastRight = false;
                 return;
             }
-            if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            if (hasKeys && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             {
                 if (lastLeft || lastRight) SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
                 lastLeft = lastRight = false;
@@ -291,23 +294,48 @@ namespace ConductorChaos.Playground
                 Cursor.visible = false;
                 return;
             }
-            bool active = Cursor.lockState == CursorLockMode.Locked && Application.isFocused;
+            // Keyboard/mouse and controller add up, so either works at any moment (PlaygroundMenu shows the layout).
+            bool active = hasKeys && Cursor.lockState == CursorLockMode.Locked && Application.isFocused;
+            bool padActive = pad != null && Application.isFocused;
+            Vector2 move = Vector2.zero;
+            bool l = false, r = false, jump = false, sprint = false, crouch = false;
             if (active)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw += delta.x * 0.12f;
                 pitch = Mathf.Clamp(pitch - delta.y * 0.12f, -80f, 65f);
                 desiredCameraDistance = PlaygroundControls.ZoomDistance(desiredCameraDistance, mouse.scroll.ReadValue().y);
+                move = new Vector2((keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
+                    (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
+                l = mouse.leftButton.isPressed;
+                r = mouse.rightButton.isPressed;
+                jump = keyboard.spaceKey.wasPressedThisFrame;
+                sprint = keyboard.leftShiftKey.isPressed;
+                crouch = keyboard.leftCtrlKey.isPressed || keyboard.cKey.isPressed;
             }
-            Vector2 move = active ? new Vector2((keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
-                               (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)) : Vector2.zero;
-            bool l = active && mouse.leftButton.isPressed;
-            bool r = active && mouse.rightButton.isPressed;
-            if (active && keyboard.spaceKey.wasPressedThisFrame) JumpServerRpc();
+            if (padActive)
+            {
+                // Squared stick response: small deflections aim finely at levers and buttons, full tilt turns quickly.
+                Vector2 look = pad.rightStick.ReadValue();
+                look *= look.magnitude * Time.unscaledDeltaTime;
+                yaw += look.x * 170f;
+                pitch = Mathf.Clamp(pitch - look.y * 110f, -80f, 65f);
+                desiredCameraDistance = Mathf.Clamp(desiredCameraDistance - pad.dpad.ReadValue().y * 4f * Time.unscaledDeltaTime, 0f, 6f);
+                Vector2 stick = pad.leftStick.ReadValue();
+                move += stick;
+                // L3 latches sprint until the stick is released, as holding a stick click while steering is awkward.
+                if (pad.leftStickButton.wasPressedThisFrame) padSprint = true;
+                else if (stick.sqrMagnitude < 0.04f) padSprint = false;
+                l |= pad.leftTrigger.isPressed;
+                r |= pad.rightTrigger.isPressed;
+                jump |= pad.buttonSouth.wasPressedThisFrame;
+                sprint |= padSprint;
+                crouch |= pad.buttonEast.isPressed;
+            }
+            if (jump) JumpServerRpc();
             if (Time.unscaledTime >= nextInput || l != lastLeft || r != lastRight)
             {
-                SendInput(Vector2.ClampMagnitude(move, 1f), yaw, pitch, l, r, active && keyboard.leftShiftKey.isPressed,
-                    active && (keyboard.leftCtrlKey.isPressed || keyboard.cKey.isPressed), cameraHandFocus);
+                SendInput(Vector2.ClampMagnitude(move, 1f), yaw, pitch, l, r, sprint, crouch, cameraHandFocus);
                 nextInput = Time.unscaledTime + InputInterval;
                 lastLeft = l;
                 lastRight = r;
