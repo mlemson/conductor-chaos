@@ -172,10 +172,10 @@ Shader "ConductorChaos/HighlandTerrain"
                 // Far hills: lit like the mountain facets in Highland.shader, one palette midtone per
                 // layer (grass, mountain, cliff / desert_rock, snow) on the flat triangle normal.
                 half far = smoothstep(120, 250, range);
-                half3 up3 = face.y < 0 ? -face : face;
+                half3 up3 = normalize(lerp(normal, face.y < 0 ? -face : face, .35h));
                 half sun = .61h + .49h * saturate(dot(up3, light.direction));
-                // Grass or rock per triangle, so the colour edges follow the facets too.
-                half crag = (w.r + w.g) * (1 - smoothstep(.62h, .70h, up3.y));
+                // Clean, curved grass/rock edges: the 4 m triangles are too small to carry them.
+                half crag = (w.r + w.g) * smoothstep(.48h, .64h, w.g / max(w.r + w.g, .01h));
                 half3 flatTint = (w.r + w.g - crag) * half3(.545h,.624h,.231h) + crag * half3(.455h,.498h,.702h)
                     + w.b * lerp(half3(.792h,.584h,.478h), half3(.773h,.396h,.329h), slope)
                     + w.a * half3(.875h,.902h,.953h);
