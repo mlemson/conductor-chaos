@@ -25,7 +25,11 @@ namespace ConductorChaos.Playground
         private readonly NetworkVariable<byte> markedSeat = new();
         private TextMesh seatLabel;
         private float planeThrownAt = -10f;
-        private bool posingThrow;
+        private Quaternion shownLeftArm, shownRightArm;
+        private float lastStrideTime;
+        private readonly NetworkVariable<bool> guidedPose = new();
+        private Transform shoulders;
+        private Pose shouldersRest;
         private byte initialDisguise;
         private int costumeLook = -1;
         private GameObject raincoat;
@@ -167,6 +171,12 @@ namespace ConductorChaos.Playground
             seated = false;
             assignedCoach = null;
             boardingStride = 0f;
+            lastStrideTime = float.NegativeInfinity;
+            if (IsServer) guidedPose.Value = false;
+            shoulders = left.parent && left.parent.name == "Body" ? left.parent : null;
+            if (shoulders) shouldersRest = new Pose(shoulders.localPosition, shoulders.localRotation);
+            shownLeftArm = left.localRotation;
+            shownRightArm = right.localRotation;
             leftArm = MakeArm(left, out leftShoulder, out leftCollider);
             rightArm = MakeArm(right, out rightShoulder, out rightCollider);
             if (leftCollider && rightCollider) Physics.IgnoreCollision(leftCollider, rightCollider);
@@ -218,6 +228,9 @@ namespace ConductorChaos.Playground
         {
             boarding = true;
             body.isKinematic = true;
+            guidedPose.Value = true;
+            shownLeftArm = leftArmVisual.localRotation;
+            shownRightArm = rightArmVisual.localRotation;
             ReleaseArm(leftArm, leftShoulder, leftCollider, leftArmRest);
             ReleaseArm(rightArm, rightShoulder, rightCollider, rightArmRest);
             leftArmPose.Value = leftArmRest.rotation;
@@ -275,18 +288,29 @@ namespace ConductorChaos.Playground
             Vector3 next = Vector3.MoveTowards(from, target, speed * Time.fixedDeltaTime);
             Vector3 floorMotion = TrainDrive.GuidedBodyVelocity(assignedCoach, body.position) * Time.fixedDeltaTime;
             body.MovePosition(coach.TransformPoint(next) + floorMotion);
-            boardingStride += (next - from).magnitude * 12f;
-            float swing = Mathf.Sin(boardingStride) * (speed > 1f ? 28f : 18f);
-            PoseLegs(swing, -swing);
+            WalkPose((next - from).magnitude);
             return delta.sqrMagnitude < .035f * .035f;
+        }
+
+        private void WalkPose(float distance)
+        {
+            // Coach-local travel excludes the motion of the train. Lengthen the step when running.
+            float speed = distance / Time.fixedDeltaTime;
+            float run = Mathf.InverseLerp(.9f, 2.7f, speed);
+            float stepLength = Mathf.Lerp(.265f, .47f, run);
+            boardingStride = Mathf.Repeat(boardingStride + distance * Mathf.PI / stepLength, 2f * Mathf.PI);
+            float swing = Mathf.Sin(boardingStride) * Mathf.Lerp(31f, 46f, run) * Mathf.Clamp01(speed / .8f);
+            PoseLegs(swing, -swing);
+            lastStrideTime = Time.fixedTime;
         }
 
         private void PoseLegs(float left, float right)
         {
+            lastStrideTime = float.NegativeInfinity;
             if (legs == null) return;
-            legs.PosePassenger(left, right);
-            leftLegPose.Value = legs.LeftRotation;
-            rightLegPose.Value = legs.RightRotation;
+            var target = legs.PassengerTargets(left, right);
+            leftLegPose.Value = target.left;
+            rightLegPose.Value = target.right;
         }
 
         internal bool WalkToward(Vector3 destination)
@@ -300,9 +324,7 @@ namespace ConductorChaos.Playground
                 body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(flat), 360f * Time.fixedDeltaTime));
             Vector3 next = Vector3.MoveTowards(from, destination, .9f * Time.fixedDeltaTime);
             body.MovePosition(next);
-            boardingStride += (next - from).magnitude * 12f;
-            float swing = Mathf.Sin(boardingStride) * 18f;
-            PoseLegs(swing, -swing);
+            WalkPose((next - from).magnitude);
             return delta.sqrMagnitude < .018f * .018f;
         }
 
@@ -451,6 +473,9 @@ namespace ConductorChaos.Playground
         {
             if (!IsSpawned || !IsServer) return;
             UpdateCold();
+            // The door can close mid-step. Return to rest unless a seated pose replaced the walk.
+            if (!IsFrozen && lastStrideTime >= 0f && Time.fixedTime - lastStrideTime > 1.5f * Time.fixedDeltaTime)
+                PoseLegs(0f, 0f);
             if (boarding || !body) return;
             RaycastHit floor = default;
             int count = Physics.SphereCastNonAlloc(body.position + Vector3.up * 0.3f, 0.16f, Vector3.down,
@@ -543,11 +568,24 @@ namespace ConductorChaos.Playground
             if (!IsSpawned) return;
             if (markedSeat.Value != 0 || seatLabel) PresentMarkedSeat();
             if (!leftArmVisual || !rightArmVisual) return;
-            if (!IsServer)
+            // Once the server releases the joints, render poses between physics ticks on both peers.
+            if (!leftArm)
             {
-                leftArmVisual.localRotation = leftArmPose.Value;
-                rightArmVisual.localRotation = rightArmPose.Value;
+                float blend = PlaygroundLegRig.PoseBlend;
+                shownLeftArm = Quaternion.Slerp(shownLeftArm, leftArmPose.Value, blend);
+                shownRightArm = Quaternion.Slerp(shownRightArm, rightArmPose.Value, blend);
                 legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
+                float swing = guidedPose.Value && legs != null ? (legs.LeftSwing - legs.RightSwing) * .5f : 0f;
+                leftArmVisual.localRotation = Quaternion.AngleAxis(-.76f * swing, Vector3.right) * shownLeftArm;
+                rightArmVisual.localRotation = Quaternion.AngleAxis(.76f * swing, Vector3.right) * shownRightArm;
+                // The visual torso follows the displayed feet. No extra per-frame network poses or collider motion.
+                if (guidedPose.Value && shoulders)
+                {
+                    float step = Mathf.Clamp(swing / 32f, -1f, 1f);
+                    shoulders.SetLocalPositionAndRotation(
+                        shouldersRest.position - Vector3.up * (.013f * step * step),
+                        Quaternion.Euler(0f, 3f * step, -1.7f * step) * shouldersRest.rotation);
+                }
             }
             if (raincoatFootLeft && raincoatFootRight && legs != null)
             {
@@ -558,18 +596,13 @@ namespace ConductorChaos.Playground
             if (elapsed < .48f && !leftArm)
             {
                 float swing = Mathf.Sin(Mathf.PI * elapsed / .48f);
-                leftArmVisual.localRotation = leftArmPose.Value * Quaternion.Euler(-68f * swing, 0f, 13f * swing);
-                posingThrow = true;
-            }
-            else if (posingThrow)
-            {
-                leftArmVisual.localRotation = leftArmPose.Value;
-                posingThrow = false;
+                leftArmVisual.localRotation *= Quaternion.Euler(-68f * swing, 0f, 13f * swing);
             }
         }
 
         public override void OnNetworkDespawn()
         {
+            if (shoulders) shoulders.SetLocalPositionAndRotation(shouldersRest.position, shouldersRest.rotation);
             if (seatLabel) Destroy(seatLabel.gameObject);
             seatLabel = null;
             raincoatType.OnValueChanged -= PresentDisguise;

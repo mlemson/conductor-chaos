@@ -28,6 +28,9 @@ namespace ConductorChaos.Playground
         /// <summary>Forward/back swing (degrees, negative = forward) relative to the rest pose; also on clients.</summary>
         public float LeftSwing => left.Swing;
         public float RightSwing => right.Swing;
+        // Use the same response on the host and peers, even when frames span several physics ticks.
+        public static float PoseBlend => 1f - Mathf.Exp(-28f * Time.deltaTime);
+        public float WalkSwing { get; private set; }
         public Vector3 SupportVelocity => left.HasSupport ? left.SupportVelocity : right.SupportVelocity;
         public Rigidbody SupportBody => left.HasSupport ? left.SupportBody : right.SupportBody;
 
@@ -179,6 +182,7 @@ namespace ConductorChaos.Playground
             float swing = grounded ? phase * (sprinting ? 52f : 32f) * input.y
                 : (airbornePhase != 0f ? airbornePhase * 48f * input.y : -10f);
             float side = grounded ? phase * input.x * (sprinting ? 30f : 25f) : airbornePhase * input.x * 20f;
+            WalkSwing = moving ? phase * input.y : 0f;
             left.Drive(swing, side);
             right.Drive(-swing, -side);
             RaycastHit leftHit = default, rightHit = default;
@@ -217,13 +221,12 @@ namespace ConductorChaos.Playground
         {
             left.EndPhysics();
             right.EndPhysics();
+            left.Pose(0f);
+            right.Pose(0f);
         }
 
-        public void PosePassenger(float leftAngle, float rightAngle)
-        {
-            left.Pose(leftAngle);
-            right.Pose(rightAngle);
-        }
+        public (Quaternion left, Quaternion right) PassengerTargets(float leftAngle, float rightAngle)
+            => (left.Target(leftAngle), right.Target(rightAngle));
 
         public void ReleaseSupport()
         {
@@ -393,7 +396,7 @@ namespace ConductorChaos.Playground
 
             public void ShowRemote(Quaternion pose)
             {
-                if (bone) bone.localRotation = Quaternion.Slerp(bone.localRotation, pose, 15f * Time.deltaTime);
+                if (bone) bone.localRotation = Quaternion.Slerp(bone.localRotation, pose, PoseBlend);
             }
 
             public void EndPhysics()
@@ -409,9 +412,11 @@ namespace ConductorChaos.Playground
                 }
             }
 
+            public Quaternion Target(float angle) => rest * Quaternion.Euler(angle, 0f, 0f);
+
             public void Pose(float angle)
             {
-                if (bone) bone.SetLocalPositionAndRotation(restPosition, rest * Quaternion.Euler(angle, 0f, 0f));
+                if (bone) bone.SetLocalPositionAndRotation(restPosition, Target(angle));
             }
 
             public void Dispose()

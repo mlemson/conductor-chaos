@@ -471,6 +471,11 @@ namespace ConductorChaos.Playground
                 legs != null ? TrainDrive.FindGuidedSupport(legs.SupportBody) : null;
             Vector3 trainVelocity = trainSupport ? TrainDrive.GuidedBodyVelocity(trainSupport, body.position) : Vector3.zero;
             bool cabinView = trainDrive && trainDrive.TryGetCabin(transform.position, -0.06f, out _);
+            // The gait only biases relaxed hands. Reaching and tool aim still use the camera.
+            float swing = grounded && !cabinView && !left.HasGrip && !right.HasGrip && !leftHeld && !rightHeld && legs != null
+                ? legs.WalkSwing * uprightControl * 32f : 0f;
+            left.WalkSwing = -swing;
+            right.WalkSwing = swing;
             bool hadLeft = left.HasGrip, hadRight = right.HasGrip;
             // Een klik pakt of drukt de bediening die bij deze speler oplicht (ControlHighlight).
             aimedControl = leftHeld || rightHeld ? ControlHighlight.Aimed(this, hits) : null;
@@ -1162,6 +1167,7 @@ namespace ConductorChaos.Playground
             private readonly Collider[] leverOverlaps = new Collider[32];
             private float nextAttempt;
             private float poseHandFocus;
+            public float WalkSwing { private get; set; }
             private float handYield;
             private Collider pinchingSurface;
             private float pinchedFor, retractUntil;
@@ -1310,6 +1316,8 @@ namespace ConductorChaos.Playground
                 // Keep both arms aimed even when their grip buttons are released.
                 Quaternion localTarget = holdingAimedTool && !heldWrench && !holdingExtinguisher ? Quaternion.FromToRotation(restDirection, Vector3.Slerp(Vector3.down, aimInParent, 0.35f)) * rest
                     : Quaternion.Slerp(rest, aiming, activelyAiming ? 1f : Mathf.Lerp(0.75f, 0.95f, upwardAim));
+                if (WalkSwing != 0f && !holdingAimedTool)
+                    localTarget = Quaternion.AngleAxis(WalkSwing, Vector3.right) * localTarget;
                 bool blocked = false;
                 if (!activelyAiming && collider && collider.enabled && move.sqrMagnitude > 0.01f)
                 {
@@ -1598,7 +1606,7 @@ namespace ConductorChaos.Playground
             public void ShowRemote(Quaternion rotation, float stretch)
             {
                 if (!arm) return;
-                arm.localRotation = Quaternion.Slerp(arm.localRotation, rotation, 15f * Time.deltaTime);
+                arm.localRotation = Quaternion.Slerp(arm.localRotation, rotation, PlaygroundLegRig.PoseBlend);
                 StretchToward(stretch, Time.deltaTime);
             }
 
