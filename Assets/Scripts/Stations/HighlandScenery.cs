@@ -123,7 +123,7 @@ namespace ConductorChaos.Stations
 
         // Separate batches keep the distant valleys out of the camera frustum and
         // keep trees, sleepers and decorative trim out of collision queries.
-        void Flush(string name, bool solid=false, Material surface=null)
+        void Flush(string name, bool solid=false, Material surface=null, Transform parent=null)
         {
             if (vertices.Count==0) return;
             var mesh = new Mesh { name=name, indexFormat=vertices.Count>65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -134,7 +134,7 @@ namespace ConductorChaos.Stations
             mesh.SetTriangles(indices,0);
             if (terrainNormals.Count == 0 && !surface) mesh.RecalculateNormals();
             var part = new GameObject(name);
-            part.transform.SetParent(root,false);
+            part.transform.SetParent(parent ? parent : root,false);
             part.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer = part.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=surface ? surface : material;
@@ -1254,7 +1254,7 @@ namespace ConductorChaos.Stations
                     Yard("willow",-13,-13,70,1.55f);
                     Yard("willow",-14,10,140);
                     Yard("blossom",-12,12,16,1.2f);
-                    Yard("cabin",14,14,-90);
+                    Yard("cottage",14,14,-90,.68f);
                     break;
             }
         }
@@ -1375,21 +1375,65 @@ namespace ConductorChaos.Stations
             }
         }
 
-        void Marker(Transform target,int tint,Vector3 size)
+        // Draai een profiel om Y (voet en steel) of Z (as en handvat).
+        // Alle ringen delen de stationskleuren en worden per bewegend deel gebundeld.
+        void TurnedPart(Vector3 centre, bool horizontal, int sides, params (float at,float radius,int tint)[] profile)
         {
-            var box=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.GetComponent<Collider>().enabled=false;
-            box.transform.SetParent(target,false);
-            box.transform.localScale=size;
-            var renderer=box.GetComponent<MeshRenderer>();
-            var mesh=Object.Instantiate(box.GetComponent<MeshFilter>().sharedMesh);
-            owned.Add(mesh);
-            Color color=new Color32((byte)(tint>>16),(byte)(tint>>8),(byte)tint,255);
-            var colors=new Color[mesh.vertexCount];
-            System.Array.Fill(colors,linear ? color.linear : color);
-            mesh.colors=colors;
-            box.GetComponent<MeshFilter>().sharedMesh=mesh;
-            renderer.sharedMaterial=material;
+            Vector3 axis = horizontal ? Vector3.forward : Up;
+            Vector3 across = horizontal ? Up : Vector3.back;
+            Vector3 Radial(int i)
+            {
+                float a=(i+.5f)*2*Mathf.PI/sides;
+                return Vector3.right*Mathf.Cos(a)+across*Mathf.Sin(a);
+            }
+            for (int i=0;i<sides;i++)
+            {
+                var a=Radial(i);
+                var b=Radial(i+1);
+                var bottom=centre+axis*profile[0].at;
+                var top=centre+axis*profile[^1].at;
+                Face(bottom,bottom+b*profile[0].radius,bottom+a*profile[0].radius,profile[0].tint);
+                Face(top,top+a*profile[^1].radius,top+b*profile[^1].radius,profile[^1].tint);
+                for (int j=1;j<profile.Length;j++)
+                {
+                    var p=profile[j-1];
+                    var q=profile[j];
+                    var from=centre+axis*p.at;
+                    var to=centre+axis*q.at;
+                    Quad(from+a*p.radius,from+b*p.radius,to+b*q.radius,to+a*q.radius,p.tint);
+                }
+            }
+        }
+
+        void SwitchStand(Transform pivot, Transform lever)
+        {
+            const int navy=0x292845, enamel=0x565684, brass=0xE29832, cherry=0xE94A39;
+            // Gietijzeren sokkel met messing bies, vier ankerbouten en een gedeelde as.
+            TurnedPart(Vector3.zero,false,12,
+                (-.63f,.35f,navy),(-.565f,.35f,Iron),(-.535f,.32f,enamel),(-.535f,.253f,brass),
+                (-.505f,.253f,Gold),(-.49f,.236f,Iron),(-.436f,.205f,enamel),(-.243f,.17f,Iron),
+                (-.21f,.206f,Gold),(-.171f,.206f,Cream),(-.151f,.185f,Iron));
+            for (int x=-1;x<=1;x+=2)
+                for (int z=-1;z<=1;z+=2)
+                    TurnedPart(new Vector3(x*.196f,0,z*.196f),false,6,
+                        (-.536f,.026f,brass),(-.511f,.026f,Gold),(-.506f,.021f,Cream));
+            TurnedPart(Vector3.zero,true,20,
+                (-.228f,.068f,Cream),(-.215f,.084f,brass),(-.194f,.084f,Iron),(-.194f,.126f,Gold),
+                (-.168f,.152f,Iron),(-.085f,.152f,enamel),(-.069f,.135f,navy),(-.069f,.102f,navy),
+                (.069f,.102f,navy),(.069f,.135f,enamel),(.085f,.152f,Iron),(.168f,.152f,Gold),
+                (.194f,.126f,Iron),(.194f,.084f,brass),(.215f,.084f,Gold),(.228f,.068f,Cream));
+            for (int side=-1;side<=1;side+=2)
+                Beam(new Vector3(0,-.17f,side*.107f),new Vector3(0,0,side*.107f),.175f,.087f,Iron);
+            Flush("Wisselvoet",parent:pivot);
+
+            TurnedPart(Vector3.zero,false,12,
+                (.055f,.065f,brass),(.145f,.065f,Gold),(.18f,.049f,enamel),(.427f,.039f,brass),
+                (.443f,.059f,Gold),(.491f,.059f,Cream));
+            TurnedPart(Up*.57f,true,16,
+                (-.24f,.067f,Gold),(-.227f,.082f,Red),(-.201f,.103f,cherry),(-.165f,.103f,Gold),
+                (-.14f,.103f,Red),(-.114f,.095f,cherry),(.114f,.095f,Red),(.14f,.103f,Gold),
+                (.165f,.103f,cherry),(.201f,.103f,Red),(.227f,.082f,Gold),(.24f,.067f,Cream));
+            Flush("Wisselgreep",parent:lever);
         }
 
         /// <summary>Het stationsbord uit de kit (ronde bordletters, leesbaar vanaf het perron) op deze plek.</summary>
@@ -1423,15 +1467,12 @@ namespace ConductorChaos.Stations
         /// <summary>Wisselhendel met een bord dat de gekozen bestemming toont (null zonder kitbord).</summary>
         internal StationSign Lever(int bit,List<(BoxCollider,Transform,int)> controls)
         {
-            Block(3.45f,1.04f,7,.6f,.63f,.6f,Iron);
-            Flush("Wissel");
             var handle=Node("Wissel",station,new Vector3(3.45f,1.36f,7));
             var hit=handle.gameObject.AddComponent<BoxCollider>();
             hit.center=Up*.29f;
             hit.size=new Vector3(.72f,.78f,.52f);
             var lever=Node("Hendel",handle,Vector3.zero);
-            Marker(Node("Steel",lever,Up*.28f),Iron,new Vector3(.09f,.56f,.09f));
-            Marker(Node("Knop",lever,Up*.57f),Red,new Vector3(.23f,.24f,.37f));
+            SwitchStand(handle,lever);
             controls.Add((hit,lever,bit));
             if (!props || !props.stationSign) return null;
             // Naast de hendel en leesbaar vanaf het perron (+X), zodat het bord de hendel niet afschermt.
