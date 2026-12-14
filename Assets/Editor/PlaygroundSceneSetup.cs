@@ -166,7 +166,20 @@ namespace ConductorChaos.Editor
         }
 
         [MenuItem("Tools/Conductor Chaos/Build Windows Client")]
-        public static void BuildLocalTrialClient()
+        public static void BuildLocalTrialClient() =>
+            BuildClient(BuildTarget.StandaloneWindows64, "work/PlaygroundClient", "ConductorChaos.exe");
+
+        [MenuItem("Tools/Conductor Chaos/Build Linux Client")]
+        public static void BuildLinuxClient() =>
+            BuildClient(BuildTarget.StandaloneLinux64, "work/PlaygroundClient-Linux", "ConductorChaos.x86_64");
+
+        // Needs the "Mac Build Support (Mono)" module; a Mono build made on Windows is unsigned (Gatekeeper warns on first launch).
+        [MenuItem("Tools/Conductor Chaos/Build Mac Client")]
+        public static void BuildMacClient() =>
+            BuildClient(BuildTarget.StandaloneOSX, "work/PlaygroundClient-Mac", "ConductorChaos.app");
+
+        // Ook aanroepbaar met een map op een andere schijf (bv. via de Unity CLI) als C: vol is.
+        public static void BuildClient(BuildTarget target, string directory, string file)
         {
             var scenes = new[]
             {
@@ -186,16 +199,20 @@ namespace ConductorChaos.Editor
                 Debug.LogError("De lobby, introductie en het eerste level moeten aanwezig zijn om de dienst te bouwen.");
                 return;
             }
-            const string directory = "work/PlaygroundClient";
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
+            {
+                Debug.LogError($"Build support for {target} is not installed (Unity Hub > Installs > Add modules).");
+                return;
+            }
             System.IO.Directory.CreateDirectory(directory);
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = directory + "/ConductorChaos.exe",
-                target = BuildTarget.StandaloneWindows64,
+                locationPathName = directory + "/" + file,
+                target = target,
                 options = BuildOptions.Development
             });
-            Debug.Log("Playground client build: " + result.summary.result);
+            Debug.Log($"Playground client build ({target}): " + result.summary.result);
         }
 
         [MenuItem("Tools/Conductor Chaos/Configure Multiplayer Physics Trial")]
