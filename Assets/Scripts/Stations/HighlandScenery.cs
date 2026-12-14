@@ -20,7 +20,6 @@ namespace ConductorChaos.Stations
         readonly Material material;
         readonly Material terrainMaterial;
         readonly Material waterMaterial;
-        readonly bool ownsWaterMaterial;
         readonly Camera skyCamera;
         readonly CameraClearFlags previousClear;
         readonly Skybox sky;
@@ -61,14 +60,21 @@ namespace ConductorChaos.Stations
 
             if (props && props.waterSurface)
             {
-                waterMaterial = props.waterSurface;
+                // Keep the campaign preset intact. Open water needs a less saturated horizon
+                // and broader shallow colour than the small ponds in the campaign.
+                waterMaterial = new Material(props.waterSurface) { name = "Bergland water" };
+                waterMaterial.SetColor("_DeepColor", new Color(.115f, .535f, .69f, .97f));
+                waterMaterial.SetColor("_ShallowColor", new Color(.33f, .77f, .70f, .42f));
+                waterMaterial.SetColor("_HorizonColor", new Color(.52f, .74f, .84f, 1));
+                waterMaterial.SetFloat("_DepthDistance", 4.4f);
+                waterMaterial.SetFloat("_FoamWidth", .24f);
+                waterMaterial.SetFloat("_GlintAmount", .55f);
+                waterMaterial.SetFloat("_StreakScale", 5f);
+                waterMaterial.SetFloat("_StreakAmount", .41f);
+                waterMaterial.SetFloat("_ReceiveShadowsF", .78f);
                 if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline &&
                     (!pipeline.supportsCameraDepthTexture || !pipeline.supportsCameraOpaqueTexture))
-                {
-                    waterMaterial = new Material(waterMaterial);
                     waterMaterial.SetFloat("_SceneTextures", 0);
-                    ownsWaterMaterial = true;
-                }
             }
 
             void SetLayer(string property, TerrainLayer layer)
@@ -90,7 +96,7 @@ namespace ConductorChaos.Stations
             foreach (var mesh in owned) Object.Destroy(mesh);
             Object.Destroy(material);
             if (terrainMaterial) Object.Destroy(terrainMaterial);
-            if (ownsWaterMaterial) Object.Destroy(waterMaterial);
+            if (waterMaterial) Object.Destroy(waterMaterial);
         }
 
         void Face(Vector3 a,Vector3 b,Vector3 c,int tint)
@@ -773,8 +779,19 @@ namespace ConductorChaos.Stations
 
         void Water(float x,float y,float z,float w,float h)
         {
-            Vector3 p=new(x,y,z), u=Vector3.right*w, v=Vector3.forward*h;
-            Quad(p-u-v,p-u+v,p+u+v,p+u-v,0x3788AC);
+            // StylizedWater computes fog at vertices. A single 2.6 km quad interpolates
+            // fog from beyond the camera even at the near shore. Keep one draw per lake.
+            int nx = Mathf.CeilToInt(w / 16), nz = Mathf.CeilToInt(h / 16);
+            for (int j = 0; j <= nz; j++)
+            for (int i = 0; i <= nx; i++)
+            {
+                int a = vertices.Count, b = a + nx + 1;
+                vertices.Add(new Vector3(x - w + 2*w*i/nx, y, z - h + 2*h*j/nz));
+                colors.Add(new Color32(55, 136, 172, 255));
+                if (i == nx || j == nz) continue;
+                indices.Add(a); indices.Add(b); indices.Add(b + 1);
+                indices.Add(a); indices.Add(b + 1); indices.Add(a + 1);
+            }
         }
 
         static float TerrainY(Vector3[,] points, Vector3 local)

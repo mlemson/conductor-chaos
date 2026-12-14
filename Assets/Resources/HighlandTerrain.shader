@@ -144,6 +144,10 @@ Shader "ConductorChaos/HighlandTerrain"
                     + w.g * CC_LayerColor(rock, rockMid, detail, grass, band, up, cell)
                     + w.b * CC_LayerColor(lerp(sand, dry, slope), lerp(sandMid, dryMid, slope), detail, grass, band, up, cell)
                     + w.a * CC_LayerColor(snow, snowMid, detail, grass, band, up, cell);
+                // Keep the sunny grass warm and the shaded banks cool, even at grazing angles.
+                half meadow = w.r * (1 - w.a);
+                half3 tint = lerp(half3(.83h, .93h, 1.06h), half3(.98h, 1.0h, .97h), band);
+                color *= lerp(half3(1,1,1), tint, meadow);
                 return half4(MixFog(color * (1 + relief), input.fog), 1);
             }
             ENDHLSL
