@@ -796,7 +796,28 @@ namespace ConductorChaos.Playground
             guidedMotion.Clear();
             MoveTrain();
             UpdateEndDoors();
+            CarryRidingParts();
             UpdateCoal();
+        }
+
+        // Lever, firebox door and door leaves are kinematic child bodies that the hierarchy only teleports along. Without
+        // their own kinematic target PhysX treats them as standing still and shoves away a player touching them in a moving train.
+        private void CarryRidingParts()
+        {
+            foreach (var (vehicle, motion) in guidedMotion)
+            {
+                Quaternion turn = motion.To.rotation * Quaternion.Inverse(motion.From.rotation);
+                CarryPart(leverBody, vehicle, motion, turn);
+                CarryPart(doorBody, vehicle, motion, turn);
+                foreach (var door in wagonDoors) CarryPart(door?.Body, vehicle, motion, turn);
+                foreach (var door in TrainVehicleDoors.Bodies) CarryPart(door, vehicle, motion, turn);
+            }
+        }
+
+        private static void CarryPart(Rigidbody part, Rigidbody vehicle, (Pose From, Pose To) motion, Quaternion turn)
+        {
+            if (!part || !part.isKinematic || part == vehicle || !part.transform.IsChildOf(vehicle.transform)) return;
+            part.Move(motion.To.position + turn * (part.transform.position - motion.From.position), turn * part.transform.rotation);
         }
 
         private void PresentSteamValve(bool snap = false)

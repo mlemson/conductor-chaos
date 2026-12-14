@@ -8,7 +8,7 @@ namespace ConductorChaos.Playground
     // Shared door poses live in TrainBreakdowns. Local rigidbodies expose hand grips on each peer.
     internal sealed class TrainVehicleDoors : IDisposable
     {
-        private static readonly HashSet<Rigidbody> Bodies = new();
+        internal static readonly HashSet<Rigidbody> Bodies = new();
         private readonly List<Door> doors = new();
         internal int Count => doors.Count;
         internal float Initial(int i) => doors[i].Hinged ? 1f : 0f;
