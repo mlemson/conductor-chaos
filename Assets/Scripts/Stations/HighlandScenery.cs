@@ -63,14 +63,15 @@ namespace ConductorChaos.Stations
                 // Keep the campaign preset intact. Open water needs a less saturated horizon
                 // and broader shallow colour than the small ponds in the campaign.
                 waterMaterial = new Material(props.waterSurface) { name = "Bergland water" };
-                waterMaterial.SetColor("_DeepColor", new Color(.115f, .535f, .69f, .97f));
-                waterMaterial.SetColor("_ShallowColor", new Color(.33f, .77f, .70f, .42f));
-                waterMaterial.SetColor("_HorizonColor", new Color(.52f, .74f, .84f, 1));
-                waterMaterial.SetFloat("_DepthDistance", 4.4f);
+                waterMaterial.SetColor("_DeepColor", new Color(.155f, .55f, .65f, .96f));
+                waterMaterial.SetColor("_ShallowColor", new Color(.35f, .72f, .65f, .62f));
+                waterMaterial.SetColor("_HorizonColor", new Color(.62f, .79f, .83f, 1));
+                waterMaterial.SetFloat("_DepthDistance", 6f);
+                waterMaterial.SetFloat("_MeshDepth", 1f);
                 waterMaterial.SetFloat("_FoamWidth", .24f);
-                waterMaterial.SetFloat("_GlintAmount", .55f);
+                waterMaterial.SetFloat("_GlintAmount", .42f);
                 waterMaterial.SetFloat("_StreakScale", 5f);
-                waterMaterial.SetFloat("_StreakAmount", .41f);
+                waterMaterial.SetFloat("_StreakAmount", .29f);
                 waterMaterial.SetFloat("_ReceiveShadowsF", .78f);
                 if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline &&
                     (!pipeline.supportsCameraDepthTexture || !pipeline.supportsCameraOpaqueTexture))
@@ -231,7 +232,7 @@ namespace ConductorChaos.Stations
 
         struct Ground
         {
-            internal float distance, rail, gap, side, portal, platform;
+            internal float distance, rail, gap, side, portal, platform, shade;
             internal bool station, tunnel, clearing;
         }
 
@@ -294,11 +295,28 @@ namespace ConductorChaos.Stations
             float hills=12+136*north+wave;
             float radius = Mathf.Sqrt(x*x+z*z);
             if (radius>1040) hills+=Mathf.SmoothStep(0,1,(radius-1040)/165f)*(79+wave*2);
-            // Feather the bay into the mainland on all three sides.
-            float coast = Mathf.SmoothStep(0,1,(-z-470+wave*3.1f)/175)
+            // Scallop the inner shore beyond the rail shelf. Keep the water under
+            // the crossings and the approach to the harbour unchanged.
+            float inlet = 0;
+            if (z > -730 && z < -330 && cell.distance > 48)
+            {
+                float headlands = 32*Mathf.Sin(x*.034f) + 15*Mathf.Sin(x*.071f) + wave;
+                inlet = headlands * Mathf.SmoothStep(0,1,(cell.distance-48)/42)
+                    * Mathf.SmoothStep(0,1,(200-Mathf.Abs(z+530))/70f);
+            }
+            float coast = Mathf.SmoothStep(0,1,(-z-470+wave*3.1f+inlet)/175)
                         * Mathf.SmoothStep(0,1,(814-Mathf.Abs(x-24)+wave*2.7f)/190);
             hills = Mathf.Lerp(hills,-9+wave*.43f,coast);
             float bank = BankDistance(x,z);
+            // Set the foot of the north slope back from the lake. A narrow green
+            // shelf separates the snow line from the water instead of a sheer wall.
+            float shelfBank = Mathf.SmoothStep(0,1,(z-292)/70f) * Mathf.SmoothStep(0,1,(cell.distance-42)/45);
+            if (shelfBank>0 && bank > -145)
+            {
+                float shelfLevel = WaterLevel + 2.8f - bank*.25f + wave*.32f;
+                float reach = 97 + Mathf.Clamp(wave*2,-24,24) + 23*Mathf.Sin(x*.044f);
+                hills = Mathf.Lerp(hills,shelfLevel,shelfBank*Mathf.SmoothStep(0,1,(bank+reach)/(reach-6)));
+            }
             hills = Mathf.Lerp(hills,61+wave*.42f,Mathf.SmoothStep(0,1,(bank-34)/52));
             float land=cell.rail-Mathf.Lerp(.43f,.32f,cell.platform);
             float width=6+14*cell.platform+Mathf.Max(0,wave*.36f);
@@ -453,6 +471,13 @@ namespace ConductorChaos.Stations
                 props.Place(key,root,centre+new Vector3(x,0,z),yaw,size);
 
             // Coastal headland, then the orchard hamlet on the inland bend.
+            Site(0,12,-388,5,-522,18);
+            Art("cottage",-7,1,156,1.65f);
+            Art("house",7,4,202,1.5f);
+            Art("oak",1,9,24,2.1f);
+            Art("fir",-15,4,87,2.4f);
+            Art("birch",12,-4,30,1.65f);
+            Art("granite",-12,-7,42,2.3f);
             Site(0,154,-92,4,-840,13);
             Art("mill",0,0,-38,1.55f);
             Art("cottage",7,4,-36);
@@ -559,7 +584,9 @@ namespace ConductorChaos.Stations
             float cliff = 1-Mathf.SmoothStep(0,1,(normal.y-.45f-.09f*patches)/.41f);
             float dry = Dryness(p);
             float shoreHeight = BankDistance(p.x,p.z)>-12 ? WaterLevel : 0;
-            float beach = 1-Mathf.SmoothStep(0,1,(p.y-shoreHeight-.55f-1.6f*patches)/3.3f);
+            // Sand collects in pockets. Let the grass reach the water between them.
+            float pocket = Mathf.SmoothStep(0,1,(patches-.31f)/.39f);
+            float beach = 1-Mathf.SmoothStep(0,1,(p.y-shoreHeight+1.6f-3.1f*pocket)/2.8f);
             float sand = Mathf.Max(dry,beach*(1-cliff));
             float snow = Mathf.SmoothStep(0,1,(p.y-119-14*patches)/10)
                          *Mathf.Lerp(.30f,1,Mathf.SmoothStep(0,1,(normal.y-.36f)/.46f));
@@ -578,6 +605,8 @@ namespace ConductorChaos.Stations
                 points[i,j]=new Vector3(x,Elevation(x,z,cells[i,j]),z);
             }
             Vistas(points,cells);
+            BayGroves(points,cells);
+            GroundShade(cells);
             const int tile=32, stride=tile+1;
             for (int i=0;i<Size-1;i+=tile)
             for (int j=0;j<Size-1;j+=tile)
@@ -607,7 +636,8 @@ namespace ConductorChaos.Stations
                     Color weights = TerrainWeights(p,normal);
                     vertices.Add(p);
                     terrainNormals.Add(normal);
-                    if (terrainMaterial) colors.Add(weights);
+                    // Layer ratios carry the surface type. Their sum stores the canopy shade.
+                    if (terrainMaterial) colors.Add(weights * (1 - cells[x,z].shade));
                     else
                     {
                         var tint = (Color)new Color32(139,159,59,255)*weights.r
@@ -617,7 +647,12 @@ namespace ConductorChaos.Stations
                         colors.Add(linear ? tint.linear : tint);
                     }
                 }
-                if (!detailed)
+                // The opposite bank is in view from Baaihaven. Use the same 4 m
+                // triangles as the near bank there, including for tree placement.
+                var corner = points[i,j];
+                bool innerBank = corner.z >= -640 && corner.z < -384 && Mathf.Abs(corner.x+64) < 704;
+                bool lakeBank = corner.z == 384 && Mathf.Abs(corner.x+64)<320;
+                if (!detailed && !innerBank && !lakeBank)
                 {
                     for (int u=i;u<i+tile;u+=8)
                     for (int v=j;v<j+tile;v+=8)
@@ -642,6 +677,7 @@ namespace ConductorChaos.Stations
                     Triangle(a,a+stride+1,a+stride);
                 }
                 Flush("Bergflank",true,terrainMaterial);
+                if (!detailed) continue;
                 for (int x=i;x<i+tile;x+=2)
                 for (int z=j;z<j+tile;z+=2)
                 {
@@ -679,14 +715,101 @@ namespace ConductorChaos.Stations
             }
             Skyline(points);
             Trackside(points,cells);
-            Water(0,0,0,1300,1300);
+            Water(points,0,0,0,1304,1304);
             Flush("Kustwater",false,waterMaterial);
             Landing(points,44,272,WaterLevel);
             Landing(points,-448,-776,0);
             Landing(points,-476,-776,0);
-            Water(0,WaterLevel,LakeZ,LakeX,LakeHalfDepth);
+            Water(points,0,WaterLevel,LakeZ,LakeX,LakeHalfDepth);
             Flush("Spiegelmeerwater",false,waterMaterial);
             return points;
+        }
+
+        // Bake a broad footprint into the terrain before batching. Beyond the
+        // real-time shadow distance this keeps each grove visually grounded.
+        void GroundShade(Ground[,] cells)
+        {
+            foreach (Transform item in root)
+            {
+                float radius=item.name switch {
+                    "oak" or "birch" or "fir" or "farPine" => 3.8f,
+                    "granite" => 2.4f,
+                    "beech" or "cottage" or "house" => 6f,
+                    _ => 0
+                };
+                if (radius==0) continue;
+                radius*=item.localScale.x;
+                var p=item.localPosition;
+                int cx=Half+Mathf.RoundToInt(p.x/Grid), cz=Half+Mathf.RoundToInt(p.z/Grid);
+                int reach=Mathf.CeilToInt(radius/Grid);
+                for (int i=Mathf.Max(0,cx-reach);i<=Mathf.Min(Size-1,cx+reach);i++)
+                for (int j=Mathf.Max(0,cz-reach);j<=Mathf.Min(Size-1,cz+reach);j++)
+                {
+                    float dx=(i-Half)*Grid-p.x, dz=(j-Half)*Grid-p.z;
+                    float cover=Mathf.Clamp01(1-(dx*dx+dz*dz)/(radius*radius));
+                    cells[i,j].shade=Mathf.Max(cells[i,j].shade,.55f*cover*cover);
+                }
+            }
+        }
+
+        // A separate seed keeps the shore groves independent of trackside planting.
+        void BayGroves(Vector3[,] points, Ground[,] cells)
+        {
+            if (!props) return;
+            var occupied = new HashSet<Vector2Int>();
+            var rng = new System.Random(488);
+            for (int x=-608; x<604; x+=rng.Next(32,74))
+            {
+                int z=-620;
+                while (z < -468 && points[Half+x/Grid, Half+z/Grid].y < 1) z+=Grid;
+                int depth=rng.Next(0,4)==0 ? rng.Next(50,96) : rng.Next(5,26);
+                int count=rng.Next(5,12);
+                for (int k=0;k<count;k++)
+                {
+                    int i=Half+x/Grid+rng.Next(-5,6);
+                    int j=Half+(z+depth)/Grid+rng.Next(-3,4);
+                    var p=points[i,j];
+                    var cell=cells[i,j];
+                    if (cell.clearing || cell.distance<90 || p.z>=-384 || p.y<-.3f || p.y>36) continue;
+                    bool stone=p.y<1.6f || k%5==0;
+                    string key=stone ? "granite" : k%4==0 ? "beech" : k%3==0 ? "oak" : "farPine";
+                    float scale=stone ? rng.Next(23,39)*.1f : rng.Next(15,29)*.1f;
+                    int yaw=rng.Next(360);
+                    if (occupied.Add(new Vector2Int(i,j))) props.Place(key,root,p-Up*(stone ? .75f : .45f),yaw,scale);
+                }
+            }
+            // The coarse terrain fans retain every vertex along their edges.
+            // Plant on those edges so distant trunks always touch the mesh.
+            for (int x=-576;x<576;x+=rng.Next(72,135))
+            for (int k=0;k<10;k++)
+            {
+                int i=Half+x/Grid+rng.Next(-7,8), j=Half+8*rng.Next(-12,-9);
+                var p=points[i,j];
+                if (cells[i,j].distance<90 || cells[i,j].clearing || !occupied.Add(new Vector2Int(i,j))) continue;
+                props.Place(k%4==0 ? "beech" : "farPine",root,p-Up*.55f,rng.Next(360),rng.Next(19,34)*.1f);
+            }
+            for (int x=-232;x<232;x+=rng.Next(43,83))
+            for (int k=0;k<8;k++)
+            {
+                int i=Half+x/Grid+rng.Next(-5,6), j=Half+rng.Next(101,114);
+                var p=points[i,j];
+                if (p.y<WaterLevel+.5f || p.y>103 || cells[i,j].distance<90 || cells[i,j].clearing ||
+                    Mathf.Abs(points[i,j+1].y-points[i,j-1].y)>4 ||
+                    !occupied.Add(new Vector2Int(i,j))) continue;
+                props.Place(k%4==0 ? "granite" : "farPine",root,p-Up*.6f,rng.Next(360),rng.Next(15,27)*.1f);
+            }
+            for (int i=Half-60;i<Half+60;i+=rng.Next(16,28))
+            {
+                int j=Half+110;
+                float ledge=rng.Next(91,106);
+                while (j<Half+125 && points[i,j].y<ledge) j++;
+                if (cells[i,j].distance<90 || cells[i,j].clearing) continue;
+                var p=points[i,j];
+                props.Place("crags",root,p-Up*6,rng.Next(-46,46),rng.Next(19,34)*.1f);
+                var foot=points[i+2,j-2];
+                if (foot.y>WaterLevel && !cells[i+2,j-2].clearing && cells[i+2,j-2].distance>=90)
+                    props.Place("granite",root,foot-Up*2,rng.Next(360),4.5f);
+            }
         }
 
         // Alternate planted and open shoulders. Use the same triangle diagonal
@@ -777,17 +900,22 @@ namespace ConductorChaos.Stations
             }
         }
 
-        void Water(float x,float y,float z,float w,float h)
+        void Water(Vector3[,] points,float x,float y,float z,float w,float h)
         {
             // StylizedWater computes fog at vertices. A single 2.6 km quad interpolates
             // fog from beyond the camera even at the near shore. Keep one draw per lake.
-            int nx = Mathf.CeilToInt(w / 16), nz = Mathf.CeilToInt(h / 16);
+            int nx = Mathf.CeilToInt(w / 8), nz = Mathf.CeilToInt(h / 8);
             for (int j = 0; j <= nz; j++)
             for (int i = 0; i <= nx; i++)
             {
                 int a = vertices.Count, b = a + nx + 1;
-                vertices.Add(new Vector3(x - w + 2*w*i/nx, y, z - h + 2*h*j/nz));
-                colors.Add(new Color32(55, 136, 172, 255));
+                var p = new Vector3(x - w + 2*w*i/nx, y, z - h + 2*h*j/nz);
+                vertices.Add(p);
+                // At a grazing angle the camera sees the bank behind the water,
+                // not the bed below it. Store the vertical depth in vertex alpha.
+                float depth = y-TerrainY(points,p);
+                byte alpha = waterMaterial ? (byte)Mathf.RoundToInt(255*Mathf.Clamp01(depth/10f)) : (byte)255;
+                colors.Add(new Color32(55,136,172,alpha));
                 if (i == nx || j == nz) continue;
                 indices.Add(a); indices.Add(b); indices.Add(b + 1);
                 indices.Add(a); indices.Add(b + 1); indices.Add(a + 1);
@@ -1057,6 +1185,10 @@ namespace ConductorChaos.Stations
                     Yard("bush",13,-12,32,1.5f);
                     Yard("flowers",12,-13,15,1.6f);
                     Yard("oak",-12,15,32,1.4f);
+                    Yard("bush",-13.6f,16.3f,56,1.4f);
+                    Yard("flowers",-11,16.9f,12,1.3f);
+                    Yard("granite",-15,24,48,1.2f);
+                    Yard("bush",-14,22,32,1.55f);
                     Yard("barrels",-10,12,26);
                     Yard("cart",-8,14,150);
                     props.Place("boat",root,At(66,-5,9),-8,1.5f);

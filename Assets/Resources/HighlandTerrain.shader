@@ -99,6 +99,11 @@ Shader "ConductorChaos/HighlandTerrain"
                     _ReceiveShadowsF * (1 - GetMainLightShadowFade(input.world)));
                 half band, cell;
                 half3 grass = CC_GrassColor(input.world, normal, view, light, shadow, band, cell);
+                // Replace small high-contrast lawn cells by the same smooth lit ramp
+                // on the far bank. Retain the kit's variation at walking distance.
+                half distant = smoothstep(60, 190, range);
+                grass = lerp(grass, CC_SampleRamp(lerp(.34h,.94h,band)), distant * .78h);
+                cell = lerp(cell, .5h, distant);
                 half up = normal.y * .5 + .5;
                 half fade = 1 - smoothstep(_DetailFadeStart, max(_DetailFadeEnd, _DetailFadeStart + .01),
                                             range);
@@ -140,6 +145,16 @@ Shader "ConductorChaos/HighlandTerrain"
                 dry *= stone;
                 dryMid *= stone;
                 w /= max(dot(w, half4(1, 1, 1, 1)), .01h);
+                // Cool the wet sand without recolouring the red sandstone or snow.
+                half shore = 1 - smoothstep(4, 12, input.local.y);
+                half3 sandTint = lerp(half3(1,1,1), half3(.69h,.79h,.97h), shore);
+                sand *= sandTint;
+                sandMid *= sandTint;
+                // North of Spiegelmeer the stone picks up the blue of the nearby peaks.
+                half alpine = smoothstep(300,390,flat.y) * (1-smoothstep(245,355,abs(flat.x)));
+                half3 granite = lerp(half3(1,1,1), half3(.61h,.85h,1.26h), alpine);
+                rock *= granite;
+                rockMid *= granite;
                 half3 color = w.r * CC_LayerColor(turf, turfMid, detail, grass, band, up, cell)
                     + w.g * CC_LayerColor(rock, rockMid, detail, grass, band, up, cell)
                     + w.b * CC_LayerColor(lerp(sand, dry, slope), lerp(sandMid, dryMid, slope), detail, grass, band, up, cell)
@@ -147,7 +162,15 @@ Shader "ConductorChaos/HighlandTerrain"
                 // Keep the sunny grass warm and the shaded banks cool, even at grazing angles.
                 half meadow = w.r * (1 - w.a);
                 half3 tint = lerp(half3(.83h, .93h, 1.06h), half3(.98h, 1.0h, .97h), band);
+                // Long slopes need a soft directional cue beyond the shadow cascades.
+                // Keep the campaign ramp for the grass beside the train.
+                half away = distant * meadow;
+                half facing = saturate(.5h + dot(normal.xz,light.direction.xz)*2.1h);
+                half3 slopeTint = lerp(half3(.53h,.72h,.98h),half3(.90h,.98h,1.19h),facing);
                 color *= lerp(half3(1,1,1), tint, meadow);
+                color = lerp(color, color*slopeTint + half3(.012h,.025h,.069h), away);
+                half shade = saturate(1 - dot(input.weights, half4(1,1,1,1)));
+                color *= 1 - shade * half3(1,.82h,.48h) * smoothstep(25,60,range);
                 return half4(MixFog(color * (1 + relief), input.fog), 1);
             }
             ENDHLSL

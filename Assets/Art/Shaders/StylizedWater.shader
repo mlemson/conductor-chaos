@@ -38,6 +38,7 @@ Shader "ConductorChaos/StylizedWater"
         _FlowDir ("Drijfrichting (xz)", Vector) = (1, 0.35, 0, 0)
 
         [Header(Techniek)]
+        [Toggle] _MeshDepth ("Diepte in vertex alpha (0-10m)", Float) = 0
         [Toggle] _SceneTextures ("Depth + Opaque Texture gebruiken", Float) = 1
         _ReceiveShadowsF ("Schaduw ontvangen", Range(0, 1)) = 0.35
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 0
@@ -74,12 +75,13 @@ Shader "ConductorChaos/StylizedWater"
                 float4 _FlowDir;
                 half _DepthDistance, _FoamWidth, _FoamLine, _FoamLineWidth, _FoamWobble;
                 half _StreakAmount, _StreakScale, _GlintAmount, _Refraction, _FlowSpeed;
-                half _SceneTextures, _ReceiveShadowsF, _Cull;
+                half _SceneTextures, _ReceiveShadowsF, _Cull, _MeshDepth;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -89,6 +91,7 @@ Shader "ConductorChaos/StylizedWater"
                 float3 positionWS : TEXCOORD0;
                 float4 screenPos  : TEXCOORD1;
                 half   fogFactor  : TEXCOORD2;
+                half   bedDepth   : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -102,6 +105,7 @@ Shader "ConductorChaos/StylizedWater"
                 VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
                 o.positionCS = p.positionCS;
                 o.positionWS = p.positionWS;
+                o.bedDepth = v.color.a * 10;
                 o.screenPos = ComputeScreenPos(p.positionCS);
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
                 return o;
@@ -158,7 +162,10 @@ Shader "ConductorChaos/StylizedWater"
                     float3 bedWS = _WorldSpaceCameraPos + (posWS - _WorldSpaceCameraPos) * (sceneEye / max(surfEye, 1e-4));
                     depth = max(0.0, posWS.y - bedWS.y);
                 }
-                float depth01 = 1.0 - exp(-depth / max(_DepthDistance, 0.05) * 1.6);
+                // Use the bed under the surface for the colour at shallow viewing angles.
+                // Keep intersections and foam tied to the actual camera depth.
+                float bedDepth = lerp(depth, min(depth, i.bedDepth), _MeshDepth);
+                float depth01 = 1.0 - exp(-bedDepth / max(_DepthDistance, 0.05) * 1.6);
 
                 // ------------------------------------------------ oppervlakte-normaal: zachte, brede deining
                 float2 q = xz / max(_StreakScale, 0.1);
