@@ -91,6 +91,7 @@ namespace ConductorChaos.Stations
         internal GearKind Kind => kind;
         internal float Liters => kind == GearKind.Jerrycan ? liters.Value : float.PositiveInfinity;
         internal bool AimsInHand => kind != GearKind.Jerrycan;
+        internal bool IsExtinguisher => kind == GearKind.Extinguisher;
         private bool IsFireTool => kind is GearKind.Extinguisher or GearKind.Welder;
         private bool IsHandTool => IsFireTool || kind is GearKind.Mop or GearKind.CoffeePot or GearKind.CatchNet;
         private bool IsSweeper => kind is GearKind.Mop or GearKind.CatchNet;          // schuin naar de vloer, rust erop

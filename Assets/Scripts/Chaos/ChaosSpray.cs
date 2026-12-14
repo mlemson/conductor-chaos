@@ -23,25 +23,26 @@ namespace ConductorChaos.Chaos
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .75f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 6.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.05f, .09f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .54f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(7.5f, 9.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.065f, .115f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color32(236, 233, 245, 255), new Color32(255, 255, 255, 255));
-            main.gravityModifier = .6f;
+            main.gravityModifier = .28f;
             main.maxParticles = 160;
             var emission = particles.emission;
-            emission.rateOverTime = 110f;
+            emission.rateOverTime = 148f;
             var shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 11f;
+            shape.angle = 13f;
             shape.radius = .03f;
             var size = particles.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, .6f), new Keyframe(.4f, 2.4f), new Keyframe(1f, 3.2f)));
+                new Keyframe(0f, .6f), new Keyframe(.4f, 2.4f), new Keyframe(.82f, 2.9f), new Keyframe(1f, 0f)));
             var drag = particles.limitVelocityOverLifetime;
             drag.enabled = true;
-            drag.drag = 3.5f;
+            // The visible jet should reach the same three metres as the server cone.
+            drag.drag = 1.2f;
             var renderer = GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Mesh;
             renderer.mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");

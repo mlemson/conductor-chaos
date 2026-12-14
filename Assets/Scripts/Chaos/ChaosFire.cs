@@ -337,7 +337,13 @@ namespace ConductorChaos.Chaos
                 if (!visuals.TryGetValue(fire.Id, out var visual) || !visual)
                 {
                     visual = Instantiate(flameVisual).GetComponent<ChaosFlameVisual>();
-                    visual.SetBulk((Kind)fire.Kind == Kind.Fixture ? .8f : fire.Target.TryGet(out var target) ? Bulk(target) : 1f);
+                    visual.SetBulk((Kind)fire.Kind switch
+                    {
+                        Kind.Spot => 1.85f,
+                        Kind.Fixture => .8f,
+                        _ => fire.Target.TryGet(out var target) ? Bulk(target) : 1f
+                    });
+                    if ((Kind)fire.Kind == Kind.Spot) visual.AddSmoke();
                     visuals[fire.Id] = visual;
                 }
                 visual.SetSize(fire.Size / 255f, (Kind)fire.Kind is Kind.Player or Kind.Passenger or Kind.Animal);
