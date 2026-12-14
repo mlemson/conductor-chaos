@@ -72,7 +72,7 @@ namespace ConductorChaos.Playground
             }
             foreach (string chaos in new[] { Chaos.ChaosFire.Resource, Chaos.ChaosMess.Resource, ServiceGear.MopBucketResource,
                          Chaos.ChaosCoffee.Resource, Chaos.ChaosCoffeeCup.Resource, ServiceGear.CoffeeCartResource, Chaos.ChaosGoat.Resource,
-                         Chaos.PassengerToy.Resource })
+                         Chaos.PassengerToy.Resource, Stations.HighlandWorld.HoistCrateResource })
             {
                 var prefab = Resources.Load<GameObject>(chaos);                      // Onboard Chaos: vuur, troep, emmer
                 if (prefab) RegisterNetworkPrefab(prefab);

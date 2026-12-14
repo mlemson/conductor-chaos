@@ -41,13 +41,39 @@ namespace ConductorChaos.Stations
                 forward.y = 0;
                 var platform = scenery.Station(i, path[index], forward.normalized);
                 if (server) jobs.Add(new HighlandJob(i, platform.parent));
-                if (i == 0) Spawn = platform;
+                if (i == 0) { Spawn = platform; DockCrane(platform.parent, server); }
                 if (i == 0 || i == 3)
                 {
                     int fork = i == 0 ? 0 : 1;
                     indicators[fork] = scenery.Lever(SwitchBit+fork, controls);
                 }
             }
+        }
+
+        internal const string HoistCrateResource = "HighlandHoistCrate";
+
+        // The Baaihaven yard crane works: every peer moves the scene's networked Yard_Crane onto the decorative
+        // model's spot and drops that model, and the server sets a ring crate under the hook.
+        static void DockCrane(Transform station, bool server)
+        {
+            var decor = station.Find("crane");
+            var crane = Object.FindAnyObjectByType<ConductorChaos.Yard.YardCrane>();
+            if (!decor || !crane) return;
+            crane.transform.SetPositionAndRotation(decor.position, decor.rotation);
+            Object.Destroy(decor.gameObject);
+            Physics.SyncTransforms();
+            if (!server) return;
+            var asset = Resources.Load<GameObject>(HoistCrateResource);
+            Transform tip = null;
+            foreach (var node in crane.GetComponentsInChildren<Transform>(true))
+                if (node.name == "Point_HookTip") tip = node;
+            if (!asset || !tip) return;
+            Vector3 below = tip.position;
+            float nearest = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(tip.position, Vector3.down, 30f, ~0, QueryTriggerInteraction.Ignore))
+                if (!hit.transform.IsChildOf(crane.transform) && hit.distance < nearest) (nearest, below) = (hit.distance, hit.point);
+            var crate = Object.Instantiate(asset, below + Vector3.up * .02f, decor.rotation);
+            crate.GetComponent<Unity.Netcode.NetworkObject>().Spawn(true);
         }
 
         // Only the server advances trains. The visual mesh uses precisely the same samples.
