@@ -111,6 +111,9 @@ namespace ConductorChaos.Playground
             return target && (Near(left, leftHeld) || Near(right, rightHeld));
         }
         internal bool HasCabControlInput => Time.unscaledTime <= lastLeverInputAt;
+        /// <summary>Server: klikt deze speler (grijpknop ingedrukt) op deze knop of hendel terwijl die oplicht?</summary>
+        internal bool IsClickingControl(Transform control) => control && aimedControl == control && (leftHeld || rightHeld);
+        private Transform aimedControl;
         internal float CabAimPitch => requestedPitch;
         internal Vector3 CabAimForward => Quaternion.Euler(requestedPitch, requestedYaw, 0f) * Vector3.forward;
         private PlaygroundLegRig legs;
@@ -469,8 +472,10 @@ namespace ConductorChaos.Playground
             Vector3 trainVelocity = trainSupport ? TrainDrive.GuidedBodyVelocity(trainSupport, body.position) : Vector3.zero;
             bool cabinView = trainDrive && trainDrive.TryGetCabin(transform.position, -0.06f, out _);
             bool hadLeft = left.HasGrip, hadRight = right.HasGrip;
-            left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right);
-            right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left);
+            // Een klik pakt of drukt de bediening die bij deze speler oplicht (ControlHighlight).
+            aimedControl = leftHeld || rightHeld ? ControlHighlight.Aimed(this, hits) : null;
+            left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right, aimedControl);
+            right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left, aimedControl);
             if ((!hadLeft && left.HasGrip) || (!hadRight && right.HasGrip)) PlayContact(false);
             bool climbing = ApplyClimbAssist(pulling && !jumpQueued && (leftHeld || rightHeld));
             float handPush = 0f;
@@ -1235,7 +1240,7 @@ namespace ConductorChaos.Playground
                 shoulder.enableCollision = true;
             }
 
-            public void Step(bool held, bool stretch, Quaternion aim, RaycastHit[] buffer, Transform player, float reach, bool pulling, bool firmLedgeGrip, Vector3 move, bool cabinView, float handFocus, ArmPhysics otherHand)
+            public void Step(bool held, bool stretch, Quaternion aim, RaycastHit[] buffer, Transform player, float reach, bool pulling, bool firmLedgeGrip, Vector3 move, bool cabinView, float handFocus, ArmPhysics otherHand, Transform aimedControl)
             {
                 if (!rigid) return;
                 if (!held) releasedAtCrest = false;
@@ -1337,7 +1342,7 @@ namespace ConductorChaos.Playground
                 if (!held || hasGrip || otherHandPunch || releasedAtCrest || Time.time < nextAttempt) return;
                 nextAttempt = Time.time + 0.04f;
                 Vector3 hand = arm.TransformPoint(HandOffset);
-                if (TryGripNearbyCabControl(hand, aim * Vector3.forward, buffer, player, reach)) return;
+                if (TryGripAimedCabLever(hand, aimedControl) || TryGripNearbyCabControl(hand, aim * Vector3.forward, buffer, player, reach)) return;
                 Vector3 direction = gripAim * Vector3.forward;
                 Collider pairedSurface = followsCamera ? otherHand.GripSurface : null;
                 if (!TryGripCast(hand, direction, followsCamera ? 0.17f : 0.15f, 0.38f, buffer, player, reach, false, out RaycastHit chosen) &&
@@ -1438,6 +1443,15 @@ namespace ConductorChaos.Playground
                 spring.breakForce = cabGrip ? 1000f : climbingGrip ? 725f : 550f;
                 grip = spring;
                 return true;
+            }
+
+            // De opgelichte cabinehendel pakken, ook als de hand er nog niet vlak bij is: de greepveer trekt de hand erheen.
+            private bool TryGripAimedCabLever(Vector3 hand, Transform aimedControl)
+            {
+                if (!aimedControl || !aimedControl.TryGetComponent<Collider>(out var lever)) return false;
+                var train = TrainDrive.FindControlOwner(lever.attachedRigidbody);
+                return train && train.IsSpawned && train.IsOwnedByServer && train.IsLeverHandle(lever) &&
+                    AttachGrip(lever, lever.attachedRigidbody, lever.ClosestPoint(hand), false, true);
             }
 
             private bool TryGripNearbyCabControl(Vector3 hand, Vector3 aim, RaycastHit[] buffer, Transform player, float reach)

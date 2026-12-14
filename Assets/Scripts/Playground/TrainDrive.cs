@@ -71,7 +71,7 @@ namespace ConductorChaos.Playground
         private Transform stopButton, generatedStartButton;
         private Vector3 startButtonRest;
         private Quaternion speedNeedleRest;
-        private const float LeverTilt = 28f;
+        private const float LeverTilt = 42f; // zichtbaar ruime slag van de rijhendel (vol gas / vol achteruit)
         private Rigidbody body;
         private TrackPiece track;
         private HighlandWorld highlands;
@@ -1934,6 +1934,9 @@ namespace ConductorChaos.Playground
 
         private bool IsButtonPushed(Transform button, bool held)
         {
+            // Klikken op de opgelichte knop telt als indrukken; met de hand ertegenaan duwen blijft ook werken.
+            foreach (var player in players)
+                if (player && player.IsSpawned && player.IsClickingControl(button)) return true;
             int count = Physics.OverlapSphereNonAlloc(button.position, 0.12f, buttonContacts, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

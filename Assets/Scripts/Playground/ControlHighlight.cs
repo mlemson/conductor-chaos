@@ -1,5 +1,6 @@
 // Conductor Chaos — de hendel of knop waar je hand op wijst licht op (warme rand en iets feller), zodat je ziet wat je
-// kunt bedienen. Puur lokale presentatie voor de eigen speler; grijpen, camera en input blijven ongemoeid.
+// kunt bedienen. Het oplichten is lokale presentatie; de server gebruikt dezelfde mikregel (Aimed), zodat klikken
+// precies de opgelichte cabinehendel pakt of startknop indrukt. Camera en input blijven ongemoeid.
 // Alleen bedieningen die echt iets doen lichten op; knoppen zonder functie blijven gewoon.
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace ConductorChaos.Playground
 {
     internal sealed class ControlHighlight : MonoBehaviour
     {
-        const float Reach = 1.9f, Radius = .09f;
+        // Armbereik rond de lessenaar (wat oplicht, kun je ook aanklikken); ruime straal zodat een knop net naast je mikpunt telt.
+        const float Reach = 1.5f, Radius = .13f;
         static readonly int Rim = Shader.PropertyToID("_Rim"), RimColor = Shader.PropertyToID("_RimColor"),
             RampShift = Shader.PropertyToID("_RampShift");
         static readonly Color Glow = new(1f, .93f, .63f); // ChaosUI.GoldLight
@@ -35,27 +37,33 @@ namespace ConductorChaos.Playground
             return null;
         }
 
+        /// <summary>De werkende bediening waar deze speler met de armen op mikt, anders null. Draait ook op de server:
+        /// een klik pakt of drukt precies wat hier oplicht (TrainDrive, PlaygroundPlayer).</summary>
+        internal static Transform Aimed(PlaygroundPlayer player, RaycastHit[] buffer)
+        {
+            if (!player || !player.LeftArm || !player.RightArm) return null;
+            Vector3 origin = (player.LeftArm.position + player.RightArm.position) * .5f;
+            int count = Physics.SphereCastNonAlloc(origin, Radius, player.CabAimForward, buffer, Reach, ~0, QueryTriggerInteraction.Ignore);
+            Transform target = null;
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = buffer[i];
+                if (hit.distance >= nearest || hit.collider.transform.IsChildOf(player.transform)) continue;
+                var control = FindControl(hit.collider.transform);
+                if (!control) continue;
+                target = control;
+                nearest = hit.distance;
+            }
+            return target;
+        }
+
         void Update()
         {
-            Transform target = null;
             PlaygroundPlayer player = null;
             foreach (var candidate in PlaygroundPlayer.SpawnedPlayers)
                 if (candidate && candidate.IsSpawned && candidate.IsOwner) { player = candidate; break; }
-            if (player && player.LeftArm && player.RightArm)
-            {
-                Vector3 origin = (player.LeftArm.position + player.RightArm.position) * .5f;
-                int count = Physics.SphereCastNonAlloc(origin, Radius, player.CabAimForward, hits, Reach, ~0, QueryTriggerInteraction.Ignore);
-                float nearest = float.PositiveInfinity;
-                for (int i = 0; i < count; i++)
-                {
-                    var hit = hits[i];
-                    if (hit.distance >= nearest || hit.collider.transform.IsChildOf(player.transform)) continue;
-                    var control = FindControl(hit.collider.transform);
-                    if (!control) continue;
-                    target = control;
-                    nearest = hit.distance;
-                }
-            }
+            Transform target = Aimed(player, hits);
             if (target != current)
             {
                 Apply(false);
