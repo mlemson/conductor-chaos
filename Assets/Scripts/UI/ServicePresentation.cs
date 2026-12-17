@@ -312,9 +312,11 @@ namespace ConductorChaos.UI
         {
             var stop = run.NearbyStop();
             if (!stop) return null;
-            return run.Train.ServiceCoachVisible
-                ? GameLanguage.Format($"{stop.name} · reizigers en vracht")
-                : GameLanguage.Format($"{stop.name} · vracht");
+            if (run.Train.ServiceSpeed >= .22f)
+                return run.HasPassengerCoach ? GameLanguage.Format($"{stop.name} · stop voor reizigers en vracht")
+                    : GameLanguage.Format($"{stop.name} · stop voor vracht");
+            return run.HasPassengerCoach ? GameLanguage.Format($"{stop.name} · controleer kaartjes en vracht")
+                : GameLanguage.Format($"{stop.name} · controleer de vracht voor vertrek");
         }
 
         // Winter (#243): dezelfde melding voor oma en de overige reizigers.
@@ -388,6 +390,8 @@ namespace ConductorChaos.UI
             }
             if (run.Phase == ServiceRun.RunPhase.Arrival)
             {
+                if (objective is ServiceTickets && !Done(run, objective))
+                    return GameLanguage.Format($"Controleer de resterende kaartjes in {run.Departure.StationName}.") + Count(run.Progress, objective.Target);
                 if (objective is ServiceCargo && run.Progress < objective.Target)
                     return run.CargoTravelled < objective.Target ? GameLanguage.Text("Er reisde nog vracht niet mee. Laad in en rijd een stukje.")
                         : UnloadCargo(objective, run.Progress);
@@ -414,7 +418,7 @@ namespace ConductorChaos.UI
             var text = new System.Text.StringBuilder();
             if (run.HasStops)
             {
-                text.AppendLine(GameLanguage.Text("Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt."));
+                text.AppendLine(GameLanguage.Text("Lees het dienstbord vóór je het perron op gaat. Het sluit zodra de klok start."));
                 text.AppendLine(GameLanguage.Text("Knip alleen bij een toegestane kaartcode én een toegestaan reizigerstype."));
             }
             text.Append(GameLanguage.Text("Opdrachten voor deze rit: "));
@@ -465,7 +469,7 @@ namespace ConductorChaos.UI
                     if (objective is ServiceTickets tickets)
                     {
                         if (!Done(run, objective)) return GameLanguage.Text(run.HasStops
-                            ? "Controleer kaartcode en reizigerstype op het dienstbord." : "Knip de kaartjes.") + Count(run.ProgressOf(objective), objective.Target);
+                            ? "Knip alleen als kaartcode én reizigerstype kloppen." : "Knip de kaartjes.") + Count(run.ProgressOf(objective), objective.Target);
                         if (run.AboardOf(objective) < tickets.BoardingTarget)
                             return GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(run.AboardOf(objective), tickets.BoardingTarget);
                     }
@@ -477,11 +481,13 @@ namespace ConductorChaos.UI
             if (run.Phase == ServiceRun.RunPhase.Arrival)
                 foreach (var objective in objectives)
                 {
+                    if (objective is ServiceTickets && !Done(run, objective))
+                        return GameLanguage.Format($"Controleer de resterende kaartjes in {run.Departure.StationName}.") + Count(run.ProgressOf(objective), objective.Target);
                     if (objective is ServiceCargo && !Done(run, objective)) return UnloadCargo(objective, run.ProgressOf(objective));
                     if (objective is ServiceEscort escort && !Done(run, objective)) return AlightEscort(run, escort);
                 }
             if (run.HasStops && run.Phase == ServiceRun.RunPhase.Arrival && run.Progress >= run.TotalTarget)
-                return GameLanguage.Text("Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.");
+                return GameLanguage.Text("De vracht van de tussenhalte ontbreekt. Breng die mee naar dit perron.");
             if (!run.DoorsClosed) return GameLanguage.Text("Schuif de wagondeuren dicht.");
             if (!run.PowerOn) return GameLanguage.Text("Druk op de startknop in de cabine.");
             if (run.NeedsCoal) return GameLanguage.Text("Het vuur is uit: schep kolen in de vuurkist.");

@@ -18,6 +18,7 @@ namespace ConductorChaos.EditorTools
         private const string Materials = "Assets/Art/Materials/Environment/Station/";
         private const string ContainerName = "Tussenhaltes";
 
+        private HighlandProps kit;
         public int callbackOrder => 20;
 
         public void OnProcessScene(Scene scene, BuildReport report)
@@ -32,11 +33,14 @@ namespace ConductorChaos.EditorTools
                 ServiceRun.SeventhLevelScene => new[] { "Windmolenput", "Mijnkamp" },
                 _ => null
             };
-            if (names == null) return;
+            if (names == null && scene.name != ServiceRun.FirstLevelScene) return;
             var roots = scene.GetRootGameObjects();
             if (roots.Any(root => root.name == ContainerName)) return;
             var routeRoot = roots.FirstOrDefault(root => root.name == "Spoor · route");
             var run = roots.SelectMany(root => root.GetComponentsInChildren<ServiceRun>()).FirstOrDefault();
+            var terrain = roots.SelectMany(root => root.GetComponentsInChildren<Terrain>()).FirstOrDefault();
+            if (run) Arrival(scene, run.Arrival, terrain);
+            if (names == null) return;
             var ticketing = roots.SelectMany(root => root.GetComponentsInChildren<ServiceTickets>()).FirstOrDefault();
             if (!routeRoot || !run || !ticketing || !ticketing.BoardingApproach) return;
 
@@ -50,7 +54,6 @@ namespace ConductorChaos.EditorTools
             }
             if (route.Count < 3) return;
             float length = route.Sum(piece => piece.Length);
-            var terrain = roots.SelectMany(root => root.GetComponentsInChildren<Terrain>()).FirstOrDefault();
             var container = new GameObject(ContainerName);
             SceneManager.MoveGameObjectToScene(container, scene);
             var boardingApproach = ticketing.BoardingApproach;
@@ -83,6 +86,109 @@ namespace ConductorChaos.EditorTools
                 Sign(container.transform, terrain, approach, direction, $"HALTE {names[i].ToUpperInvariant()}");
                 Debug.Log($"[Tussenhaltes] {scene.name}: {names[i]} op {distance:F0}/{length:F0} m.");
             }
+        }
+
+        // Use the stop frame so the same layout follows the curves at all seven terminals.
+        // +X points back along the train, +Z faces the rails from the platform.
+        private void Arrival(Scene scene, ServiceStation station, Terrain terrain)
+        {
+            if (!station || !station.TrainStop) return;
+            var stop = station.TrainStop;
+            var deck = new GameObject("Aankomstperron").transform;
+            deck.SetParent(station.transform, false);
+            deck.SetPositionAndRotation(stop.transform.TransformPoint(stop.center), stop.transform.rotation);
+
+            // Seven flat six-metre kit sections. Exclude both staircases, the track and the ground below.
+            if (!station.Platform)
+            {
+                var zone = deck.gameObject.AddComponent<BoxCollider>();
+                zone.isTrigger = true;
+                zone.center = new Vector3(10f, .8f, -3.4f);
+                zone.size = new Vector3(42f, 1.7f, 3.5f);
+                var serialized = new SerializedObject(station);
+                serialized.FindProperty("platform").objectReferenceValue = zone;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Keep the entire work area by the doors, luggage marks and crane clear (X = 4..21).
+            NameBoard(deck, station.StationName, deck.TransformPoint(-7.3f, 0, -4.65f), -deck.forward);
+            NameBoard(deck, station.StationName, deck.TransformPoint(28.3f, 0, -4.65f), -deck.forward);
+            foreach (float x in new[] { -9.9f, 2.5f, 21.7f, 30.5f })
+                Fixture(deck, "lamp", new Vector3(x, 0, -4.76f));
+            Fixture(deck, "bench", new Vector3(-3.7f, 0, -4.46f));
+            Fixture(deck, "bench", new Vector3(24.6f, 0, -4.46f));
+
+            bool snow = scene.name is ServiceRun.ThirdLevelScene or ServiceRun.FourthLevelScene;
+            bool desert = scene.name is ServiceRun.SixthLevelScene or ServiceRun.SeventhLevelScene;
+            if (!snow && !desert)
+            {
+                Fixture(deck, "planter", new Vector3(-1.6f, 0, -4.54f));
+                Fixture(deck, "planter", new Vector3(26.4f, 0, -4.54f));
+            }
+            if (!terrain) return;
+            void Yard(string key, float x, float z, float yaw, float size)
+            {
+                Vector3 p = deck.TransformPoint(x, 0f, z);
+                p.y = Ground(terrain, p, p.y - 1f) - .06f;
+                Fixture(deck, key, deck.InverseTransformPoint(p), yaw, size);
+            }
+
+            // Break the silhouette beyond the two stair landings without masking the building.
+            string tree = scene.name switch
+            {
+                ServiceRun.FirstLevelScene => "willow",
+                ServiceRun.SecondLevelScene => "pine",
+                ServiceRun.FifthLevelScene => "beech",
+                _ => snow ? "snowPine" : "cactus"
+            };
+            string low = snow ? "snowRock" : desert ? "agave" : "blossom";
+            Yard(tree, -9, -10, 25, 1.3f);
+            Yard(tree, -5, -12, 144, .88f);
+            Yard(low, -7, -7.3f, 30, 1.13f);
+            Yard(low, -5.3f, -7.7f, 125, .82f);
+            Yard(tree, 26, -10.5f, 90, 1.1f);
+            Yard(low, 27.7f, -7.7f, 15, 1f);
+            Yard(low, 23.8f, -8, 67, 1.25f);
+            // The roadside landmark identifies the destination before the name comes into view.
+            switch (scene.name)
+            {
+                case ServiceRun.FirstLevelScene:
+                    Yard("cottage", 19, -13, -12, .8f);
+                    break;
+                case ServiceRun.SecondLevelScene:
+                    Yard("crags", -1, -14, 37, .88f);
+                    Yard("fir", 22, -13, 30, 1.32f);
+                    break;
+                case ServiceRun.ThirdLevelScene:
+                    Yard("frostFir", 21, -11, 80, 1.4f);
+                    Yard("frostFir", 23, -14, 90, 1.7f);
+                    break;
+                case ServiceRun.FourthLevelScene:
+                    Yard("cabin", -1.5f, -12, 14, 1.15f);
+                    break;
+                case ServiceRun.FifthLevelScene:
+                    Yard("log", -2, -8, 18, 1.1f);
+                    Yard("birch", -1, -11, 25, 1.32f);
+                    break;
+                case ServiceRun.SixthLevelScene:
+                    Yard("mill", -2.6f, -11, 22, 1.04f);
+                    Yard("boulder", -3, -8, 32, .9f);
+                    break;
+                case ServiceRun.SeventhLevelScene:
+                    Yard("hoist", -1.3f, -11, -16, 1.27f);
+                    Yard("ore", -3, -8, 32, 1.15f);
+                    break;
+            }
+            if (snow) Yard("drift", -2f, -6.9f, 14, 1.1f);
+        }
+
+        // Reuse the kit's static meshes and hitboxes, without spawning loose networked furniture.
+        private void Fixture(Transform parent, string key, Vector3 position, float angle = 0f, float size = 1f)
+        {
+            if (!kit) kit = AssetDatabase.LoadAssetAtPath<HighlandProps>("Assets/Resources/HighlandProps.asset");
+            var model = kit ? System.Array.Find(kit.models, item => item.key == key) : null;
+            if (model == null || !HighlandProps.PlaceModel(model, parent, position, angle, size))
+                throw new BuildFailedException($"Stationsmodel {key} ontbreekt in {parent.gameObject.scene.name}.");
         }
 
         private static bool FindLocation(List<TrackPiece> route, Terrain terrain, float side, float earliest, float latest, float target,
@@ -260,7 +366,7 @@ namespace ConductorChaos.EditorTools
             return block;
         }
 
-        private static void BuildStop(Transform container, string name, Vector3 rail, Vector3 forward, float side, Terrain terrain, bool winter)
+        private void BuildStop(Transform container, string name, Vector3 rail, Vector3 forward, float side, Terrain terrain, bool winter)
         {
             var station = new GameObject(name).transform;
             station.SetParent(container, false);
@@ -309,9 +415,12 @@ namespace ConductorChaos.EditorTools
             if (shelter)
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(shelter, station);
-                // helemaal op het perron (1,65 .. 5,15 m): diepte ±1,62 m rond 3,52 m
-                instance.transform.SetLocalPositionAndRotation(new Vector3(3.52f, deckY, -2.7f), Quaternion.Euler(0f, -90f, 0f));
+                // Keep the front posts out of the boarding lane, even on the narrow kit platform.
+                instance.transform.localScale = new Vector3(1f, 1f, .62f);
+                instance.transform.SetLocalPositionAndRotation(new Vector3(4.1f, deckY, -2.7f), Quaternion.Euler(0f, -90f, 0f));
+                Fixture(station, "bench", new Vector3(4.45f, deckY, -2.9f), -90f, .88f);
             }
+            Fixture(station, "lamp", new Vector3(4.72f, deckY, -6.5f));
             NameBoard(station, name, rail + right * 4.8f + along * 6f + Vector3.up * deckY, right);
             if (winter) SnowPiles(station, rail, along, right, deckY, terrain);
             var waiting = new GameObject("Instap · post").transform;

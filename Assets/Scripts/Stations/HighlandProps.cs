@@ -43,8 +43,12 @@ namespace ConductorChaos.Stations
         }
 
         internal bool Place(string key, Transform parent, Vector3 position, float angle, float scale = 1f)
+            => lookup.TryGetValue(key, out var model) && PlaceModel(model, parent, position, angle, scale);
+
+        public static bool PlaceModel(Model model, Transform parent, Vector3 position, float angle, float scale)
         {
-            if (!lookup.TryGetValue(key,out var model) || model.parts.Length == 0) return false;
+            if (model.parts.Length == 0) return false;
+            string key = model.key;
             var root = new GameObject(key).transform;
             root.SetParent(parent, false);
             root.localPosition = position;

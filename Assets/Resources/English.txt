@@ -51,7 +51,7 @@ Brandstof {0}%	Fuel {0}%
 Briefingruimte	Briefing room
 Camerabeweging	Camera bob
 Controleer alle kaartjes	Check all tickets
-Controleer samen of jullie de afspraken uit de briefing hebben uitgevoerd.	Check with your crew that you've followed the briefing.
+De vracht van de tussenhalte ontbreekt. Breng die mee naar dit perron.	The freight from the intermediate stop is missing. Bring it to this platform.
 Daarna over	Balance after purchase
 Dakventilator	Roof fan
 De crew laadt dezelfde scène.	The crew is loading the same route.
@@ -141,7 +141,7 @@ Gekozen dienst	Selected service
 Geldige kaartjes	Valid tickets
 Toegestane kaartcodes	Accepted ticket codes
 Knip alleen bij een toegestane kaartcode én een toegestaan reizigerstype.	Punch only when both the ticket code and the passenger type are allowed.
-Controleer kaartcode en reizigerstype op het dienstbord.	Check ticket codes and passenger types on the route board.
+Knip alleen als kaartcode én reizigerstype kloppen.	Punch only if both the ticket code and passenger type match.
 Geluid	Audio
 Gepauzeerd	Paused
 Gesloten goederenwagon	Covered freight wagon
@@ -235,7 +235,7 @@ Laadruimte	Capacity
 Langs de kloof	Along the canyon
 Laten staan	Leave behind
 Lees het dienstbord in de vertrekhal.	Read the service board in the departure hall.
-Lees het dienstbord in de vertrekhal. Het sluit zodra de trein wegrijdt.	Read the service board in the departure hall. It closes as soon as the train pulls away.
+Lees het dienstbord vóór je het perron op gaat. Het sluit zodra de klok start.	Read the service board before stepping onto the platform. It closes when the timer starts.
 Lege plek 	Empty slot\s
 Lobby verbinden met Relay…	Connecting the lobby to Relay…
 Loc	Locomotive
@@ -471,7 +471,11 @@ Zitplaatsen	Seats
 {0} tank	{0} tank
 {0} zitplaatsen	{0} seats
 {0} · oefenrit	{0} · training run
-{0} · reizigers en vracht	{0} · passengers and freight
+Controleer de resterende kaartjes in {0}.	Some tickets from {0} still need punching.
+{0} · stop voor reizigers en vracht	{0} · stop for passengers and freight
+{0} · stop voor vracht	{0} · stop for freight
+{0} · controleer kaartjes en vracht	{0} · check tickets and freight
+{0} · controleer de vracht voor vertrek	{0} · check the freight before departure
 {0} · vracht	{0} · freight
 {0} · {1} · crew van {2} · {3}	{0} · {1} · crew of {2} · {3}
 {0}\n\nTijdslimiet {1}. De klok start op het vertrekperron of zodra de trein rijdt.	{0}\n\nTime limit {1}. The clock starts when a crew member reaches the platform or the train starts moving.
