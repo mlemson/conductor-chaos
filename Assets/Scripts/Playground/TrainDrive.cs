@@ -478,8 +478,9 @@ namespace ConductorChaos.Playground
         private readonly List<MeshCollider> derailColliders = new();
         private readonly List<BoxCollider> derailBoxes = new();
         private readonly List<Joint> derailJoints = new();
+        private readonly MountedContacts derailContacts = new();
         private PhysicsMaterial derailMaterial;
-        private float originalTrainMass;
+        private readonly List<(Rigidbody Vehicle, float Mass)> derailMasses = new();
         private bool derailed;
 
         private sealed class LooseWagon
@@ -569,7 +570,6 @@ namespace ConductorChaos.Playground
         public override void OnNetworkSpawn()
         {
             body = GetComponent<Rigidbody>();
-            originalTrainMass = body.mass;
             derailed = false;
             usedShortcut = false;
             body.isKinematic = true;
@@ -1114,7 +1114,6 @@ namespace ConductorChaos.Playground
             throttle.Value = 0f;
             leverOffset = 0f;
             speed = 0f;
-            body.mass = Mathf.Max(originalTrainMass, 8f);
             derailMaterial = new PhysicsMaterial("Derailment friction") { dynamicFriction = 0.02f, staticFriction = 0.02f, frictionCombine = PhysicsMaterialCombine.Minimum };
             Rigidbody tail = body;
             MakeDynamic(body, velocity);
@@ -1141,11 +1140,16 @@ namespace ConductorChaos.Playground
 
         private void MakeDynamic(Rigidbody vehicle, Vector3 velocity)
         {
-            foreach (var shape in vehicle.GetComponentsInChildren<MeshCollider>())
+            var shapes = vehicle.GetComponentsInChildren<MeshCollider>();
+            var shell = vehicle == serviceCoach ? System.Array.Find(shapes, shape =>
+                shape.name == "Body" && shape.enabled && !shape.convex && !shape.isTrigger &&
+                shape.sharedMesh && shape.attachedRigidbody == vehicle) : null;
+            foreach (var shape in shapes)
             {
                 if (shape.attachedRigidbody != vehicle || shape.convex || !shape.enabled || !shape.sharedMesh) continue;
                 Bounds bounds = shape.sharedMesh.bounds;
-                if (shape.transform == cabin?.transform)
+                if (shape == shell) AddCoachShell(shape, bounds);
+                else if (shape.transform == cabin?.transform)
                 {
                     float floor = bounds.size.y * 0.2f;
                     float wall = Mathf.Min(bounds.size.z * 0.1f, 0.2f);
@@ -1155,13 +1159,63 @@ namespace ConductorChaos.Playground
                         AddDerailBox(shape, new Vector3(bounds.center.x, bounds.center.y, bounds.center.z + side * (bounds.extents.z - wall * 0.5f)),
                             new Vector3(bounds.size.x, bounds.size.y, wall));
                 }
-                else AddDerailBox(shape, bounds.center, bounds.size);
+                // These merged meshes span both sides of the aisle. Their bounding boxes
+                // would trap the cart, crew and luggage inside solid blocks at impact.
+                else if (!shell || shape.isTrigger || shape.name is not ("Ends" or "Interior" or "Livery" or "Windows"
+                    or "DoorFrame" or "GrabRails" or "SideDoorFrame" or "SideDoorSill"))
+                    AddDerailBox(shape, bounds.center, bounds.size);
                 shape.enabled = false;
                 derailColliders.Add(shape);
             }
+            // The guided cars have placeholder masses as low as 1, while the
+            // trolley alone weighs 25. Cargo must not bounce the car off the track.
+            derailMasses.Add((vehicle, vehicle.mass));
+            vehicle.mass = Mathf.Max(vehicle.mass, 80f);
             vehicle.isKinematic = false;
+            // Doors and cab controls follow this car. Otherwise their kinematic
+            // colliders continuously eject the dynamic shell from its own fittings.
+            derailContacts.IgnoreChildParts(vehicle);
             vehicle.useGravity = true;
             vehicle.linearVelocity = velocity;
+        }
+
+        // Both boarding coaches use the same floor, wall and gangway dimensions
+        // (train_kit.py and build_regional_wagon.py). Keep the moving door leaves.
+        private void AddCoachShell(MeshCollider shape, Bounds bounds)
+        {
+            const float floor = .12f, wall = .1f, gangway = .9f;
+            Vector3 center = bounds.center, size = bounds.size;
+            AddDerailBox(shape, new Vector3(center.x, bounds.min.y + floor * .5f, center.z),
+                new Vector3(size.x, floor, size.z));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float halfEnd = (size.z - gangway) * .5f;
+                float x = center.x + side * (size.x - wall) * .5f;
+                float z = center.z + side * (size.z - wall) * .5f;
+                for (int end = -1; end <= 1; end += 2)
+                    AddDerailBox(shape, new Vector3(x, center.y, center.z + end * (gangway + halfEnd) * .5f),
+                        new Vector3(wall, size.y, halfEnd));
+
+                float left = bounds.max.x, right = bounds.min.x;
+                foreach (var door in wagonDoors)
+                {
+                    if (door == null || !door.Leaf || !door.Panel) continue;
+                    var rest = door.Leaf.parent.TransformPoint(door.RestPosition + door.Panel.center);
+                    var local = shape.transform.InverseTransformPoint(rest);
+                    if ((local.z - center.z) * side <= 0f) continue;
+                    left = Mathf.Min(left, local.x - door.Panel.size.x * .5f);
+                    right = Mathf.Max(right, local.x + door.Panel.size.x * .5f);
+                }
+                if (right <= left)
+                    AddDerailBox(shape, new Vector3(center.x, center.y, z), new Vector3(size.x, size.y, wall));
+                else
+                {
+                    AddDerailBox(shape, new Vector3((bounds.min.x + left) * .5f, center.y, z),
+                        new Vector3(left - bounds.min.x, size.y, wall));
+                    AddDerailBox(shape, new Vector3((bounds.max.x + right) * .5f, center.y, z),
+                        new Vector3(bounds.max.x - right, size.y, wall));
+                }
+            }
         }
 
         private void AddDerailBox(MeshCollider shape, Vector3 center, Vector3 size)
@@ -2615,13 +2669,16 @@ namespace ConductorChaos.Playground
                 if (body) { body.isKinematic = true; body.useGravity = false; }
                 foreach (var wagon in coupledWagons)
                     if (wagon) { wagon.isKinematic = true; wagon.useGravity = false; }
+                derailContacts.Restore();
                 foreach (var joint in derailJoints)
                     if (joint) Destroy(joint);
                 foreach (var box in derailBoxes)
                     if (box) Destroy(box);
                 foreach (var shape in derailColliders)
                     if (shape) shape.enabled = true;
-                if (body) body.mass = originalTrainMass;
+                foreach (var (vehicle, mass) in derailMasses)
+                    if (vehicle) vehicle.mass = mass;
+                derailMasses.Clear();
                 if (derailMaterial) Destroy(derailMaterial);
                 derailMaterial = null;
                 derailJoints.Clear();

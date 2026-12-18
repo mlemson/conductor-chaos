@@ -174,8 +174,9 @@ namespace ConductorChaos.Chaos
                 return;
             }
             netLostAt = -1f;
-            // Het lijf hangt in de zak onder de hoepel en gaat met de hoepel mee.
-            Vector3 goal = net.WorkPosition - Vector3.up * .3f - (transform.position + Vector3.up * .35f - transform.position);
+            // The animal's pivot is at its feet. Keep it on the floor when the hoop
+            // rests there, instead of driving it through the platform every step.
+            Vector3 goal = net.WorkPosition - Vector3.up * ServiceGear.HoopClearance;
             Vector3 v = Vector3.ClampMagnitude((goal - body.position) * 8f, 5f);
             body.linearVelocity = Vector3.Lerp(body.linearVelocity, v, .5f);
         }

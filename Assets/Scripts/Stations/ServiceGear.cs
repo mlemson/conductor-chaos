@@ -98,6 +98,7 @@ namespace ConductorChaos.Stations
         internal bool IsHeldByPlayer => holder;
         internal Vector3 WorkPosition => workPoint ? workPoint.position : transform.position;
         private Vector3 lastMopHead;
+        internal const float HoopClearance = .32f;
         private readonly RaycastHit[] floorProbe = new RaycastHit[12];
         private float nextFoam;
         internal float Charge => charge.Value;
@@ -251,7 +252,7 @@ namespace ConductorChaos.Stations
                     Vector3 anchor = rotation * Vector3.Scale(offset, transform.lossyScale);
                     position = hoseStart.position + Vector3.ClampMagnitude(position + anchor - hoseStart.position, HoseLength) - anchor;
                 }
-                if (IsSweeper && workPoint) RestOnFloor(palm, ref position, ref rotation, kind == GearKind.Mop ? .04f : .32f);
+                if (IsSweeper && workPoint) RestOnFloor(palm, ref position, ref rotation, kind == GearKind.Mop ? .04f : HoopClearance);
                 body.MovePosition(position);
                 body.MoveRotation(rotation);
                 if (pusherBlade) PushTrackObstacles(holder.transform.position, position, rotation);
@@ -383,18 +384,22 @@ namespace ConductorChaos.Stations
             Vector3 reach = head - palm;
             float length = reach.magnitude;
             if (length < .05f) return;
-            int n = Physics.RaycastNonAlloc(palm, reach / length, floorProbe, length + clearance + .05f, ~0, QueryTriggerInteraction.Ignore);
+            // A ray along the shaft misses the floor as soon as the hoop is lifted by
+            // its clearance. Probe straight down so the next step sees the same surface.
+            Vector3 probe = new Vector3(head.x, palm.y + .05f, head.z);
+            int n = Physics.RaycastNonAlloc(probe, Vector3.down, floorProbe, length + clearance + .1f, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             Vector3 floor = default;
             for (int i = 0; i < n; i++)
             {
                 var hit = floorProbe[i];
-                if (hit.normal.y < .5f || hit.distance >= nearest || hit.rigidbody == body ||
-                    (hit.rigidbody && hit.rigidbody.GetComponentInParent<PlaygroundPlayer>())) continue;
+                if (hit.normal.y < .5f || hit.distance >= nearest) continue;
+                // The animal, held props and other players must never become the floor.
+                if (hit.rigidbody && !TrainDrive.IsTrainBody(hit.rigidbody)) continue;
                 nearest = hit.distance;
                 floor = hit.point;
             }
-            if (nearest == float.MaxValue) return;
+            if (nearest == float.MaxValue || head.y >= floor.y + clearance) return;
             // Zelfde richting, maar zo schuin dat de kop over de hele steellengte net boven de vloer uitkomt.
             float drop = Mathf.Clamp(palm.y - (floor.y + clearance), 0f, length);
             Vector3 flat = Vector3.ProjectOnPlane(reach, Vector3.up);
@@ -664,12 +669,22 @@ namespace ConductorChaos.Stations
             private Vector3 localPosition;
             private Quaternion localRotation;
             private bool securedToTrain;
+            private Rigidbody carrier;
+            private MountedContacts trayContacts;
 
-            internal void Mount(Rigidbody vehicle)
+            internal void Mount(Rigidbody vehicle, Rigidbody wagon)
             {
                 body = GetComponent<Rigidbody>();
                 support = vehicle;
                 securedToTrain = TrainDrive.IsTrainBody(vehicle);
+                carrier = securedToTrain ? vehicle : wagon;
+                // Cups and pot follow a pushable trolley. They must not push their own
+                // support back as it moves underneath their kinematic targets.
+                if (!securedToTrain && vehicle.TryGetComponent<ChaosCoffeeCart>(out _))
+                {
+                    trayContacts = new MountedContacts();
+                    trayContacts.IgnoreMountedBody(vehicle, body);
+                }
                 localPosition = vehicle.transform.InverseTransformPoint(body.position);
                 localRotation = Quaternion.Inverse(vehicle.rotation) * body.rotation;
                 body.collisionDetectionMode = CollisionDetectionMode.Discrete;
@@ -678,7 +693,9 @@ namespace ConductorChaos.Stations
 
             private void FixedUpdate()
             {
-                if (!support || securedToTrain && !support.isKinematic)
+                // A tray on a trolley is nested cargo. Free its contents too when
+                // the car derails so they cannot keep pushing the falling coach.
+                if (!support || (carrier && !carrier.isKinematic))
                 {
                     Release();
                     return;
@@ -691,6 +708,7 @@ namespace ConductorChaos.Stations
             internal void Release()
             {
                 enabled = false;
+                trayContacts?.Restore();
                 body.isKinematic = false;
                 body.linearVelocity = support ? SupportVelocity(body.position) : Vector3.zero;
                 Destroy(this);
@@ -700,9 +718,9 @@ namespace ConductorChaos.Stations
                 ? TrainDrive.GuidedBodyVelocity(support, point) : support.GetPointVelocity(point);
         }
 
-        private static void Stow(GameObject prop, Rigidbody support)
+        private static void Stow(GameObject prop, Rigidbody support, Rigidbody carrier = null)
         {
-            if (prop && support) prop.AddComponent<StowedProp>().Mount(support);
+            if (prop && support) prop.AddComponent<StowedProp>().Mount(support, carrier);
         }
 
         internal static bool IsStowed(Rigidbody prop) => prop && prop.TryGetComponent<StowedProp>(out var stowed) && stowed.enabled;
@@ -757,7 +775,7 @@ namespace ConductorChaos.Stations
             {
                 var item = Spawn(resource, floor + rotation * spot, rotation, null);
                 if (item) register?.Invoke(item);
-                Stow(item, cartBody);
+                Stow(item, cartBody, support);
             }
         }
 
