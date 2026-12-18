@@ -89,12 +89,20 @@ namespace ConductorChaos.Chaos
         {
             Current = this;
             toasterAt = Time.time + UnityEngine.Random.Range(80f, 170f);
-            fires.OnListChanged += _ => SyncVisuals();
+            fires.OnListChanged += OnFiresChanged;
             SyncVisuals();
+        }
+
+        private void OnFiresChanged(NetworkListEvent<Fire> change)
+        {
+            SyncVisuals();
+            if (change.Type == NetworkListEvent<Fire>.EventType.Add && TryPosition(change.Value, out var point))
+                ChaosSounds.Play(CartoonFoley.Cue.Ignite, .42f, point);
         }
 
         public override void OnNetworkDespawn()
         {
+            fires.OnListChanged -= OnFiresChanged;
             if (Current == this) Current = null;
             foreach (var visual in visuals.Values)
                 if (visual) Destroy(visual.gameObject);

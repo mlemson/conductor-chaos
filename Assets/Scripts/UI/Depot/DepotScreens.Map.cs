@@ -67,7 +67,7 @@ namespace ConductorChaos.UI.Depot
             else if (IsCrew)
             {
                 DepotSync.Suggest(DepotSync.SuggestRoute, (byte)index);
-                ChaosSounds.Play(CartoonFoley.Cue.Pop, .42f);
+                ChaosSounds.Play(CartoonFoley.Cue.Select, .31f);
             }
             else DepotSync.SelectRoute(index);
             dirty = true;

@@ -99,7 +99,13 @@ namespace ConductorChaos.Track
         public override void OnNetworkSpawn()
         {
             if (IsServer) diverging.Value = startDiverging;
+            diverging.OnValueChanged += OnThrow;
         }
+
+        public override void OnNetworkDespawn() => diverging.OnValueChanged -= OnThrow;
+
+        void OnThrow(bool before, bool now) =>
+            ChaosSounds.Play(CartoonFoley.Cue.Points, .46f, lever ? lever.position : transform.position, now ? 1f : .93f);
 
         /// <summary>Server: zet de wissel om (mag niet als hij kapot of bezet is).</summary>
         public bool ServerThrow(bool toDiverge)

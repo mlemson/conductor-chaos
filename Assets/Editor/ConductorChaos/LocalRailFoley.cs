@@ -44,7 +44,10 @@ namespace ConductorChaos.Editor
             Save("Slide", "InMotionAudio - USA Hotel/DOORMetl_StairWellDoor01_InMotionAudio_USAHotel.wav", .08, .68, .76f);
             Save("Pop", "InMotionAudio - Instrument Case/OBJLug_Handle_Movement15_InMotionAudio_InstrumentCase.wav", 0, .28, .79f);
             Save("Lock", "Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.wav", 0, .35, .85f);
-            Save("Bump", "Cinematic Sound Design - Cartoon Impacts/Cartoon Airy Impact Creaks.wav", .925, 1, .8f);
+            Save("Wrench", "Epic Stock Media - HD Game Materials/METLImpt_Metal Old File Impact Tap Against Tire Iron Metallic Hit 01_ESM_HDGM.wav", .082, .36, .72f);
+            Save("Points", "Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MACHMech_Mechanism Counting Machine Interact Loose Container Short 01_ESM_HDLM.wav", 0, .25, .79f);
+            Save("Coat", "InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement24_InMotionAudio_FoleyT-Shirt.wav", .08, .42, .56f);
+            Save("Ignite", "Ivo Vicic - Campfire - Bonfire FX/24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02.wav", 17.42, 1.24, .69f);
             return changed;
 
             void Save(string key,string file,double start,double seconds,float peak,bool loop=false)

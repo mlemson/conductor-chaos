@@ -112,8 +112,10 @@ namespace ConductorChaos.Stations
             EnsureHighlands(IsServer).Present(current);
             if ((before & ExploringFlag) != 0)
             {
-                bool bell = ((before ^ current) & (7u << 12)) != 0;
-                ChaosSounds.Play(bell ? CartoonFoley.Cue.Arrive : CartoonFoley.Cue.Latch, .47f);
+                uint changed = before ^ current;
+                if ((changed & HighlandWorld.SwitchMask) != 0) ChaosSounds.Play(CartoonFoley.Cue.Points, .42f);
+                else if ((changed & (7u << 12)) != 0) ChaosSounds.Play(CartoonFoley.Cue.Arrive, .4f);
+                else if ((current & changed) != 0) ChaosSounds.Play(CartoonFoley.Cue.Select, .34f);
             }
         }
         private readonly NetworkVariable<Lesson> lesson = new();

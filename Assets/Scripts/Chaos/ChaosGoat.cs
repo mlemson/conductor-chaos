@@ -54,10 +54,20 @@ namespace ConductorChaos.Chaos
         public override void OnNetworkSpawn()
         {
             All.Add(this);
+            state.OnValueChanged += OnGoatState;
             if (IsServer) nextDropping = Time.time + Random.Range(12f, 25f);
         }
 
-        public override void OnNetworkDespawn() => All.Remove(this);
+        public override void OnNetworkDespawn()
+        {
+            state.OnValueChanged -= OnGoatState;
+            All.Remove(this);
+        }
+
+        private void OnGoatState(byte before, byte now)
+        {
+            if ((State)now == State.Netted) ChaosSounds.Play(CartoonFoley.Cue.Net, .46f, transform.position);
+        }
 
         /// <summary>Server: van wie is deze geit (hij hoort naast die reiziger).</summary>
         internal void ServerSetOwner(PlaygroundPassenger passenger)

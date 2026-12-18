@@ -956,7 +956,7 @@ namespace ConductorChaos.Playground
         [Rpc(SendTo.ClientsAndHost, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Server)]
         private void ContactSoundRpc(bool impact)
         {
-            ChaosSounds.Play(impact ? CartoonFoley.Cue.Bump : CartoonFoley.Cue.Pop, impact ? .51f : .29f, transform.position);
+            ChaosSounds.Play(impact ? CartoonFoley.Cue.Bump : CartoonFoley.Cue.Pop, impact ? .32f : .22f, transform.position);
         }
 
         private void OnCollisionStay(Collision collision)

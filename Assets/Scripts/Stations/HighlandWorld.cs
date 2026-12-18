@@ -12,6 +12,7 @@ namespace ConductorChaos.Stations
         const int PieceSteps = 8;
         const int PiecesPerSpan = Samples / PieceSteps;
         const int SwitchBit = 24;
+        internal const uint SwitchMask = 3u << SwitchBit;
         readonly TrackPiece[][] rails = new TrackPiece[3][];
         readonly GameObject root;
         readonly HighlandScenery scenery;

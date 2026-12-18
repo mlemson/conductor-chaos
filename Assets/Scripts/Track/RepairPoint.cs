@@ -115,7 +115,11 @@ namespace ConductorChaos.Track
         }
 
         [ClientRpc]
-        void HitClientRpc(float progress) => Hit?.Invoke(progress);
+        void HitClientRpc(float progress)
+        {
+            Hit?.Invoke(progress);
+            ChaosSounds.Play(CartoonFoley.Cue.Wrench, .42f, bolt ? bolt.position : transform.position, .9f + progress * .23f);
+        }
 
         void Update()
         {

@@ -11,6 +11,7 @@ namespace ConductorChaos.Chaos
         private ParticleSystem particles;
         private Material material;
         private bool on;
+        private AudioSource jet;
 
         private void Start()
         {
@@ -57,6 +58,12 @@ namespace ConductorChaos.Chaos
         {
             if (on == value) return;
             on = value;
+            if (on)
+            {
+                if (!jet) jet = ChaosSounds.CreateSpraySource(gameObject);
+                if (jet) jet.Play();
+            }
+            else if (jet) jet.Stop();
             if (!particles) return;
             if (on) particles.Play();
             else particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -64,6 +71,7 @@ namespace ConductorChaos.Chaos
 
         private void OnDestroy()
         {
+            if (jet) Destroy(jet);
             if (material) Destroy(material);
         }
     }

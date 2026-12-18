@@ -61,16 +61,25 @@ namespace ConductorChaos
         void Start()
         {
             if (!enabled) return;
-            for (int i=0; i<clips.Length; i++) Clip((Cue)i);
+            // Imported one-shots may have Preload Audio Data off. Decode once in the
+            // menu so the first impact does not synchronously load during a ride.
+            for (int i = 0; i < clips.Length; i++)
+            {
+                var clip = Clip((Cue)i);
+                if (!generated[i] && clip.loadState == AudioDataLoadState.Unloaded)
+                    clip.LoadAudioData();
+            }
         }
 
         AudioClip Clip(Cue cue)
         {
             int i = (int)cue;
             if (clips[i]) return clips[i];
-            if (cue is Cue.Pop or Cue.Slide or Cue.Latch)
+            if (cue is Cue.Pop or Cue.Slide or Cue.Latch or Cue.Bump or Cue.Points or Cue.Wrench or Cue.Ignite)
             {
-                var recording=Resources.Load<AudioClip>(LocalFolder+cue);
+                // Older local builds may still contain the cartoon Bump.wav. Use cloth instead.
+                string key = cue == Cue.Bump ? "Coat" : cue.ToString();
+                var recording = Resources.Load<AudioClip>(LocalFolder + key);
                 if (recording) return clips[i]=recording;
             }
             if (cue==Cue.Locked && lockClick) return clips[i]=lockClick;
@@ -79,6 +88,23 @@ namespace ConductorChaos
             var clip = AudioClip.Create(cue.ToString(), samples.Length, 1, CartoonFoley.Rate, false);
             clip.SetData(samples, 0);
             return clips[i] = clip;
+        }
+
+        // Each nozzle follows its own tool. The pressure loop is shared and owned here.
+        internal static AudioSource CreateSpraySource(GameObject nozzle)
+        {
+            if (!active) return null;
+            var source = nozzle.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = true;
+            source.clip = active.Clip(Cue.Spray);
+            source.spatialBlend = 1f;
+            source.dopplerLevel = 0;
+            source.minDistance = 2f;
+            source.maxDistance = 12f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.volume = .29f;
+            return source;
         }
 
         internal static void Play(Cue cue, float gain, Vector3? point = null, float pitch = 1)
@@ -91,14 +117,34 @@ namespace ConductorChaos
         {
             int i = (int)cue;
             if (Time.unscaledTime < cooldown[i]) return;
-            cooldown[i] = Time.unscaledTime + (cue == Cue.Toot ? .38f : cue == Cue.Bump ? .24f : .07f);
+            cooldown[i] = Time.unscaledTime + (cue switch
+            {
+                Cue.Toot => .9f,
+                Cue.Bump => .32f,
+                Cue.Ignite => .45f,
+                Cue.Pop or Cue.Slide or Cue.Latch => .13f,
+                _ => .07f
+            });
             var voice = voices[cursor++ % voices.Length];
             voice.Stop();
             voice.spatialBlend = point.HasValue ? 1 : 0;
             if (point.HasValue) voice.transform.position = point.Value;
             voice.clip = Clip(cue);
-            float colour = cue is Cue.Slide or Cue.Latch ? .82f : 1f;
-            voice.pitch = colour * pitch * (.96f + .08f * (float)variation.NextDouble());
+            float colour = cue switch
+            {
+                Cue.Slide or Cue.Latch => .82f,
+                Cue.Points when !generated[i] => .72f,
+                Cue.Wrench when !generated[i] => .8f,
+                _ => 1f
+            };
+            // Preserve the tuning of musical signals. Vary only physical contacts.
+            float spread = cue switch
+            {
+                Cue.Bump or Cue.Pop or Cue.Wrench or Cue.Rails => .095f,
+                Cue.Latch or Cue.Slide or Cue.Brake or Cue.Ignite => .045f,
+                _ => 0f
+            };
+            voice.pitch = colour * pitch * (1f + spread * (2f * (float)variation.NextDouble() - 1f));
             voice.volume = gain;
             voice.Play();
         }
@@ -148,7 +194,7 @@ namespace ConductorChaos
                 if (phase == ServiceRun.RunPhase.Failed) Play(Cue.Failed,.56f);
             }
             if (phase is ServiceRun.RunPhase.Won or ServiceRun.RunPhase.Failed or ServiceRun.RunPhase.Loading) return;
-            if (run.PenaltySeconds > penalty) Play(Cue.Wrong,.51f);
+            if (run.PenaltySeconds > penalty) Play(Cue.Wrong,.38f);
             else if (remaining > 10 && seconds <= 10 && seconds > 0) Play(Cue.Warning,.39f);
             remaining = seconds;
             penalty = run.PenaltySeconds;
