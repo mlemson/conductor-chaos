@@ -998,10 +998,11 @@ namespace ConductorChaos.Playground
             bool blocked = Mathf.Abs(remaining) > 0.0001f && RailMovementBlocked(body, oldTrack, oldDistance, track, distance, leadingEnd, out obstruction);
             if ((!reachedEnd && !blocked && DangerousSpeed(track, requestedSpeed)) || (blocked && IsLogImpact(obstruction)))
             {
+                // Keep the entry tangent for the impact, and the bend for the outward skid.
+                SampleRail(oldTrack, oldDistance, out _, out var direction);
+                Derail(direction * (remaining / Time.fixedDeltaTime));
                 track = oldTrack;
                 distance = oldDistance;
-                SampleRail(track, distance, out _, out var direction);
-                Derail(direction * (remaining / Time.fixedDeltaTime));
                 return;
             }
             if (blocked && !towardTail && snowPlow.Value && Mathf.Abs(speed) <= 2.6f &&
@@ -1115,12 +1116,25 @@ namespace ConductorChaos.Playground
             leverOffset = 0f;
             speed = 0f;
             derailMaterial = new PhysicsMaterial("Derailment friction") { dynamicFriction = 0.02f, staticFriction = 0.02f, frictionCombine = PhysicsMaterialCombine.Minimum };
+            // Redirect the leading end out of the bend once. The rest of the
+            // consist follows at a shallower angle, then contacts take over.
+            float bend = track ? track.TurnDegrees : 0f;
+            float side = 1f;
+            if (Mathf.Abs(bend) > 1f)
+            {
+                bool backwards = Vector3.Dot(velocity, track.StartDirection) < 0f;
+                side = backwards ? Mathf.Sign(bend) : -Mathf.Sign(bend);
+            }
+            bool tailFirst = coupledWagons.Count > 0 && coupledWagons[0] &&
+                Vector3.Dot(velocity, coupledWagons[0].position - body.position) > 0f;
+            int index = tailFirst ? coupledWagons.Count : 0;
             Rigidbody tail = body;
-            MakeDynamic(body, velocity);
+            MakeDynamic(body, velocity, side, index);
             foreach (var wagon in coupledWagons)
             {
+                index += tailFirst ? -1 : 1;
                 if (!wagon) continue;
-                MakeDynamic(wagon, velocity);
+                MakeDynamic(wagon, velocity, side, index);
                 var joint = wagon.gameObject.AddComponent<ConfigurableJoint>();
                 joint.connectedBody = tail;
                 joint.autoConfigureConnectedAnchor = false;
@@ -1138,7 +1152,7 @@ namespace ConductorChaos.Playground
                     if (coalBodies[i].gameObject.activeSelf) WakeCoal(i);
         }
 
-        private void MakeDynamic(Rigidbody vehicle, Vector3 velocity)
+        private void MakeDynamic(Rigidbody vehicle, Vector3 velocity, float skidSide, int fromFront)
         {
             var shapes = vehicle.GetComponentsInChildren<MeshCollider>();
             var shell = vehicle == serviceCoach ? System.Array.Find(shapes, shape =>
@@ -1176,7 +1190,12 @@ namespace ConductorChaos.Playground
             // colliders continuously eject the dynamic shell from its own fittings.
             derailContacts.IgnoreChildParts(vehicle);
             vehicle.useGravity = true;
-            vehicle.linearVelocity = velocity;
+            float impact = Mathf.Clamp01(velocity.magnitude / 5f) * Mathf.Pow(.74f, fromFront);
+            float deflection = skidSide * impact;
+            Vector3 heading = Vector3.ProjectOnPlane(velocity, Vector3.up).normalized;
+            vehicle.linearVelocity = Quaternion.AngleAxis(32f * deflection, Vector3.up) * velocity
+                + Vector3.up * (1.55f * impact);
+            vehicle.angularVelocity = (Vector3.up * .94f - heading * .68f) * deflection;
         }
 
         // Both boarding coaches use the same floor, wall and gangway dimensions
