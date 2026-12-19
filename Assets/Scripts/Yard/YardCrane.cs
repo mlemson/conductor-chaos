@@ -20,7 +20,8 @@ namespace ConductorChaos.Yard
         private float travel, cableLength;
         private ConfigurableJoint sling;
         private Collider[] loadColliders;
-        private float pickedAt, landedFor;
+        private float pickedAt, landedFor, slewInput;
+        private Vector3 tipAnchor;
         private bool readyToCatch = true, lifted;
 
         public static bool IsLeverCollider(string name) => name is "Col_Lever_Slew" or "Col_Lever_Hoist";
@@ -85,6 +86,8 @@ namespace ConductorChaos.Yard
         public override void OnNetworkDespawn()
         {
             Drop();
+            slewInput = 0f;
+            readyToCatch = true;
             if (turn) turn.GetComponent<Rigidbody>().isKinematic = true;
             if (lift) lift.GetComponent<Rigidbody>().isKinematic = true;
         }
@@ -93,22 +96,43 @@ namespace ConductorChaos.Yard
         {
             if (!IsSpawned || !IsServer) return;
             Vector4 before = pose.Value;
-            float turnInput = InputFrom(turn);
+            // Ramp boom speed so the hook does not jump from rest to full lateral speed.
+            slewInput = Mathf.MoveTowards(slewInput, InputFrom(turn), Time.fixedDeltaTime * 4f);
             float liftInput = InputFrom(lift);
             bool lowering = liftInput > 0f;
             if (!lowering && !sling) readyToCatch = true;
             if (sling && !cargo) Drop();
             if (!sling && lowering && readyToCatch) Catch();
 
+            float step = hoistSpeed * Time.fixedDeltaTime;
+            // After a drop, wait for the lever to return before lowering again.
+            float descent = lowering && !readyToCatch && !sling ? 0f : liftInput * step;
             if (sling && cargo)
             {
-                lifted |= tip.position.y - pickedAt > .35f;
-                landedFor = lowering && lifted && HasSupport() ? landedFor + Time.fixedDeltaTime : 0f;
-                if (landedFor >= .18f) Drop();
+                // A hook can engage from above the ring. Close that gap with the
+                // hoist, instead of teleporting the load up to the moving hook.
+                if (sling.connectedAnchor != tipAnchor)
+                {
+                    Vector3 anchor = hook.TransformPoint(sling.connectedAnchor);
+                    Vector3 seated = Vector3.MoveTowards(anchor, tip.position, step);
+                    sling.connectedAnchor = seated == tip.position ? tipAnchor : hook.InverseTransformPoint(seated);
+                    descent = seated.y - anchor.y;
+                }
+                else
+                {
+                    // Dampen the pendulum relative to the hook, not the hoist motion.
+                    Vector3 sway = cargo.linearVelocity - hookBody.GetPointVelocity(tip.position);
+                    cargo.AddForce(-Vector3.ProjectOnPlane(sway, Vector3.up) * 4f, ForceMode.Acceleration);
+                    lifted |= tip.position.y - pickedAt > .35f;
+                    bool supported = lowering && HasSupport();
+                    if (supported) descent = 0f;
+                    landedFor = supported && lifted ? landedFor + Time.fixedDeltaTime : 0f;
+                    if (landedFor >= .18f) Drop();
+                }
             }
 
-            float depth = Mathf.Clamp01(before.y + liftInput * hoistSpeed * Time.fixedDeltaTime / Mathf.Max(.1f, travel));
-            float yaw = Mathf.Repeat(before.x + turnInput * slewSpeed * Time.fixedDeltaTime + 180f, 360f) - 180f;
+            float depth = Mathf.Clamp01(before.y + descent / Mathf.Max(.1f, travel));
+            float yaw = Mathf.Repeat(before.x + slewInput * slewSpeed * Time.fixedDeltaTime + 180f, 360f) - 180f;
             Vector4 next = new(yaw, depth, turn.Angle, lift.Angle);
             if (next != before) pose.Value = next;
             Present(next, true);
@@ -168,14 +192,15 @@ namespace ConductorChaos.Yard
 
             cargo = closest;
             loadColliders = cargo.GetComponentsInChildren<Collider>();
-            pickedAt = tip.position.y;
+            pickedAt = ring.position.y;
             readyToCatch = lifted = false;
             landedFor = 0f;
             sling = cargo.gameObject.AddComponent<ConfigurableJoint>();
             sling.autoConfigureConnectedAnchor = false;
             sling.connectedBody = hookBody;
             sling.anchor = cargo.transform.InverseTransformPoint(ring.position);
-            sling.connectedAnchor = hook.InverseTransformPoint(tip.position);
+            tipAnchor = hook.InverseTransformPoint(tip.position);
+            sling.connectedAnchor = hook.InverseTransformPoint(ring.position);
             sling.xMotion = sling.yMotion = sling.zMotion = ConfigurableJointMotion.Locked;
             sling.angularXMotion = sling.angularYMotion = sling.angularZMotion = ConfigurableJointMotion.Free;
             sling.enableCollision = false;
@@ -189,7 +214,7 @@ namespace ConductorChaos.Yard
             Vector3 point = cargo.worldCenterOfMass;
             if (!float.IsFinite(lowest)) return false;
             int count = Physics.RaycastNonAlloc(point, Vector3.down, floorContacts,
-                Mathf.Max(0f, point.y - lowest) + .16f, ~0, QueryTriggerInteraction.Ignore);
+                Mathf.Max(0f, point.y - lowest) + .045f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var hit = floorContacts[i];
