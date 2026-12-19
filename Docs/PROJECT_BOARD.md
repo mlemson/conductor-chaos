@@ -2,11 +2,11 @@
 
 > **Bron van waarheid:** [GitHub Issues](https://github.com/mlemson/conductor-chaos/issues) en gekoppelde pull requests. Dit is een automatisch gegenereerde momentopname. Wijzig taken in Issues, niet rechtstreeks in dit bestand. Brede epics tellen niet als uitvoertaak.
 
-**Voortgang: 3/147 afgerond (2%)**
+**Voortgang: 3/148 afgerond (2%)**
 
 | 📝 Te doen | 🔧 Bezig | 👀 Review | ⛔ Geblokkeerd | ✅ Klaar |
 | :---: | :---: | :---: | :---: | :---: |
-| 95 | 49 | 0 | 0 | 3 |
+| 95 | 50 | 0 | 0 | 3 |
 
 ## 🗺️ Mijlpalen
 
@@ -14,7 +14,7 @@
 flowchart LR
     P0["P0 · Technisch fundament + stijltest · 3/26 klaar"]
     P1["P1 · Eerste speelbare co-opervaring · 0/100 klaar"]
-    P2["P2 · Bergavontuur en chaos · 0/21 klaar"]
+    P2["P2 · Bergavontuur en chaos · 0/22 klaar"]
     P0 --> P1 --> P2
 ```
 
@@ -22,7 +22,7 @@ flowchart LR
 | :-- | :-- | :-- |
 | **P0** | 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 3/26 | Technisch fundament + stijltest |
 | **P1** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/100 | Eerste speelbare co-opervaring |
-| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/21 | Bergavontuur en chaos |
+| **P2** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0/22 | Bergavontuur en chaos |
 
 ## 🧩 Overkoepelende onderwerpen (geen uitvoertaken)
 
@@ -144,7 +144,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#277 OC-14 · Gameplay: lastige reizigers / interactie tussen reizigers](https://github.com/mlemson/conductor-chaos/issues/277) | Overig | — | — |
 | P2 | [#278 Beloon koffie, de gevangen geit en geblust vuur](https://github.com/mlemson/conductor-chaos/issues/278) | Overig | — | — |
 
-### 🔧 Bezig (49)
+### 🔧 Bezig (50)
 
 | Fase | Taak | Onderdeel | Eigenaar | Pull request |
 | :-- | :-- | :-- | :-- | :-- |
@@ -197,6 +197,7 @@ Deze brede issues zijn verzamelonderwerpen. Kies een gekoppelde kleine taak; ze 
 | P2 | [#251 Optionele FPS-limiet van 30 in menu’s en 60 tijdens het spelen](https://github.com/mlemson/conductor-chaos/issues/251) | Overig | @mlemson | — |
 | P2 | [#279 Eén kaartje, drie kinderen in een regenjas](https://github.com/mlemson/conductor-chaos/issues/279) | Overig | @mlemson | — |
 | P2 | [#280 Laat kinderen papieren vliegtuigjes gooien](https://github.com/mlemson/conductor-chaos/issues/280) | Overig | @mlemson | — |
+| P2 | [#286 Vernieuw gameplaytrailer en teaser na de fysicafixes](https://github.com/mlemson/conductor-chaos/issues/286) | Overig | @mlemson | — |
 
 ### 👀 Klaar voor review (0)
 
