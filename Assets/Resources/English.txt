@@ -602,3 +602,12 @@ Stop onder de watertoren. Open het luik, laat de pijp zakken en draai de kraan o
 Rem voor de kudde en de scherpe bochten langs de kloof.	Brake for the herd and the sharp bends along the canyon.
 Rem voor bochten. Let op obstakels in de zandstorm en bij de mijn.	Brake before bends. Watch for obstacles in the sandstorm and near the mine.
 Rem vroeg op nat spoor.	Brake early on wet tracks.
+Welkom! Achter de blauwe mat is de grote boog. Ga daar doorheen naar de hal.	Welcome! The wide arch behind the blue mat leads into the main hall.
+Draai je op de blauwe mat om. Loop door de brede boog de hal in en volg de pijl naar perron 1. Eén speler kan de oefening voor de hele crew afronden.	Turn around on the blue mat. Walk through the wide arch into the hall and follow the arrow to platform 1. One player can complete the exercise for the whole crew.
+Stationshal	Main hall
+Perron 1	Platform 1
+Draai je om. Loop door de brede boog naar de stationshal.	Turn around. Walk through the wide arch into the main hall.
+Loop door de brede boog naar de stationshal.	Walk through the wide arch into the main hall.
+Loop naar de rode trein op perron 1.	Walk to the red train on platform 1.
+Volg de pijl door de hal naar de borden PERRONS.	Follow the arrow through the hall to the PLATFORMS signs.
+Volg de pijl naar perron 1.	Follow the arrow to platform 1.

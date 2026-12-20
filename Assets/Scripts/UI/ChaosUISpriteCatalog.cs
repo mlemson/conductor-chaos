@@ -23,9 +23,48 @@ namespace ConductorChaos.UI
         private static ChaosUISpriteCatalog loaded;
         private Dictionary<string, Sprite> lookup;
 
+        // The supplied sheet has no luggage symbol. Draw the red practice case once at UI resolution.
+        private static Sprite suitcase;
+        private static Sprite Suitcase()
+        {
+            if (suitcase) return suitcase;
+            const int size = 96;
+            var pixels = new Color32[size * size];
+            void RectFill(int left, int bottom, int width, int height, int radius, Color color)
+            {
+                for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    int dx = Mathf.Max(0, radius - Mathf.Min(x, width - x - 1));
+                    int dy = Mathf.Max(0, radius - Mathf.Min(y, height - y - 1));
+                    if (dx * dx + dy * dy <= radius * radius) pixels[(bottom + y) * size + left + x] = color;
+                }
+            }
+            RectFill(29, 62, 38, 25, 7, ChaosUI.Ink);
+            RectFill(36, 64, 24, 16, 3, Color.clear);
+            RectFill(3, 10, 90, 61, 10, ChaosUI.Ink);
+            RectFill(8, 15, 80, 51, 6, ChaosUI.TrainRedDark);
+            RectFill(8, 22, 80, 44, 6, ChaosUI.TrainRed);
+            RectFill(14, 59, 68, 3, 1, ChaosUI.GoldLight);
+            foreach (int x in new[] { 22, 65 })
+            {
+                RectFill(x, 15, 9, 51, 1, ChaosUI.Ink);
+                RectFill(x - 2, 34, 13, 12, 2, ChaosUI.Gold);
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { name = "Oefenkoffer", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            suitcase = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+            suitcase.name = "suitcase";
+            suitcase.hideFlags = HideFlags.HideAndDontSave;
+            return suitcase;
+        }
+
         public static Sprite Find(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
+            if (key == "suitcase") return Suitcase();
             if (!loaded) loaded = Resources.Load<ChaosUISpriteCatalog>("ChaosUISpriteCatalog");
             if (!loaded) return null;
             if (loaded.lookup == null) loaded.BuildLookup();

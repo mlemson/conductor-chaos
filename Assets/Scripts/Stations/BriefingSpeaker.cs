@@ -1,5 +1,5 @@
 // Conductor Chaos — de stationschef in de briefingruimte: geeft uitleg in tekstballonnen boven zijn hoofd.
-// Puur lokale presentatie (geen netwerkstate): elke speler ziet dezelfde vaste volgorde, die op de scènetijd loopt.
+// Puur lokale presentatie (geen netwerkstate): elke speler ziet dezelfde vaste volgorde, die bij de start van de oefening begint.
 // De ballon draait naar de camera, de tekst verschijnt letter voor letter en de mond beweegt mee (CharacterFace).
 using ConductorChaos.Characters;
 using ConductorChaos.UI;
@@ -29,12 +29,14 @@ namespace ConductorChaos.Stations
         private Text label;
         private CharacterFace face;
         private int shownLine = -1;
-        private float lineStart;
+        private float lineStart, startedAt;
+        private bool speakingToCrew;
 
         private void Start()
         {
             face = GetComponentInChildren<CharacterFace>();
             BuildBubble();
+            bubble.gameObject.SetActive(false);
         }
 
         private void BuildBubble()
@@ -64,8 +66,23 @@ namespace ConductorChaos.Stations
         private void LateUpdate()
         {
             if (!bubble || !label || lines == null || lines.Length == 0) return;
+            var run = ServiceRun.Active;
+            if (!run || !run.IsSpawned || run.gameObject.scene != gameObject.scene || !run.Introduction ||
+                run.Phase != ServiceRun.RunPhase.Training || run.CurrentLesson != ServiceRun.Lesson.Walk)
+            {
+                if (speakingToCrew && face) face.SetMouth(MouthShape.Smile);
+                speakingToCrew = false;
+                bubble.gameObject.SetActive(false);
+                return;
+            }
+            if (!speakingToCrew)
+            {
+                speakingToCrew = true;
+                startedAt = Time.time;
+                shownLine = -1;
+            }
             float cycle = secondsPerLine + pause;
-            float t = Time.timeSinceLevelLoad;
+            float t = Time.time - startedAt;
             int line = (int)(t / cycle) % lines.Length;
             float local = t % cycle;
             if (line != shownLine)
@@ -80,7 +97,10 @@ namespace ConductorChaos.Stations
                 if (face) face.SetMouth(MouthShape.Smile);
                 return;
             }
-            string text = GameLanguage.Text(lines[line]);
+            // The scene serializes the original greeting. Give directions before discussing outfits.
+            string text = GameLanguage.Text(line == 0
+                ? "Welkom! Achter de blauwe mat is de grote boog. Ga daar doorheen naar de hal."
+                : lines[line]);
             int count = Mathf.Clamp(Mathf.FloorToInt((t - lineStart) * lettersPerSecond), 0, text.Length);
             label.text = text.Substring(0, count);
             // korte 'pop' bij een nieuwe zin

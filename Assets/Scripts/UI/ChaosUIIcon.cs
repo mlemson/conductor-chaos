@@ -9,7 +9,7 @@ namespace ConductorChaos.UI
     /// </summary>
     public sealed class ChaosUIIcon : MaskableGraphic
     {
-        public enum Symbol { Play, Train, Settings, Door, Ticket, Wrench, Key, Warning, Person, Back, Audio, Quit, Route, Chat }
+        public enum Symbol { Play, Train, Settings, Door, Ticket, Wrench, Key, Warning, Person, Back, Audio, Quit, Route, Chat, Direction }
 
         [SerializeField] public Symbol symbol;
 
@@ -23,6 +23,10 @@ namespace ConductorChaos.UI
             // Coordinates live in a square 100-unit design grid.
             switch (symbol)
             {
+                case Symbol.Direction:
+                    Box(vh, -40, -10, 48, 20);
+                    Triangle(vh, P(2, -33), P(2, 33), P(43, 0));
+                    break;
                 case Symbol.Play:
                     Triangle(vh, P(-23, -31), P(-23, 31), P(33, 0));
                     break;

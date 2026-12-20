@@ -26,6 +26,8 @@ namespace ConductorChaos.UI
         private readonly RectTransform taskPanel;
         private readonly Text taskHeader, tipsHeader, duration, boardClock;
         private readonly Image boardBar;
+        private readonly RectTransform directions, directionArrow;
+        private readonly Text destination;
         private readonly Text[] tasks = new Text[8];
         private readonly Image[] symbols = new Image[8];
         private readonly Text kicker, heading, detail, route, actionText, waitText;
@@ -89,6 +91,11 @@ namespace ConductorChaos.UI
             inGame.sortingOrder = 22;
             // Linksboven: compacte opdrachtkaart met rode kop, klok, volgende stap en afvinklijst (#239).
             objectiveCard = new ObjectiveCard(inGame.transform);
+            directions = ChaosUI.Panel(inGame.transform, "Route naar perron 1", V(.41f, .055f), V(.59f, .125f), ChaosUI.Navy, 2, ChaosUI.Gold);
+            directionArrow = ChaosUIIcon.Add(directions, "Richting", ChaosUIIcon.Symbol.Direction,
+                V(.025f,.08f), V(.215f,.92f), ChaosUI.Gold).rectTransform;
+            destination = Label(directions, "Bestemming", 20, ChaosUI.Paper, V(.21f,0), V(1,1));
+            directions.gameObject.SetActive(false);
             // Rechtsboven: hooguit één waarschuwing tegelijk.
             var warning = ChaosUI.Panel(inGame.transform, "Waarschuwing", V(.66f, .895f), V(.985f, .975f), ChaosUI.TrainRed, 2, ChaosUI.TrainRedDark);
             ChaosUISpriteCatalog.Add(warning, "Waarschuwingsicoon", "warning", V(.02f, .12f), V(.13f, .88f), Color.white);
@@ -227,7 +234,7 @@ namespace ConductorChaos.UI
                     var objective = intro ? null : run.ActiveObjectives[i];
                     var (title, icon) = intro ? i switch
                     {
-                        0 => (GameLanguage.Text("Breng de koffer naar het vak"), "route"),
+                        0 => (GameLanguage.Text("Breng de koffer naar het vak"), "suitcase"),
                         1 => (GameLanguage.Text("Knip een kaartje"), "ticket"),
                         2 => (GameLanguage.Text("Bedien de deur en de bel"), "door"),
                         _ => (GameLanguage.Text("Rijd 10 meter en stop"), "train")
@@ -238,6 +245,7 @@ namespace ConductorChaos.UI
                         ServiceTickets => "ticket",
                         ServiceSwitchRoute => "controls",
                         ServiceTrackRepair => "wrench",
+                        ServiceCargo { Target: 1 } => "suitcase",
                         ServiceCargo => "train",
                         ServiceEscort => "player",
                         _ => icon
@@ -249,7 +257,7 @@ namespace ConductorChaos.UI
                     tasks[i].rectTransform.anchorMin = V(.13f, y - .05f);
                     tasks[i].rectTransform.anchorMax = V(.99f, y + .05f);
                 }
-                detail.text = intro ? GameLanguage.Text("Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.")
+                detail.text = intro ? GameLanguage.Text("Draai je op de blauwe mat om. Loop door de brede boog de hal in en volg de pijl naar perron 1. Eén speler kan de oefening voor de hele crew afronden.")
                     : BriefingNotes(run);
             }
             else detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") :
@@ -287,8 +295,41 @@ namespace ConductorChaos.UI
             };
         }
 
+        private string WalkingHint(ServiceRun run)
+        {
+            // Grand Whistleton: the crew wing opens into the hall at z=18.
+            // Pass between the café tables and the kiosk before aiming for the arch at x=5.6.
+            foreach (var player in PlaygroundPlayer.SpawnedPlayers)
+            {
+                if (!player || !player.IsOwner) continue;
+                Transform station = run.Departure.transform;
+                Vector3 p = station.InverseTransformPoint(player.transform.position);
+                bool inWing = p.x > 11.6f && p.z > 9f;
+                bool atExit = p.z < 10f;
+                Vector3 point = inWing && (p.z < 15f || p.z > 21f) ? new Vector3(14f, 0, 18f)
+                    : inWing ? new Vector3(8f, 0, 18f)
+                    : p.z > 15f && p.x > 8f ? new Vector3(7.5f, 0, 17.8f)
+                    : p.z > 11.5f ? new Vector3(5.6f, 0, 11f)
+                    : new Vector3(5.6f, 0, 4f);
+                Vector3 delta = station.TransformPoint(point) - player.transform.position;
+                var camera = Camera.main;
+                Vector3 forward = camera ? camera.transform.forward : player.transform.forward;
+                forward.y = delta.y = 0;
+                float angle = Vector3.SignedAngle(forward, delta, Vector3.up);
+                directionArrow.localRotation = Quaternion.Euler(0, 0, 90f - angle);
+                directions.gameObject.SetActive(true);
+                destination.text = GameLanguage.Text(inWing ? "Stationshal" : "Perron 1");
+                if (inWing) return GameLanguage.Text(Mathf.Abs(angle) > 120f
+                    ? "Draai je om. Loop door de brede boog naar de stationshal."
+                    : "Loop door de brede boog naar de stationshal.");
+                return GameLanguage.Text(atExit ? "Loop naar de rode trein op perron 1." : "Volg de pijl door de hal naar de borden PERRONS.");
+            }
+            return GameLanguage.Text("Volg de pijl naar perron 1.");
+        }
+
         private void PresentHud(ServiceRun run)
         {
+            if (!run.Introduction || run.CurrentLesson != ServiceRun.Lesson.Walk) directions.gameObject.SetActive(false);
             int remaining = run.BoardSeconds;
             boardClock.transform.parent.gameObject.SetActive(remaining > 0);
             if (remaining > 0)
@@ -330,7 +371,7 @@ namespace ConductorChaos.UI
             {
                 string lesson = run.CurrentLesson switch
                 {
-                    ServiceRun.Lesson.Walk => GameLanguage.Text("Loop de grote hal in en volg de borden PERRONS naar de rode trein."),
+                    ServiceRun.Lesson.Walk => WalkingHint(run),
                     ServiceRun.Lesson.Carry => GameLanguage.Text("Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak."),
                     ServiceRun.Lesson.Ticket => GameLanguage.Text("Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere."),
                     ServiceRun.Lesson.OpenDoor => GameLanguage.Text("Grijp de handgreep en schuif de deur open."),
@@ -342,7 +383,15 @@ namespace ConductorChaos.UI
                     ServiceRun.Lesson.Drive when run.Progress >= ServiceRun.TrainingDistance => GameLanguage.Text("Zet de hendel in het midden en kom tot stilstand."),
                     _ => GameLanguage.Format($"Rijd vooruit. ({run.Progress}/{ServiceRun.TrainingDistance} m)")
                 };
-                objectiveCard.Show(GameLanguage.Format($"Oefening {(int)run.CurrentLesson + 1}"), "route", GameLanguage.Text("Vrij"), false, lesson, rows);
+                string lessonIcon = run.CurrentLesson switch
+                {
+                    ServiceRun.Lesson.Carry => "suitcase",
+                    ServiceRun.Lesson.Ticket => "ticket",
+                    ServiceRun.Lesson.OpenDoor or ServiceRun.Lesson.CloseDoor => "door",
+                    ServiceRun.Lesson.Power => "play",
+                    _ => "train"
+                };
+                objectiveCard.Show(GameLanguage.Format($"Oefening {(int)run.CurrentLesson + 1}"), lessonIcon, GameLanguage.Text("Vrij"), false, lesson, rows);
                 if (warningPanel.activeSelf) warningPanel.SetActive(false);
                 return;
             }
