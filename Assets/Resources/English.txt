@@ -580,3 +580,25 @@ V ingedrukt	Hold V
 LB ingedrukt	Hold LB
 Pauze en terug	Pause and back
 Start (terug in menu: B)	Start (back in menus: B)
+Zet de hendel in het midden en kom tot stilstand.	Centre the throttle and come to a stop.
+Rijd vooruit. ({0}/{1} m)	Drive forwards. ({0}/{1} m)
+Dienstbord sluit over {0} s	Board closes in {0} s
+Reizigers aan boord	Passengers aboard
+Help de reizigers terug aan boord.	Help the passengers back on board.
+Ritinfo	Journey notes
+Opdrachten	Tasks
+Breng de koffer naar het vak	Take the suitcase to the marked area
+Knip een kaartje	Punch a ticket
+Bedien de deur en de bel	Use the door and bell
+Rijd 10 meter en stop	Drive 10 metres and stop
+Controleer en laat instappen	Check tickets and board passengers
+Lees het dienstbord. Zodra iemand het perron bereikt, heb je nog 5 seconden.	Read the board. Once anyone reaches the platform, you have 5 seconds left.
+De klok start op het perron of zodra de trein rijdt.	The clock starts on the platform or when the train moves.
+Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? −10 s.	Check ticket codes and passenger types. Let passengers board. Wrong ticket? −10 s.
+Let op de gele borden voor steenslag en spoorschade.	Watch for yellow signs warning of rockfalls and track damage.
+Neem gas terug op de gemarkeerde doorsteek.	Slow down on the marked shortcut.
+Pak de sneeuwschuiver op het perron. Houd bevroren reizigers vast om ze op te warmen.	Grab the shovel on the platform. Hold frozen passengers to warm them up.
+Stop onder de watertoren. Open het luik, laat de pijp zakken en draai de kraan open. Lever minstens 40% water.	Stop under the water tower. Open the hatch, lower the pipe and turn on the tap. Deliver at least 40% water.
+Rem voor de kudde en de scherpe bochten langs de kloof.	Brake for the herd and the sharp bends along the canyon.
+Rem voor bochten. Let op obstakels in de zandstorm en bij de mijn.	Brake before bends. Watch for obstacles in the sandstorm and near the mine.
+Rem vroeg op nat spoor.	Brake early on wet tracks.

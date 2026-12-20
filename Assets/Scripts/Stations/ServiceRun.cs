@@ -34,7 +34,7 @@ namespace ConductorChaos.Stations
             null,
             new[] { 360, 360, 300, 270 },
             new[] { 420, 390, 360, 330 },
-            new[] { 660, 615, 580, 545 },
+            new[] { 720, 675, 640, 605 },
             new[] { 645, 600, 565, 530 },
             new[] { 465, 435, 405, 380 },  // kortste route maar krapste marge
             new[] { 425, 395, 365, 340 },  // woestijn (± 650 m): stormloop, steenlawine en schraagbrug; krapper dan L5 per meter
@@ -79,6 +79,7 @@ namespace ConductorChaos.Stations
         }
 
         public enum RunPhase { Loading, Briefing, Training, Departure, Travelling, Arrival, Won, Failed }
+        internal const int TrainingDistance = 10;
         public enum Lesson { Walk, Carry, Ticket, OpenDoor, CloseDoor, Bell, Power, Drive, Finished }
 
         [SerializeField] private bool introduction;
@@ -349,6 +350,11 @@ namespace ConductorChaos.Stations
         }
         internal bool CanBoardAt(Transform doorway) => train.ServiceSpeed < .22f && train.IsServiceDoorOpen(doorway);
         public bool OffTrack => offTrack.Value;
+        // The server's existing clock also drives the board shutter on every peer.
+        internal float BoardFraction => Mathf.Clamp01((float)(MusicStartedAt + 5d - NetworkManager.ServerTime.Time) / 5f);
+        internal int BoardSeconds => HasStops && TimerRunning && Phase is (RunPhase.Departure or RunPhase.Travelling)
+            ? Mathf.Clamp(Mathf.CeilToInt((float)(MusicStartedAt + 5d - NetworkManager.ServerTime.Time)), 0, 5) : 0;
+
         public bool TimerRunning => deadline.Value > 0;
         public int MusicDuration => musicDuration.Value;
         public double MusicStartedAt => musicStart.Value;
@@ -365,11 +371,22 @@ namespace ConductorChaos.Stations
             return true;
         }
 
-        // The training exercises gate motion. Campaign objectives are evaluated separately at arrival.
+        internal bool WaitingForBoarding
+        {
+            get
+            {
+                if (introduction || Exploring) return false;
+                foreach (var objective in ActiveObjectives)
+                    if (objective is ServiceTickets tickets && AboardOf(tickets) < tickets.BoardingTarget) return true;
+                return false;
+            }
+        }
+
+        // Keep the train at the platform while mandatory passengers still need the door.
         internal bool AllowsMotion(TrainDrive candidate) => candidate != train ||
             (doorsClosed.Value && (introduction
                 ? Phase == RunPhase.Training && CurrentLesson == Lesson.Drive
-                : Phase is RunPhase.Departure or RunPhase.Travelling or RunPhase.Arrival));
+                : (Phase == RunPhase.Departure && !WaitingForBoarding) || Phase is RunPhase.Travelling or RunPhase.Arrival));
         internal bool IsTrainingTrain(TrainDrive candidate) => introduction && candidate == train;
 
         public bool IsConfigured => departure && departure.Role == ServiceStation.StationRole.Vertrek &&
@@ -617,7 +634,7 @@ namespace ConductorChaos.Stations
                     mask |= 1 << i;
             }
 
-            int count = Mathf.Min(pool.Count, Random.Range(2, 4));
+            int count = Mathf.Min(pool.Count, gameObject.scene.name == SecondLevelScene ? 2 : Random.Range(2, 4));
             for (int i = 0; i < count; i++)
             {
                 int pick = Random.Range(0, pool.Count);
@@ -785,7 +802,7 @@ namespace ConductorChaos.Stations
                     suitcasePosition.Value = position;
             }
             progress.Value = Mathf.Clamp(Objective.ReadProgress(docked), 0, Objective.Target);
-            if (docked && progress.Value >= Objective.Target) Finish(true);
+            if (docked && !WaitingForBoarding && progress.Value >= Objective.Target) Finish(true);
         }
 
         // Level 2+: alle opdrachten tegelijk. Zelfde regels als hierboven, maar winnen pas als alles af is.
@@ -847,7 +864,7 @@ namespace ConductorChaos.Stations
                 if (value < objective.Target) complete = false;
             }
             progress.Value = total;
-            if (TimerRunning && docked && complete && ManifestFreightReady) Finish(true);
+            if (TimerRunning && docked && complete && !WaitingForBoarding && ManifestFreightReady) Finish(true);
         }
 
         private void UpdateTrainBreakdowns()
@@ -909,8 +926,8 @@ namespace ConductorChaos.Stations
                     lesson.Value = Lesson.Drive;
                     break;
                 case Lesson.Drive:
-                    progress.Value = Mathf.Max(progress.Value, Mathf.Min(5, Mathf.FloorToInt(Vector3.Distance(train.transform.position, initialTrainPosition))));
-                    if (progress.Value == 5 && train.ServiceSpeed < .22f)
+                    progress.Value = Mathf.Max(progress.Value, Mathf.Min(TrainingDistance, Mathf.FloorToInt(Vector3.Distance(train.transform.position, initialTrainPosition))));
+                    if (progress.Value == TrainingDistance && train.ServiceSpeed < .22f)
                     {
                         lesson.Value = Lesson.Finished;
                         Finish(true);

@@ -35,6 +35,8 @@ namespace ConductorChaos.Playground
         private SphereCollider steamValve;
         private SteamPipeRepair steamPipe;
         private float nextSteamHit, coalSurge, visibleFlame;
+        internal bool SteamPipeBroken => steamPipeBroken.Value;
+        internal bool InRedZone => steamValve && steamHeat.Value >= .70f;
         internal float HeatFraction => steamHeat.Value;
         private readonly NetworkVariable<float> doorAngle = new(0f);
         private readonly NetworkVariable<Vector4> wagonDoorOffsets = new(Vector4.zero);
@@ -395,7 +397,7 @@ namespace ConductorChaos.Playground
         private float TopSpeed => steamValve ? maximumSpeed * 1.55f : maximumSpeed;
         internal string SteamWarning => !steamValve ? null : steamPipeBroken.Value
             ? GameLanguage.Text("Storing: stoomleiding")
-            : steamHeat.Value >= .70f ? GameLanguage.Text("Ketel te heet") : null;
+            : null;
         private bool SteamRepairReady => ServiceSpeed < .22f && Mathf.Abs(throttle.Value) < .08f && steamHeat.Value <= .45f;
         internal Vector3 ServiceRailPosition => transform.TransformPoint(0f, -TrackPiece.RailToTrainPivot, railCenterOffset);
         internal bool ServiceDerailed => derailed;
@@ -836,7 +838,7 @@ namespace ConductorChaos.Playground
             float targetHeat = !powered.Value || fuel.Value <= 0f ? 0f :
                 (load <= .72f ? Mathf.Lerp(.10f, .48f, load / .72f)
                     : Mathf.Lerp(.48f, 1.55f, Mathf.InverseLerp(.72f, 1f, load))) + coalSurge;
-            float warmRate = Mathf.Lerp(.023f, .105f, Mathf.InverseLerp(.50f, 1f, load + coalSurge * .45f));
+            float warmRate = Mathf.Lerp(.023f, .078f, Mathf.InverseLerp(.50f, 1f, load + coalSurge * .45f));
             float heatRate = steamPipeBroken.Value ? .10f : targetHeat > steamHeat.Value ? warmRate : .048f;
             float heat = Mathf.Clamp01(Mathf.MoveTowards(steamHeat.Value, steamPipeBroken.Value ? 0f : targetHeat, heatRate * step));
             if (heat != steamHeat.Value) steamHeat.Value = heat;

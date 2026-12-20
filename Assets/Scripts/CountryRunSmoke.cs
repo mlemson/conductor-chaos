@@ -99,7 +99,7 @@ internal sealed class CountryRunSmoke : MonoBehaviour
         yield return WaitFor(() => run.CargoLoaded == 3 && run.DoorsClosed, "three crates aboard and wagon closed");
         Value<NetworkVariable<bool>>(train, "powered").Value = true;
         Time.timeScale = 4;
-        Set(train, "leverOffset", .19f);
+        Set(train, "leverOffset", .13f);
         float maxY = train.ServiceRailPosition.y;
         foreach (int distance in new[] { 160, 350, 600, 780 })
         {
@@ -126,7 +126,7 @@ internal sealed class CountryRunSmoke : MonoBehaviour
                     yield return new WaitForFixedUpdate();
                 }
                 yield return WaitFor(() => fuel.Value > before + 1.4f, "three coal chunks refill the firebox", 5);
-                Set(train, "leverOffset", .19f);
+                Set(train, "leverOffset", .13f);
             }
         }
         Require(maxY > 7.8f, "route reaches the 7.5 m ascent");

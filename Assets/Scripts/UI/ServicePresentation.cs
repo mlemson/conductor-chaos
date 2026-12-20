@@ -22,7 +22,12 @@ namespace ConductorChaos.UI
         /// <summary>Host na een gehaalde dienst: open het depot voor het volgende level.</summary>
         internal System.Action<int> OpenDepot;
         private readonly Text engineMeters;
-        private readonly Image modalBadge;
+        private readonly Image modalBadge, boilerFace;
+        private readonly RectTransform taskPanel;
+        private readonly Text taskHeader, tipsHeader, duration, boardClock;
+        private readonly Image boardBar;
+        private readonly Text[] tasks = new Text[8];
+        private readonly Image[] symbols = new Image[8];
         private readonly Text kicker, heading, detail, route, actionText, waitText;
         private readonly Button advance, leave;
         private float nextUpdate;
@@ -36,27 +41,45 @@ namespace ConductorChaos.UI
             var overlay = ChaosUI.MakeCanvas(parent, "Dienstbriefing en resultaat", true);
             overlay.sortingOrder = 50;
             var scrim = ChaosUI.Dark;
-            scrim.a = .28f;
+            scrim.a = .52f;
             ChaosUI.Panel(overlay.transform, "Scrim", V(0, 0), V(1, 1), scrim);
             var stage = ChaosUI.Rect(overlay.transform, "Dienstcompositie", V(0, 0), V(1, 1), Vector2.zero, Vector2.zero);
             var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 16f / 9f;
-            var card = ChaosUI.MenuPanel(stage, "Dienstkaart", V(.245f, .175f), V(.755f, .825f));
-            var badge = ChaosUI.Panel(card, "Sectie", V(.05f, .84f), V(.95f, .95f), ChaosUI.Paper);
+            var card = ChaosUI.MenuPanel(stage, "Dienstkaart", V(.145f, .095f), V(.855f, .905f));
+            var badge = ChaosUI.Panel(card, "Sectie", V(.045f, .865f), V(.56f, .955f), ChaosUI.Paper);
             modalBadge = badge.GetComponent<Image>();
             kicker = Label(badge, "Sectie", 21, ChaosUI.Ink, V(.03f, 0), V(.97f, 1));
-            heading = Label(card, "Titel", 38, ChaosUI.Paper, V(.055f, .67f), V(.95f, .83f));
-            route = Label(card, "Route", 20, ChaosUI.GoldLight, V(.055f, .56f), V(.95f, .67f));
-            var paper = ChaosUI.Panel(card, "Opdracht", V(.05f, .25f), V(.95f, .55f), ChaosUI.Paper);
-            detail = Label(paper, "Details", 23, ChaosUI.Ink, V(.04f, .08f), V(.96f, .93f), FontStyle.Normal);
-            detail.resizeTextForBestFit = true;          // lange briefing (level 2) krimpt mee in plaats van af te kappen
+            heading = Label(card, "Titel", 38, ChaosUI.Paper, V(.04f, .755f), V(.94f, .86f));
+            route = Label(card, "Route", 20, ChaosUI.GoldLight, V(.04f, .69f), V(.95f, .763f));
+            var clock = ChaosUI.Panel(card, "Ritduur", V(.71f, .865f), V(.955f, .955f), ChaosUI.Dark);
+            ChaosUISpriteCatalog.Add(clock, "Meter", "speed-gauge", V(.045f,.17f), V(.235f,.83f), ChaosUI.Gold);
+            duration = Label(clock, "Tijd", 25, ChaosUI.Gold, V(.23f,0), V(1,1));
+            duration.alignment = TextAnchor.MiddleCenter;
+            taskPanel = ChaosUI.Panel(card, "Dienstlijst", V(.045f,.203f), V(.485f,.675f), ChaosUI.Paper);
+            taskHeader = Label(taskPanel, "Opdrachten", 19, ChaosUI.TrainRedDark, V(.035f,.84f), V(.97f,.99f));
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                symbols[i] = ChaosUI.Rect(taskPanel, "Pictogram", V(0,0), V(1,1), Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+                symbols[i].preserveAspect = true;
+                symbols[i].raycastTarget = false;
+                tasks[i] = Label(taskPanel, "Taak", 20, ChaosUI.Ink, V(0,0), V(1,1));
+                tasks[i].resizeTextForBestFit = true;
+                tasks[i].resizeTextMinSize = 14;
+                tasks[i].resizeTextMaxSize = 20;
+            }
+            var paper = ChaosUI.Panel(card, "Ritinfo", V(.5f,.203f), V(.955f,.675f), ChaosUI.Dark);
+            tipsHeader = Label(paper, "Onderweg", 19, ChaosUI.Gold, V(.035f,.84f), V(.97f,.99f));
+            detail = Label(paper, "Details", 21, ChaosUI.Paper, V(.035f,.04f), V(.965f,.83f), FontStyle.Normal);
+            detail.alignment = TextAnchor.UpperLeft;
+            detail.resizeTextForBestFit = true;
             detail.resizeTextMinSize = 14;
-            detail.resizeTextMaxSize = 23;
-            advance = ChaosUI.Action(card, GameLanguage.Text("Verder"), GameLanguage.Text("Verder"), V(.05f, .055f), V(.59f, .195f),
+            detail.resizeTextMaxSize = 21;
+            advance = ChaosUI.Action(card, GameLanguage.Text("Verder"), GameLanguage.Text("Verder"), V(.045f, .045f), V(.59f, .165f),
                 ChaosUI.Gold, ChaosUI.Ink, () => ServiceRun.Active?.Continue(), 25, iconKey: "play");
             actionText = advance.GetComponentInChildren<Text>();
-            leave = ChaosUI.Action(card, "Verlaten", "Terug naar menu", V(.62f, .055f), V(.95f, .195f),
+            leave = ChaosUI.Action(card, "Verlaten", "Terug naar menu", V(.615f, .045f), V(.955f, .165f),
                 ChaosUI.Paper, ChaosUI.Ink, () => host?.Leave(), 19, iconKey: "back");
             waitText = Label(card, "Wachten", 17, ChaosUI.Muted, V(.055f, .065f), V(.59f, .19f));
             modal = overlay.gameObject;
@@ -77,6 +100,12 @@ namespace ConductorChaos.UI
             warningPanel.SetActive(false);
             var boiler = ChaosUI.Panel(inGame.transform, "Ketel en kolen", V(.80f, .835f), V(.985f, .885f),
                 ChaosUI.Dark, 2, DepotUi.Edge);
+            boilerFace = boiler.GetChild(0).GetComponent<Image>();
+            var countdown = ChaosUI.Panel(inGame.transform, "Dienstbord", V(.365f,.87f), V(.635f,.96f), ChaosUI.Dark);
+            boardClock = Label(countdown, "Sluiting", 21, ChaosUI.Paper, V(.02f,.16f), V(.98f,1));
+            boardClock.alignment = TextAnchor.MiddleCenter;
+            boardBar = ChaosUI.Panel(countdown, "Leestijd", V(.04f,.08f), V(.96f,.15f), ChaosUI.Gold).GetComponent<Image>();
+            countdown.gameObject.SetActive(false);
             engineMeters = ChaosUI.Label(boiler, "Ketel en kolen", "", 17, ChaosUI.Paper, TextAnchor.MiddleCenter);
             boiler.gameObject.SetActive(false);
             hud = inGame.gameObject;
@@ -133,7 +162,7 @@ namespace ConductorChaos.UI
                 foreach (var objective in run.ActiveObjectives) if (run.ProgressOf(objective) >= objective.Target) done++;
             }
             else if (run.Objective && run.Progress >= run.Objective.Target) done = 1;
-            bool repaired = run.SteamWarning == null;
+            bool repaired = run.Train && !run.Train.SteamPipeBroken;
             if (run.Train)
                 foreach (var point in run.Train.GetComponentsInChildren<Track.RepairPoint>())
                     if (point.IsSpawned && point.IsBroken) repaired = false;
@@ -180,23 +209,52 @@ namespace ConductorChaos.UI
                 run.OffTrack ? GameLanguage.Text("De trein is ontspoord") : run.LostForForbiddenFreight ? GameLanguage.Text("Verboden vracht meegenomen") : GameLanguage.Text("De tijd is om");
             route.text = loading ? GameLanguage.Text("De crew laadt dezelfde scène.") : intro ? GameLanguage.Format($"{run.Departure.StationName}  ·  Oefenrit zonder tijdslimiet") :
                 $"{run.Departure.StationName}   →   {run.Arrival.StationName}";
-            detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") : briefing
-                ? intro ? GameLanguage.Text("Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.")
-                    : GameLanguage.Format($"{(run.CombinesObjectives ? CombinedBriefing(run) : run.Objective is ServiceTickets ? TicketInstructions : run.Objective?.Instructions)}\n\nTijdslimiet {FormatTime(run.TimeLimit(host.PlayerCount))}. De klok start op het vertrekperron of zodra de trein rijdt.")
-                : intro ? won ? GameLanguage.Text("De training is afgerond. Jullie eerste dienst kan beginnen.") : GameLanguage.Text("Start de training opnieuw.")
-                : run.CombinesObjectives
-                    ? GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}")
-                    : GameLanguage.Format($"{run.Objective?.Title}   {run.Progress}/{run.Objective?.Target}\nTijd over  {FormatTime(run.TimeLeft)}");
-            if (!loading && briefing && !intro)
+            taskPanel.gameObject.SetActive(briefing);
+            duration.transform.parent.gameObject.SetActive(briefing);
+            detail.transform.parent.GetComponent<RectTransform>().anchorMin = V(briefing ? .5f : .045f, .203f);
+            tipsHeader.text = loading ? GameLanguage.Text("Even geduld…") : GameLanguage.Text("Ritinfo");
+            if (briefing)
             {
-                detail.text += GameLanguage.Text("\nJe mag vertrekken met openstaande opdrachten.");
-                if (run.Train && run.Train.HasDieselTank)
-                    detail.text += GameLanguage.Text("\nHoud de pomptuit of jerrycan bij de gele DIESEL-aansluiting aan de zijkant van de locomotief.");
-                if (run.OfferedAnimals > 0)
-                    detail.text += "\n" + AnimalBriefing(run);
-                if (LevelWeather.Active is { AffectsRails: true })
-                    detail.text += GameLanguage.Text("\nOp nat spoor trekt de trein trager op en heeft hij meer afstand nodig om te stoppen. Rem vroeg, vooral voor bochten en wissels.");
+                duration.text = intro ? GameLanguage.Text("Vrij") : FormatTime(run.TimeLimit(host.PlayerCount));
+                taskHeader.text = GameLanguage.Text("Opdrachten");
+                int count = intro ? 4 : run.ActiveObjectives.Count;
+                for (int i = 0; i < tasks.Length; i++)
+                {
+                    bool visible = i < count;
+                    tasks[i].gameObject.SetActive(visible);
+                    symbols[i].gameObject.SetActive(visible);
+                    if (!visible) continue;
+                    var objective = intro ? null : run.ActiveObjectives[i];
+                    var (title, icon) = intro ? i switch
+                    {
+                        0 => (GameLanguage.Text("Breng de koffer naar het vak"), "route"),
+                        1 => (GameLanguage.Text("Knip een kaartje"), "ticket"),
+                        2 => (GameLanguage.Text("Bedien de deur en de bel"), "door"),
+                        _ => (GameLanguage.Text("Rijd 10 meter en stop"), "train")
+                    } : (objective is ServiceTickets ? GameLanguage.Text("Controleer en laat instappen") : objective.Title, objective.Icon);
+                    tasks[i].text = title;
+                    var sprite = ChaosUISpriteCatalog.Find(objective switch
+                    {
+                        ServiceTickets => "ticket",
+                        ServiceSwitchRoute => "controls",
+                        ServiceTrackRepair => "wrench",
+                        ServiceCargo => "train",
+                        ServiceEscort => "player",
+                        _ => icon
+                    });
+                    symbols[i].sprite = sprite ? sprite : ChaosUISpriteCatalog.Find("route");
+                    float y = .82f - (i + .5f) * Mathf.Min(.215f, .8f / count);
+                    symbols[i].rectTransform.anchorMin = V(.045f, y - .045f);
+                    symbols[i].rectTransform.anchorMax = V(.121f, y + .045f);
+                    tasks[i].rectTransform.anchorMin = V(.13f, y - .05f);
+                    tasks[i].rectTransform.anchorMax = V(.99f, y + .05f);
+                }
+                detail.text = intro ? GameLanguage.Text("Loop naar het perron, oefen met bagage en de treindeur en rijd een klein stukje. Eén geslaagde handeling telt voor de hele crew.")
+                    : BriefingNotes(run);
             }
+            else detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") :
+                intro ? GameLanguage.Text("Start de training opnieuw.") :
+                GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}");
             advance.gameObject.SetActive(!loading && host.IsHost);
             advance.interactable = !loading && run.CanContinue;
             string next = won ? ServiceRun.NextScene(run.gameObject.scene.name) : null;
@@ -231,6 +289,13 @@ namespace ConductorChaos.UI
 
         private void PresentHud(ServiceRun run)
         {
+            int remaining = run.BoardSeconds;
+            boardClock.transform.parent.gameObject.SetActive(remaining > 0);
+            if (remaining > 0)
+            {
+                boardClock.text = GameLanguage.Format($"Dienstbord sluit over {remaining} s");
+                boardBar.rectTransform.anchorMax = V(.04f + .92f * run.BoardFraction, .15f);
+            }
             if (run.Exploring && run.Highlands != null)
             {
                 engineMeters.transform.parent.gameObject.SetActive(false);
@@ -254,6 +319,7 @@ namespace ConductorChaos.UI
             engineMeters.transform.parent.gameObject.SetActive(showEngine);
             if (showEngine)
             {
+                boilerFace.color = run.Train.InRedZone ? ChaosUI.TrainRedDark : ChaosUI.Dark;
                 int fuel = Mathf.RoundToInt(run.Train.FuelFraction * 100f);
                 engineMeters.text = run.Train.HasDieselTank ? $"Diesel {fuel}%"
                     : GameLanguage.Format($"Kolen {fuel}%   ·   Hitte {Mathf.RoundToInt(run.Train.HeatFraction * 100f)}%");
@@ -273,7 +339,8 @@ namespace ConductorChaos.UI
                     ServiceRun.Lesson.Bell => GameLanguage.Text("Druk de gele belknop op het perron omlaag."),
                     ServiceRun.Lesson.Drive when !run.DoorsClosed => GameLanguage.Text("De deur staat nog open. Schuif hem dicht."),
                     ServiceRun.Lesson.Drive when !run.PowerOn => GameLanguage.Text("Druk in de cabine op de startknop."),
-                    _ => GameLanguage.Format($"Houd de rijhendel vast en rijd een stukje. ({run.Progress}/5 m)")
+                    ServiceRun.Lesson.Drive when run.Progress >= ServiceRun.TrainingDistance => GameLanguage.Text("Zet de hendel in het midden en kom tot stilstand."),
+                    _ => GameLanguage.Format($"Rijd vooruit. ({run.Progress}/{ServiceRun.TrainingDistance} m)")
                 };
                 objectiveCard.Show(GameLanguage.Format($"Oefening {(int)run.CurrentLesson + 1}"), "route", GameLanguage.Text("Vrij"), false, lesson, rows);
                 if (warningPanel.activeSelf) warningPanel.SetActive(false);
@@ -285,11 +352,19 @@ namespace ConductorChaos.UI
             if (warningPanel.activeSelf != (warning != null)) warningPanel.SetActive(warning != null);
             if (warning != null) warningText.text = warning;
             foreach (var objective in run.ActiveObjectives)
-                rows.Add(new ObjectiveCard.Row(objective is ServiceWaterDelivery ? $"{objective.Title} · {run.WaterPercent}% / 40%" : objective.Title,
+                if (objective is ServiceTickets)
+                    rows.Add(new ObjectiveCard.Row(GameLanguage.Text("Reizigers aan boord"), Mathf.Max(0, run.AboardOf(objective)), objective.Target));
+                else rows.Add(new ObjectiveCard.Row(objective is ServiceWaterDelivery ? $"{objective.Title} · {run.WaterPercent}% / 40%" : objective.Title,
                     run.ProgressOf(objective), objective.Target));
             string icon = run.Objective ? run.Objective.Icon : "route";
             if (!ChaosUISpriteCatalog.Find(icon)) icon = "route";
             string step = run.CombinesObjectives ? CombinedStep(run) : NextServiceStep(run);
+            if (run.WaitingForBoarding)
+                foreach (var task in run.ActiveObjectives)
+                    if (task is ServiceTickets && Done(run, task) && run.AboardOf(task) < task.Target)
+                        step = run.Phase == ServiceRun.RunPhase.Departure
+                            ? GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(Mathf.Max(0, run.AboardOf(task)), task.Target)
+                            : GameLanguage.Text("Help de reizigers terug aan boord.");
             objectiveCard.Show(run.LevelLabel, icon, run.TimerRunning ? FormatTime(run.TimeLeft) : GameLanguage.Text("Klaar?"),
                 run.TimerRunning && run.TimeLeft <= 30, step, rows);
         }
@@ -413,46 +488,37 @@ namespace ConductorChaos.UI
         private static string TicketInstructions => GameLanguage.Text("Knip de crème kaartjes met de donkerblauwe strook. ") +
             GameLanguage.Format($"Een verkeerd kaartje knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. Open de perrondeur voor de reizigers.");
 
-        private static string CombinedBriefing(ServiceRun run)
+        private static string BriefingNotes(ServiceRun run)
         {
-            var text = new System.Text.StringBuilder();
-            if (run.HasStops)
+            var notes = new System.Collections.Generic.List<string>();
+            notes.Add(run.HasStops ? GameLanguage.Text("Lees het dienstbord. Zodra iemand het perron bereikt, heb je nog 5 seconden.")
+                : GameLanguage.Text("De klok start op het perron of zodra de trein rijdt."));
+            foreach (var task in run.ActiveObjectives)
             {
-                text.AppendLine(GameLanguage.Text("Lees het dienstbord vóór je het perron op gaat. Het sluit zodra de klok start."));
-                text.AppendLine(GameLanguage.Text("Knip alleen bij een toegestane kaartcode én een toegestaan reizigerstype."));
+                if (task is ServiceTickets)
+                {
+                    notes.Add(run.HasStops ? GameLanguage.Text("Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? −10 s.") : TicketInstructions);
+                    break;
+                }
             }
-            text.Append(GameLanguage.Text("Opdrachten voor deze rit: "));
-            bool first = true, checksTickets = false;
-            foreach (var objective in run.ActiveObjectives)
+            if (!run.CombinesObjectives && run.Objective is not ServiceTickets) notes.Add(run.Objective?.Instructions);
+            if (run.HasStops) notes.Add(run.ForbiddenFreightEndsRun ? GameLanguage.Text("Met verboden vracht eindigt de rit.")
+                : GameLanguage.Format($"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden."));
+            string tip = run.gameObject.scene.name switch
             {
-                if (!first) text.Append("  ·  ");
-                text.Append(objective.Title);
-                checksTickets |= objective is ServiceTickets;
-                first = false;
-            }
-            bool switches = false;
-            foreach (var objective in run.ActiveObjectives) switches |= objective is ServiceSwitchRoute;
-            var trainKind = DepotLoadout.ForScene(run.gameObject.scene.name).Train;
-            string fuel = trainKind == TrainKind.Steam ? GameLanguage.Text(", kolen die opraken") : trainKind == TrainKind.Diesel ? GameLanguage.Text(", een lege dieseltank") : "";
-            text.Append(switches
-                ? GameLanguage.Format($".\nOnderweg kan het misgaan: wissels die naar een zijspoor staan, rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten.")
-                : GameLanguage.Format($".\nOnderweg kan het misgaan: rotsen op het spoor, spoorschade{fuel} en storingen die de trein afremmen of stilzetten."));
-            text.Append(run.gameObject.scene.name switch
-            {
-                ServiceRun.SecondLevelScene => GameLanguage.Text("\nLet op de gele waarschuwingsborden voor steenslag en spoorschade."),
-                ServiceRun.ThirdLevelScene => GameLanguage.Text("\nVolg het hoofdspoor of neem de gemarkeerde doorsteek. Neem op de doorsteek gas terug."),
-                ServiceRun.FourthLevelScene => GameLanguage.Text("\nPak de sneeuwschuiver op het vertrekperron. Kijk omlaag en duw de sneeuw met het blad opzij. Met de gekochte sneeuwploeg kun je stapvoets door de sneeuw rijden. Pak een bevroren reiziger vast en houd die vast tot het ijs verdwijnt."),
-                ServiceRun.FifthLevelScene => GameLanguage.Text("\nStop met de ketelwagon onder de vulpijp in de beukenlaan. Open het tankluik, laat de pijp zakken en draai de kraan open. Breng minstens 40% water naar Fernwood. Rem voor boomstammen en neem gas terug in scherpe bochten. De ketelwagon gaat altijd mee; is je treinstel vol, dan blijft de achterste wagon in het depot."),
-                ServiceRun.SixthLevelScene => GameLanguage.Text("\nHoud de vlakte goed in de gaten en wees klaar om te remmen. Op de richel langs de kloof kan steenslag vallen. Neem gas terug in de scherpe bochten: met vol gas ontspoor je."),
-                ServiceRun.SeventhLevelScene => GameLanguage.Text("\nRichels langs de afgrond: neem gas terug in de bochten. In de zandstorm en bij de goudmijn kan er van alles op het spoor belanden."),
-                _ => string.Empty
-            });
-            if (run.HasStops)
-                text.Append(GameLanguage.Format($"\nVerkeerd knippen kost {ServiceRun.WrongTicketPenaltySeconds} seconden. ") + (run.ForbiddenFreightEndsRun
-                    ? GameLanguage.Text("Met verboden vracht eindigt de rit.") : GameLanguage.Format($"Verboden vracht meenemen kost {ServiceRun.ForbiddenFreightPenaltySeconds} seconden.")));
-            else if (checksTickets)
-                text.AppendLine().Append(TicketInstructions);
-            return text.ToString();
+                ServiceRun.SecondLevelScene => GameLanguage.Text("Let op de gele borden voor steenslag en spoorschade."),
+                ServiceRun.ThirdLevelScene => GameLanguage.Text("Neem gas terug op de gemarkeerde doorsteek."),
+                ServiceRun.FourthLevelScene => GameLanguage.Text("Pak de sneeuwschuiver op het perron. Houd bevroren reizigers vast om ze op te warmen."),
+                ServiceRun.FifthLevelScene => GameLanguage.Text("Stop onder de watertoren. Open het luik, laat de pijp zakken en draai de kraan open. Lever minstens 40% water."),
+                ServiceRun.SixthLevelScene => GameLanguage.Text("Rem voor de kudde en de scherpe bochten langs de kloof."),
+                ServiceRun.SeventhLevelScene => GameLanguage.Text("Rem voor bochten. Let op obstakels in de zandstorm en bij de mijn."),
+                _ => null
+            };
+            if (tip != null) notes.Add(tip);
+            if (run.Train && run.Train.HasDieselTank) notes.Add(GameLanguage.Text("Houd de tuit bij de gele dop."));
+            if (LevelWeather.Active is { AffectsRails: true }) notes.Add(GameLanguage.Text("Rem vroeg op nat spoor."));
+            if (run.OfferedAnimals > 0) notes.Add(AnimalBriefing(run));
+            return string.Join(notes.Count > 4 ? "\n" : "\n\n", notes);
         }
 
         private static bool Done(ServiceRun run, ServiceObjective objective) => run.ProgressOf(objective) >= objective.Target;
