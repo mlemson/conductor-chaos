@@ -64,6 +64,10 @@ namespace ConductorChaos.Stations
             foreach (var piece in pieces)
             {
                 if (!piece) continue;
+                // Match the carriage's delivery mode for movement only. The server still owns
+                // the physics, recovery teleports and all objective state.
+                if (piece.TryGetComponent<NetworkTransform>(out var sync) && !sync.SwitchTransformSpaceWhenParented)
+                    sync.UseUnreliableDeltas = true;
                 pieceColliders[piece] = piece.GetComponentsInChildren<Collider>();
                 if (!piece.isKinematic && (IsLevelOneSuitcase || UsesFreightWagon))
                     piece.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;

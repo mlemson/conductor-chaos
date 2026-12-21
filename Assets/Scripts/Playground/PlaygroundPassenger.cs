@@ -106,8 +106,12 @@ namespace ConductorChaos.Playground
 
         public override void OnNetworkSpawn()
         {
-            if (!IsServer && TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
-                TrainDrive.AlignInterpolation(sync);
+            // A delayed retransmission must not hold back the rider while the carriage advances.
+            if (TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
+            {
+                if (IsServer && !sync.SwitchTransformSpaceWhenParented) sync.UseUnreliableDeltas = true;
+                if (!IsServer) TrainDrive.AlignInterpolation(sync);
+            }
             if (IsServer)
             {
                 stopAppearance.Value = initialStopAppearance;
