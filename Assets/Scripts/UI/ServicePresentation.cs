@@ -59,6 +59,12 @@ namespace ConductorChaos.UI
             ChaosUISpriteCatalog.Add(clock, "Meter", "speed-gauge", V(.045f,.17f), V(.235f,.83f), ChaosUI.Gold);
             duration = Label(clock, "Tijd", 25, ChaosUI.Gold, V(.23f,0), V(1,1));
             duration.alignment = TextAnchor.MiddleCenter;
+            duration.resizeTextForBestFit = true;
+            duration.resizeTextMinSize = 15;
+            duration.resizeTextMaxSize = 25;
+            route.resizeTextForBestFit = true;
+            route.resizeTextMinSize = 14;
+            route.resizeTextMaxSize = 20;
             taskPanel = ChaosUI.Panel(card, "Dienstlijst", V(.045f,.203f), V(.485f,.675f), ChaosUI.Paper);
             taskHeader = Label(taskPanel, "Opdrachten", 19, ChaosUI.TrainRedDark, V(.035f,.84f), V(.97f,.99f));
             for (int i = 0; i < tasks.Length; i++)
@@ -213,7 +219,7 @@ namespace ConductorChaos.UI
             heading.text = loading ? GameLanguage.Text("Even geduld…") : briefing && intro ? GameLanguage.Text("Je eerste werkdag") :
                 briefing ? (run.CombinesObjectives ? DepotCatalog.LevelForScene(run.gameObject.scene.name)?.Name ?? GameLanguage.Text("Dienst") : run.Objective?.Title ?? GameLanguage.Text("Eerste dienst")) :
                 won ? GameLanguage.Text("Goed gewerkt, conducteurs!") :
-                run.OffTrack ? GameLanguage.Text("De trein is ontspoord") : run.LostForForbiddenFreight ? GameLanguage.Text("Verboden vracht meegenomen") : GameLanguage.Text("De tijd is om");
+                run.OffTrack ? GameLanguage.Text("De trein is ontspoord") : run.LostForForbiddenFreight ? GameLanguage.Text("Verboden vracht meegenomen") : GameLanguage.Text("Aangekomen buiten de bronstijd");
             route.text = loading ? GameLanguage.Text("De crew laadt dezelfde scène.") : intro ? GameLanguage.Format($"{run.Departure.StationName}  ·  Oefenrit zonder tijdslimiet") :
                 $"{run.Departure.StationName}   →   {run.Arrival.StationName}";
             taskPanel.gameObject.SetActive(briefing);
@@ -222,7 +228,14 @@ namespace ConductorChaos.UI
             tipsHeader.text = loading ? GameLanguage.Text("Even geduld…") : GameLanguage.Text("Ritinfo");
             if (briefing)
             {
-                duration.text = intro ? GameLanguage.Text("Vrij") : FormatTime(run.TimeLimit(host.PlayerCount));
+                int bronze = run.TimeLimit(host.PlayerCount);
+                duration.text = intro ? GameLanguage.Text("Vrij") : DepotProgress.MedalName(1) + "  " + FormatTime(bronze);
+                if (!intro)
+                {
+                    route.text += "     ·     " + DepotProgress.MedalName(3) + " " + FormatTime(DepotProgress.MedalLimit(bronze, 3)) +
+                        "     ·     " + DepotProgress.MedalName(2) + " " + FormatTime(DepotProgress.MedalLimit(bronze, 2));
+                    tipsHeader.text = GameLanguage.Text("Haal brons om verder te gaan");
+                }
                 taskHeader.text = GameLanguage.Text("Opdrachten");
                 int count = intro ? 4 : run.ActiveObjectives.Count;
                 for (int i = 0; i < tasks.Length; i++)
@@ -262,7 +275,11 @@ namespace ConductorChaos.UI
             }
             else detail.text = loading ? GameLanguage.Format($"Verbonden crew  ·  {host.PlayerCount}") :
                 intro ? GameLanguage.Text("Start de training opnieuw.") :
-                GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}\nTijd over  {FormatTime(run.TimeLeft)}");
+                GameLanguage.Format($"Opdrachten   {run.Progress}/{run.TotalTarget}") + "\n" +
+                GameLanguage.Text("Rittijd") + "   " + FormatTime(run.ElapsedSeconds) + "     ·     " +
+                DepotProgress.MedalName(1) + "   " + FormatTime(run.MusicDuration) +
+                (run.Overtime && !run.OffTrack && !run.LostForForbiddenFreight
+                    ? "\n" + GameLanguage.Text("Probeer opnieuw en haal minstens brons om verder te gaan.") : "");
             advance.gameObject.SetActive(!loading && host.IsHost);
             advance.interactable = !loading && run.CanContinue;
             string next = won ? ServiceRun.NextScene(run.gameObject.scene.name) : null;
@@ -372,8 +389,8 @@ namespace ConductorChaos.UI
                 string lesson = run.CurrentLesson switch
                 {
                     ServiceRun.Lesson.Walk => WalkingHint(run),
-                    ServiceRun.Lesson.Carry => GameLanguage.Text("Houd een muisknop ingedrukt en draag de koffer naar het gemarkeerde vak."),
-                    ServiceRun.Lesson.Ticket => GameLanguage.Text("Houd de tang vast met één muisknop. Raak het kaartje met de bek en knijp met de andere."),
+                    ServiceRun.Lesson.Carry => GameLanguage.Text("Klik om de koffer te pakken. Klik met dezelfde knop om hem in het vak los te laten."),
+                    ServiceRun.Lesson.Ticket => GameLanguage.Text("Klik om de tang te pakken. Raak het kaartje met de bek en knijp met de andere muisknop."),
                     ServiceRun.Lesson.OpenDoor => GameLanguage.Text("Grijp de handgreep en schuif de deur open."),
                     ServiceRun.Lesson.CloseDoor => GameLanguage.Text("Schuif de deur weer dicht."),
                     ServiceRun.Lesson.Power => GameLanguage.Text("Druk in de cabine op de startknop."),
@@ -414,8 +431,11 @@ namespace ConductorChaos.UI
                         step = run.Phase == ServiceRun.RunPhase.Departure
                             ? GameLanguage.Text("Houd de deur open voor de reizigers.") + Count(Mathf.Max(0, run.AboardOf(task)), task.Target)
                             : GameLanguage.Text("Help de reizigers terug aan boord.");
-            objectiveCard.Show(run.LevelLabel, icon, run.TimerRunning ? FormatTime(run.TimeLeft) : GameLanguage.Text("Klaar?"),
-                run.TimerRunning && run.TimeLeft <= 30, step, rows);
+            int elapsed = run.ElapsedSeconds;
+            string clock = run.TimerRunning
+                ? DepotProgress.MedalName(DepotProgress.MedalFor(elapsed, run.MusicDuration)) + "  " + FormatTime(elapsed)
+                : GameLanguage.Text("Klaar?");
+            objectiveCard.Show(run.LevelLabel, icon, clock, run.Overtime, step, rows);
         }
 
         private string WeatherWarning(ServiceRun run)
@@ -546,7 +566,7 @@ namespace ConductorChaos.UI
             {
                 if (task is ServiceTickets)
                 {
-                    notes.Add(run.HasStops ? GameLanguage.Text("Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? −10 s.") : TicketInstructions);
+                    notes.Add(run.HasStops ? GameLanguage.Text("Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? +10 s.") : TicketInstructions);
                     break;
                 }
             }

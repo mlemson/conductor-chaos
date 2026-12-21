@@ -106,6 +106,8 @@ namespace ConductorChaos.Playground
 
         public override void OnNetworkSpawn()
         {
+            if (!IsServer && TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
+                TrainDrive.AlignInterpolation(sync);
             if (IsServer)
             {
                 stopAppearance.Value = initialStopAppearance;

@@ -26,20 +26,19 @@ namespace ConductorChaos.Stations
         /// <summary>Alle dienstscènes in speelvolgorde (introductie, level 1, 2, 3).</summary>
         public static readonly string[] ServiceScenes = { IntroScene, FirstLevelScene, SecondLevelScene, ThirdLevelScene, FourthLevelScene, FifthLevelScene,
             SixthLevelScene, SeventhLevelScene };
-        // Complete campaign budgets, including the longer journeys (+1 minuut speelruimte). No inherited travel bonus.
-        // Kolommen: crew van 1, 2, 3, 4. Crews van 3+ krijgen de duotijd en meer werk (ServiceRun.ExtraCrew), dus de
-        // laatste twee kolommen worden niet meer gebruikt.
+        // Bronze limits in seconds, solo / crew. Gold and silver are optional pace targets.
         private static readonly int[][] CampaignTimeLimits =
         {
             null,
-            new[] { 360, 360, 300, 270 },
-            new[] { 420, 390, 360, 330 },
-            new[] { 720, 675, 640, 605 },
-            new[] { 645, 600, 565, 530 },
-            new[] { 465, 435, 405, 380 },  // kortste route maar krapste marge
-            new[] { 425, 395, 365, 340 },  // woestijn (± 650 m): stormloop, steenlawine en schraagbrug; krapper dan L5 per meter
-            new[] { 505, 470, 440, 410 }   // goudmijnkloof (± 850 m): twee kuddes, twee bruggen, zandstorm en mijnkarretje
+            new[] { 450, 450 },
+            new[] { 630, 600 },
+            new[] { 900, 845 },
+            new[] { 810, 750 },
+            new[] { 585, 545 },
+            new[] { 535, 495 },
+            new[] { 635, 590 }
         };
+
         public static bool IsServiceScene(string scene) => System.Array.IndexOf(ServiceScenes, scene) >= 0;
 
         /// <summary>Chaos die per level geleidelijk bij komt (level 1 = alleen de basis: kaartjes, oma, koffers).</summary>
@@ -361,8 +360,10 @@ namespace ConductorChaos.Stations
         internal bool CanContinue => Phase == RunPhase.Briefing ||
             (Phase is RunPhase.Won or RunPhase.Failed) && NetworkManager.ServerTime.Time >= resultReadyAt;
         internal double TimeRemaining => deadline.Value - ticketPenalty.Value - NetworkManager.ServerTime.Time;
-        public int TimeLeft => Phase is RunPhase.Won or RunPhase.Failed ? resultTime.Value :
-            Mathf.Max(0, Mathf.CeilToInt((float)TimeRemaining));
+        public int ElapsedSeconds => Phase is RunPhase.Won or RunPhase.Failed ? resultTime.Value :
+            !TimerRunning ? 0 : System.Math.Max(0, (int)System.Math.Floor(MusicDuration - TimeRemaining));
+        public int TimeLeft => Mathf.Max(0, MusicDuration - ElapsedSeconds);
+        internal bool Overtime => TimerRunning && ElapsedSeconds > MusicDuration;
 
         internal bool TryApplyWrongTicketPenalty()
         {
@@ -387,6 +388,14 @@ namespace ConductorChaos.Stations
             (doorsClosed.Value && (introduction
                 ? Phase == RunPhase.Training && CurrentLesson == Lesson.Drive
                 : (Phase == RunPhase.Departure && !WaitingForBoarding) || Phase is RunPhase.Travelling or RunPhase.Arrival));
+        internal bool IsHandLuggage(Rigidbody item)
+        {
+            if (introduction) return item == practiceLuggage;
+            foreach (var task in ActiveObjectives)
+                if (task is ServiceCargo { Target: 1 } cargo && cargo.FirstPiece == item) return true;
+            return false;
+        }
+
         internal bool IsTrainingTrain(TrainDrive candidate) => introduction && candidate == train;
 
         public bool IsConfigured => departure && departure.Role == ServiceStation.StationRole.Vertrek &&
@@ -435,14 +444,14 @@ namespace ConductorChaos.Stations
             {
                 var (limit, first, interval) = gameObject.scene.name switch
                 {
-                    FirstLevelScene => (1, new Vector2(15f, 24f), Vector2.zero),
-                    SecondLevelScene => (3, new Vector2(12f, 20f), new Vector2(22f, 35f)),
+                    FirstLevelScene => (1, new Vector2(24f, 35f), new Vector2(45f, 60f)),
+                    SecondLevelScene => (3, new Vector2(20f, 30f), new Vector2(35f, 50f)),
                     // Per level meer storingen en kortere pauzes ertussen, zodat de moeilijkheid steeds oploopt.
-                    ThirdLevelScene => (5, new Vector2(8f, 14f), new Vector2(16f, 26f)),
-                    FourthLevelScene => (6, new Vector2(8f, 14f), new Vector2(13f, 22f)),
-                    FifthLevelScene => (7, new Vector2(6f, 12f), new Vector2(10f, 16f)),
-                    SixthLevelScene => (7, new Vector2(6f, 12f), new Vector2(10f, 16f)),
-                    SeventhLevelScene => (8, new Vector2(6f, 11f), new Vector2(9f, 15f)),
+                    ThirdLevelScene => (5, new Vector2(18f, 26f), new Vector2(30f, 45f)),
+                    FourthLevelScene => (6, new Vector2(16f, 24f), new Vector2(28f, 40f)),
+                    FifthLevelScene => (7, new Vector2(15f, 22f), new Vector2(24f, 36f)),
+                    SixthLevelScene => (7, new Vector2(15f, 22f), new Vector2(24f, 36f)),
+                    SeventhLevelScene => (8, new Vector2(14f, 20f), new Vector2(22f, 32f)),
                     _ => (0, Vector2.zero, Vector2.zero)
                 };
                 breakdownsRemaining = limit;
@@ -478,18 +487,10 @@ namespace ConductorChaos.Stations
                 phase.Value = RunPhase.Travelling;
                 return true;
             }
-            if (HasStops && !Manifest.IsReady)
-                manifestCard.Value = ServiceManifest.Roll(stops.Length, gameObject.scene.name == SecondLevelScene);
-            for (int i = 0; i < stops.Length; i++) stops[i].PrepareOnServer(i == Manifest.PickupStop);
-            if (!introduction)
-                foreach (var objective in objectives)
-                    if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);
             bool depot = !introduction && Depot.DepotVehicles.AppliesToScene(gameObject.scene.name);
             var loadout = depot ? Depot.DepotLoadout.ForScene(gameObject.scene.name) : null;
-            // Elke speler boven de twee: een storing extra, in plaats van minder tijd.
-            if (!introduction) breakdownsRemaining += ExtraCrew;
             // Elektrische treinen hebben geen kolen of brandstof; ze gaan vaker stuk.
-            if (loadout != null && loadout.Train is Depot.TrainKind.Modern or Depot.TrainKind.Futuristic) breakdownsRemaining += 2;
+            if (loadout != null && loadout.Train is Depot.TrainKind.Modern or Depot.TrainKind.Futuristic) breakdownsRemaining++;
             var plan = depot ? new List<Depot.WagonKind>(loadout.Wagons) : null;
             bool needsTank = depot && waterDelivery;
             if (needsTank && !plan.Contains(Depot.WagonKind.Tank))
@@ -528,6 +529,16 @@ namespace ConductorChaos.Stations
                     objective = System.Array.Find(eligible, o => o is ServiceTickets) ?? objective;
                 selected.Value = System.Array.IndexOf(objectives, objective);
             }
+            if (HasStops && !Manifest.IsReady)
+            {
+                bool escortRequired = false;
+                foreach (var task in ActiveObjectives) escortRequired |= task is ServiceEscort;
+                manifestCard.Value = ServiceManifest.Roll(stops.Length, gameObject.scene.name == SecondLevelScene, escortRequired);
+            }
+            for (int i = 0; i < stops.Length; i++) stops[i].PrepareOnServer(i == Manifest.PickupStop);
+            if (!introduction)
+                foreach (var objective in objectives)
+                    if (objective is ServiceTickets tickets) tickets.AssignWrongTicket(Manifest);
             if (!introduction)
             {
                 BoxCollider freightBay;
@@ -607,8 +618,6 @@ namespace ConductorChaos.Stations
             phase.Value = RunPhase.Briefing;
             return true;
         }
-
-        private int ExtraCrew => Mathf.Max(0, NetworkManager.ConnectedClientsIds.Count - 2);
 
         private bool Usable(ServiceObjective objective) => objective && objective.IsConfigured &&
             !(withoutPassengerCoach.Value && objective is ServiceTickets);
@@ -780,11 +789,6 @@ namespace ConductorChaos.Stations
                 progress.Value = Mathf.Clamp(Objective.ReadProgress(false), 0, Objective.Target);
                 return;
             }
-            if (TimeLeft == 0)
-            {
-                Finish(false);
-                return;
-            }
             if (Phase == RunPhase.Departure && HasLeftDeparture)
                 phase.Value = RunPhase.Travelling;
 
@@ -824,11 +828,6 @@ namespace ConductorChaos.Stations
             bool docked = false;
             if (TimerRunning)
             {
-                if (TimeLeft == 0)
-                {
-                    Finish(false);
-                    return;
-                }
                 if (Phase == RunPhase.Departure && HasLeftDeparture)
                     phase.Value = RunPhase.Travelling;
                 bool stopped = ServiceStation.Contains(arrival.TrainStop, train.ServiceRailPosition) && train.ServiceSpeed < .22f;
@@ -870,6 +869,10 @@ namespace ConductorChaos.Stations
         private void UpdateTrainBreakdowns()
         {
             if (breakdownsRemaining <= 0) return;
+            // The interval starts after the last repair, across the entire consist.
+            if (train.SteamPipeBroken || train.TryGetComponent<TrainBreakdowns>(out var engine) && engine.HasBrokenPoint) return;
+            foreach (var car in train.CoupledWagons)
+                if (car && car.TryGetComponent<TrainBreakdowns>(out var faults) && faults.HasBrokenPoint) return;
             breakdownDelay -= Time.fixedDeltaTime;
             if (breakdownDelay > 0f) return;
 
@@ -946,7 +949,8 @@ namespace ConductorChaos.Stations
 
         private void Finish(bool succeeded)
         {
-            resultTime.Value = TimerRunning ? TimeLeft : 0;
+            resultTime.Value = ElapsedSeconds;
+            if (Overtime) succeeded = false;
             int extraPassengers = 0;
             if (succeeded && CombinesObjectives)
                 foreach (var objective in objectives)

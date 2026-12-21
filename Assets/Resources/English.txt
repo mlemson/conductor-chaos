@@ -594,7 +594,7 @@ Rijd 10 meter en stop	Drive 10 metres and stop
 Controleer en laat instappen	Check tickets and board passengers
 Lees het dienstbord. Zodra iemand het perron bereikt, heb je nog 5 seconden.	Read the board. Once anyone reaches the platform, you have 5 seconds left.
 De klok start op het perron of zodra de trein rijdt.	The clock starts on the platform or when the train moves.
-Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? −10 s.	Check ticket codes and passenger types. Let passengers board. Wrong ticket? −10 s.
+Controleer kaartcode en reizigerstype. Laat de reizigers instappen. Fout geknipt? +10 s.	Check ticket codes and passenger types. Let passengers board. Wrong ticket? +10 s.
 Let op de gele borden voor steenslag en spoorschade.	Watch for yellow signs warning of rockfalls and track damage.
 Neem gas terug op de gemarkeerde doorsteek.	Slow down on the marked shortcut.
 Pak de sneeuwschuiver op het perron. Houd bevroren reizigers vast om ze op te warmen.	Grab the shovel on the platform. Hold frozen passengers to warm them up.
@@ -611,3 +611,19 @@ Loop door de brede boog naar de stationshal.	Walk through the wide arch into the
 Loop naar de rode trein op perron 1.	Walk to the red train on platform 1.
 Volg de pijl door de hal naar de borden PERRONS.	Follow the arrow through the hall to the PLATFORMS signs.
 Volg de pijl naar perron 1.	Follow the arrow to platform 1.
+Goud	Gold
+Zilver	Silver
+Brons	Bronze
+Buiten tijd	Overtime
+Aangekomen buiten de bronstijd	Finished outside bronze time
+Beste tijd	Best time
+Rittijd	Run time
+Tijdbonus	Time bonus
+Haal brons om verder te gaan	Earn bronze to advance
+Opdrachten   {0}/{1}	Objectives   {0}/{1}
+Probeer opnieuw en haal minstens brons om verder te gaan.	Try again and earn at least bronze to advance.
+Gereedschap loslaten	Release a tool
+Klik nogmaals	Click again
+Laat LT of RT los	Release LT or RT
+Klik om de koffer te pakken. Klik met dezelfde knop om hem in het vak los te laten.	Click to grab the suitcase. Click the same button again to drop it in the marked area.
+Klik om de tang te pakken. Raak het kaartje met de bek en knijp met de andere muisknop.	Click to grab the punch. Touch the ticket with its jaws and squeeze with the other mouse button.

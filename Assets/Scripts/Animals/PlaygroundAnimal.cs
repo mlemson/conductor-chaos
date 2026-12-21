@@ -64,6 +64,7 @@ namespace ConductorChaos.Animals
         float nextThink, moodUntil, fallenSince = -1f, gait, speedSeen, earTwitch;
         bool grounded;
         bool transportAnimal;
+        readonly NetworkVariable<bool> transportHull = new();
         BoxCollider transportPlatform;
         float escapeAt, escapeSide, jumpUntil;
         Vector3 deckRest;
@@ -92,6 +93,19 @@ namespace ConductorChaos.Animals
             GetComponent<Rigidbody>().mass = carryMass;
             roamRadius = 2.5f;
             brace = .8f;
+        }
+
+        private void ConfigureTransportHull()
+        {
+            // One rounded hull for transport. The separate head sphere used to snag
+            // on door frames while a player pulled the body around a corner.
+            if (TryGetComponent<CapsuleCollider>(out var hull) && TryGetComponent<SphereCollider>(out var head))
+            {
+                head.enabled = false;
+                hull.radius *= .90f;
+                hull.center += Vector3.forward * (hull.height * .10f);
+                hull.height *= 1.10f;
+            }
         }
         /// <summary>Server: dit dier is nog in de stormloop of staat op het spoor (kudde-incident niet klaar).</summary>
         public bool CrossingBusy => cross != Cross.None;
@@ -205,6 +219,10 @@ namespace ConductorChaos.Animals
 
         public override void OnNetworkSpawn()
         {
+            if (!IsServer && TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
+                TrainDrive.AlignInterpolation(sync);
+            if (IsServer) transportHull.Value = transportAnimal;
+            if (transportHull.Value) ConfigureTransportHull();
             body = GetComponent<Rigidbody>();
             model = transform;
             foreach (var t in GetComponentsInChildren<Transform>(true))
@@ -290,7 +308,8 @@ namespace ConductorChaos.Animals
             // rechtop blijven en niet tollen
             Vector3 tilt = Vector3.Cross(up, Vector3.up);
             Vector3 w = body.angularVelocity;
-            body.AddTorque(tilt * 40f - new Vector3(w.x, 0f, w.z) * 9f, ForceMode.Acceleration);
+            float resistance = transportAnimal && beingDragged ? .35f : 1f;
+            body.AddTorque((tilt * 40f - new Vector3(w.x, 0f, w.z) * 9f) * resistance, ForceMode.Acceleration);
 
             CheckGiveUp();
             if (rascal && rascal.ServerControlled) return;                // in het vangnet: ChaosGoat stuurt het lijf

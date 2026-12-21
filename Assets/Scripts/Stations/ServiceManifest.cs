@@ -26,13 +26,15 @@ namespace ConductorChaos.Stations
         internal int BonusFreight => 3 - RequiredFreight - ExcludedFreight;
 
         /// <param name="hoistForbidden">Level 2: de hijskist (150 kg, alleen met de kraan) is altijd de verboden vracht.</param>
-        internal static int Roll(int stopCount, bool hoistForbidden = false)
+        internal static int Roll(int stopCount, bool hoistForbidden = false, bool escortRequired = false)
         {
             int first = Random.Range(0, 4);
             int second = (first + Random.Range(1, 4)) % 4;
             int required = hoistForbidden ? Random.Range(0, ServiceStop.HoistCrate) : Random.Range(0, 3);
             int excluded = hoistForbidden ? ServiceStop.HoistCrate : (required + Random.Range(1, 3)) % 3;
-            return (1 << 11) | first | (second << 2) | Traveller(Random.Range(0, TravellerNames.Length)) | (required << 6) |
+            int blocked = Random.Range(0, TravellerNames.Length - (escortRequired ? 1 : 0));
+            if (escortRequired && blocked >= 2) blocked++; // skip the entire older traveller category
+            return (1 << 11) | first | (second << 2) | Traveller(blocked) | (required << 6) |
                 (excluded << 8) | (Random.Range(0, stopCount) << 10);
         }
 

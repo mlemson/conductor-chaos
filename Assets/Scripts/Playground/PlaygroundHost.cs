@@ -21,7 +21,6 @@ namespace ConductorChaos.Playground
         [SerializeField] private GameObject remotePlayerPrefab;
         private const ushort SoloPort = 7777;
         internal const int Capacity = 6;
-        private const int MaxInterpolationTicks = 4;
         private const string RelayProtocol = "dtls";
         private const string LobbyStateMessage = "Playground.LobbyState";
         private const string LobbyScene = "TrainPlayground";
@@ -85,10 +84,13 @@ namespace ConductorChaos.Playground
             transport = GetComponent<UnityTransport>();
             // A campaign scene load can deliver a burst of object spawns and transform updates.
             transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, 1024);
+            // Mouse input now carries two click counters. Reject incompatible clients at join.
+            manager.NetworkConfig.ProtocolVersion = 1;
             manager.NetworkConfig.TickRate = (uint)Mathf.RoundToInt(1f / Time.fixedDeltaTime);
             manager.OnClientConnectedCallback += OnConnected;
             manager.OnClientDisconnectCallback += OnDisconnected;
             manager.OnTransportFailure += OnTransportFailure;
+            SceneManager.sceneLoaded += AlignSceneMotion;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback += ApproveConnection;
         }
@@ -359,12 +361,10 @@ namespace ConductorChaos.Playground
         private void Update()
         {
             if (!manager) return;
-            // NGO buffers a full round trip of transform states, but a state is only half a round trip old when it
-            // arrives; cap the buffer so clients see the shared world (and their own player) sooner. Measured over
-            // Relay: input gaps up to ~63 ms, so 4 ticks (80 ms at 50 Hz) still covers the jitter.
-            if (manager.IsListening && !manager.IsServer && manager.NetworkTimeSystem != null)
-                Unity.Netcode.Components.NetworkTransform.InterpolationBufferTickOffset =
-                    Mathf.Min(0, MaxInterpolationTicks - manager.NetworkTimeSystem.TickLatency);
+            // LegacyLerp renders one tick behind server time plus this offset. Negative
+            // offsets push that render time ahead of incoming samples on slow links.
+            if (manager.IsListening && !manager.IsServer)
+                Unity.Netcode.Components.NetworkTransform.InterpolationBufferTickOffset = 1;
             if (returningToLobby && !manager.IsListening && !manager.ShutdownInProgress)
             {
                 returningToLobby = false;
@@ -457,9 +457,19 @@ namespace ConductorChaos.Playground
             Message = "De netwerkverbinding is weggevallen.";
         }
 
+        private void AlignSceneMotion(Scene scene, LoadSceneMode mode)
+        {
+            if (!manager || !manager.IsClient || manager.IsServer) return;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var sync in root.GetComponentsInChildren<Unity.Netcode.Components.NetworkTransform>(true))
+                    if (sync.Interpolate && sync.TryGetComponent<Rigidbody>(out _))
+                        TrainDrive.AlignInterpolation(sync);
+        }
+
         private void OnDestroy()
         {
             if (persistentHost == this) persistentHost = null;
+            SceneManager.sceneLoaded -= AlignSceneMotion;
             if (!manager) return;
             manager.OnClientConnectedCallback -= OnConnected;
             manager.OnClientDisconnectCallback -= OnDisconnected;

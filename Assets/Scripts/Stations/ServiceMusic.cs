@@ -84,6 +84,11 @@ namespace ConductorChaos.Stations
 
             int duration = run.MusicDuration;
             double timerElapsed = duration - run.TimeRemaining;
+            if (timerElapsed >= duration)
+            {
+                PlayFull(ReadyClip(Theme), volume);
+                return;
+            }
             if (sceneName == ServiceRun.FirstLevelScene)
             {
                 var first = ReadyClip(TrainTimeFirst);

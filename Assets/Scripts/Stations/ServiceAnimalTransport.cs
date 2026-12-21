@@ -42,13 +42,13 @@ namespace ConductorChaos.Stations
             };
             var (prefabName, carryMass) = species switch
             {
-                Species.Cow => ("Cow", 14f),
-                Species.Sheep => ("Sheep", 11f),
-                _ => ("Bison_Calf", 13f)
+                Species.Cow => ("Cow", 9f),
+                Species.Sheep => ("Sheep", 7f),
+                _ => ("Bison_Calf", 8.5f)
             };
             int requested = Random.Range(1, MaxAnimals + 1);
             // More trips for a larger group, with lighter animals on each trip.
-            carryMass *= requested switch { 1 => 1.15f, 3 => .8f, _ => 1f };
+            carryMass *= requested switch { 3 => .8f, _ => 1f };
             var transport = new ServiceAnimalTransport(train, species);
             GameObject prefab = null;
             foreach (var entry in network.NetworkConfig.Prefabs.Prefabs)

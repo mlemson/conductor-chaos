@@ -123,6 +123,33 @@ namespace ConductorChaos.Playground
         private float requestedHandFocus;
         private bool leftHeld, rightHeld, jumpQueued, sprinting, crouching;
         private bool lastLeft, lastRight;
+        private byte leftClicks, rightClicks;
+        private ClickGrip leftClickGrip, rightClickGrip;
+
+        // Repeat the click id with every input sample. Even if the press packet is lost,
+        // the next sample carries the edge. Zero cancels the latch (menu, focus loss).
+        private struct ClickGrip
+        {
+            private byte seen;
+            private bool dropping;
+            private float reachUntil;
+
+            public bool Resolve(byte click, bool down, bool carrying, bool otherGrip)
+            {
+                if (click == 0) { this = default; return down; }
+                if (click != seen)
+                {
+                    seen = click;
+                    dropping = carrying;
+                    reachUntil = Time.unscaledTime + .22f;
+                }
+                if (dropping) return false;
+                if (otherGrip || carrying) reachUntil = 0f;
+                return down || carrying || Time.unscaledTime < reachUntil;
+            }
+        }
+
+        private static byte NextClick(byte value) => (byte)(value % 255 + 1);
         private float nextInput, nextPose, lastJump;
         private float nextSprintHop;
         private float lastServerInput;
@@ -221,6 +248,8 @@ namespace ConductorChaos.Playground
             lastServerInput = Time.unscaledTime;
             lastLeverInputAt = -1f;
             inputSequence = lastInputSequence = 0;
+            leftClicks = rightClicks = 0;
+            leftClickGrip = rightClickGrip = default;
             predictedYawOffset = 0f;
             if (visual) visualRest = visual.localRotation;
             if (left.Collider && right.Collider) Physics.IgnoreCollision(left.Collider, right.Collider);
@@ -270,6 +299,7 @@ namespace ConductorChaos.Playground
 #endif
             if (PlaygroundMenu.BlocksInput)
             {
+                leftClicks = rightClicks = 0;
                 if (lastLeft || lastRight || Time.unscaledTime >= nextInput)
                 {
                     SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
@@ -282,13 +312,15 @@ namespace ConductorChaos.Playground
             bool hasKeys = keyboard != null && mouse != null;
             if (!hasKeys && pad == null)
             {
-                if (lastLeft || lastRight) SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
+                leftClicks = rightClicks = 0;
+                SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
                 lastLeft = lastRight = false;
                 return;
             }
             if (hasKeys && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             {
-                if (lastLeft || lastRight) SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
+                leftClicks = rightClicks = 0;
+                SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
                 lastLeft = lastRight = false;
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
@@ -307,12 +339,15 @@ namespace ConductorChaos.Playground
                 desiredCameraDistance = PlaygroundControls.ZoomDistance(desiredCameraDistance, mouse.scroll.ReadValue().y);
                 move = new Vector2((keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                     (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
+                if (mouse.leftButton.wasPressedThisFrame) leftClicks = NextClick(leftClicks);
+                if (mouse.rightButton.wasPressedThisFrame) rightClicks = NextClick(rightClicks);
                 l = mouse.leftButton.isPressed;
                 r = mouse.rightButton.isPressed;
                 jump = keyboard.spaceKey.wasPressedThisFrame;
                 sprint = keyboard.leftShiftKey.isPressed;
                 crouch = keyboard.leftCtrlKey.isPressed || keyboard.cKey.isPressed;
             }
+            else leftClicks = rightClicks = 0;
             if (padActive)
             {
                 // Squared stick response: small deflections aim finely at levers and buttons, full tilt turns quickly.
@@ -326,6 +361,8 @@ namespace ConductorChaos.Playground
                 // L3 latches sprint until the stick is released, as holding a stick click while steering is awkward.
                 if (pad.leftStickButton.wasPressedThisFrame) padSprint = true;
                 else if (stick.sqrMagnitude < 0.04f) padSprint = false;
+                if (pad.leftTrigger.isPressed && !l) leftClicks = 0;
+                if (pad.rightTrigger.isPressed && !r) rightClicks = 0;
                 l |= pad.leftTrigger.isPressed;
                 r |= pad.rightTrigger.isPressed;
                 jump |= pad.buttonSouth.wasPressedThisFrame;
@@ -347,16 +384,23 @@ namespace ConductorChaos.Playground
         private float InputInterval => NetworkManager ? 1f / Mathf.Max(1u, NetworkManager.NetworkConfig.TickRate) : 0.02f;
 
         private void SendInput(Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus = 0f) =>
-            SendInputRpc(++inputSequence, move, direction, lookPitch, l, r, sprint, crouch, handFocus);
+            SendInputRpc(++inputSequence, move, direction, lookPitch, l, r, sprint, crouch, handFocus, leftClicks, rightClicks);
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Owner)]
-        private void SendInputRpc(uint sequence, Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus)
+        private void SendInputRpc(uint sequence, Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus, byte leftId, byte rightId)
         {
             if ((int)(sequence - lastInputSequence) <= 0) return; // unreliable packets may arrive out of order
             lastInputSequence = sequence;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             inputGapMax = Mathf.Max(inputGapMax * 0.999f, Time.unscaledTime - lastServerInput);
 #endif
+            if (sessionHost && sessionHost.Phase != PlaygroundHost.SessionPhase.Playing)
+            {
+                leftId = rightId = 0;
+                l = r = false;
+            }
+            l = leftClickGrip.Resolve(leftId, l, left?.ClickCarry == true, left?.HasGrip == true);
+            r = rightClickGrip.Resolve(rightId, r, right?.ClickCarry == true, right?.HasGrip == true);
             if (!l) { leftHeld = false; left?.Release(); }
             if (!r) { rightHeld = false; right?.Release(); }
             if (sessionHost && sessionHost.Phase != PlaygroundHost.SessionPhase.Playing) return;
@@ -378,6 +422,7 @@ namespace ConductorChaos.Playground
         private void OnApplicationFocus(bool focused)
         {
             if (focused || !IsSpawned || !IsOwner) return;
+            leftClicks = rightClicks = 0;
             lastLeft = lastRight = false;
             SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
         }
@@ -506,7 +551,7 @@ namespace ConductorChaos.Playground
             right.WalkSwing = swing;
             bool hadLeft = left.HasGrip, hadRight = right.HasGrip;
             // Een klik pakt of drukt de bediening die bij deze speler oplicht (ControlHighlight).
-            aimedControl = leftHeld || rightHeld ? ControlHighlight.Aimed(this, hits) : null;
+            aimedControl = (leftHeld && !left.ClickCarry) || (rightHeld && !right.ClickCarry) ? ControlHighlight.Aimed(this, hits) : null;
             left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right, aimedControl);
             right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left, aimedControl);
             if ((!hadLeft && left.HasGrip) || (!hadRight && right.HasGrip)) PlayContact(false);
@@ -620,7 +665,7 @@ namespace ConductorChaos.Playground
                     Vector3 velocity = trainSupport ? current - appliedCarry : body.linearVelocity;
                     airborneTrainSupport = trainSupport;
                     airborneSupportVelocity = groundVelocity;
-                    velocity.y = (trainSupport ? trainVelocity.y - appliedCarry.y : 0f) + jumpSpeed * (hanging ? 0.8f : 1f);
+                    velocity.y = (trainSupport ? trainVelocity.y - appliedCarry.y : 0f) + jumpSpeed * Mathf.Sqrt(1.15f) * (hanging ? 0.8f : 1f);
                     body.linearVelocity = velocity;
                     lastJump = Time.time;
                 }
@@ -1028,6 +1073,14 @@ namespace ConductorChaos.Playground
                         { containsFocus = true; break; }
                 if (!containsFocus) available = Mathf.Min(available, Mathf.Max(0f, hits[i].distance - 0.025f));
             }
+            // A sphere cast catches narrow posts and railings too. Retract only when the
+            // intended view hides the entire character, or the camera itself would clip.
+            if (available < zoomTarget)
+            {
+                Vector3 desired = focus + direction * zoomTarget;
+                if (CameraPositionClear(desired, radius) && CharacterVisibleFrom(desired, look))
+                    available = zoomTarget;
+            }
             bool recoveringCamera = Time.unscaledTime < cameraObstructedUntil;
             if (available < cameraDistance || (recoveringCamera && available < zoomTarget && available < cameraDistance + 0.05f))
                 cameraObstructedUntil = Time.unscaledTime + 0.35f;
@@ -1085,7 +1138,7 @@ namespace ConductorChaos.Playground
         {
             if (!showNetStats || !IsSpawned || !IsOwner) return;
             var net = NetworkManager;
-            int buffer = Mathf.Max(1, net.NetworkTimeSystem.TickLatency + NetworkTransform.InterpolationBufferTickOffset);
+            int buffer = 1 + NetworkTransform.InterpolationBufferTickOffset;
             string text = $"Netwerk (F3)  tick {net.NetworkConfig.TickRate} Hz  buffer {buffer} ticks (NGO {net.NetworkTimeSystem.TickLatency})";
             if (!IsServer)
                 text += $"\nRTT {net.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId)} ms  draai vooruit {predictedYawOffset:F0}°";
@@ -1102,6 +1155,26 @@ namespace ConductorChaos.Playground
                 ? PlaygroundControls.ZoomFieldOfView(originalCameraFieldOfView, desiredCameraDistance)
                 : originalCameraFieldOfView;
             playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, target, 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime));
+        }
+
+        private bool CharacterVisibleFrom(Vector3 cameraPoint, Quaternion look)
+        {
+            Vector3 center = bodyCapsule ? bodyCapsule.bounds.center : transform.position + Vector3.up * .62f;
+            float halfHeight = bodyCapsule ? bodyCapsule.bounds.extents.y : .62f;
+            Vector3 side = look * Vector3.right * .24f;
+            return Visible(center) || Visible(center + Vector3.up * (.85f * halfHeight)) ||
+                Visible(center - Vector3.up * (.8f * halfHeight)) ||
+                Visible(center + side) || Visible(center - side);
+
+            bool Visible(Vector3 point)
+            {
+                Vector3 delta = point - cameraPoint;
+                int count = Physics.RaycastNonAlloc(cameraPoint, delta.normalized, hits, delta.magnitude,
+                    ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                    if (!hits[i].collider.transform.IsChildOf(transform)) return false;
+                return count < hits.Length;
+            }
         }
 
         private bool CameraPositionClear(Vector3 position, float radius)
@@ -1214,6 +1287,9 @@ namespace ConductorChaos.Playground
             public bool HoldingAimedTool => (cabGripTrain && cabGripTrain.IsShovelGrip(gripSurface)) ||
                 (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public TicketPunch HeldPunch => heldPunch && heldPunch.IsSpawned ? heldPunch : null;
+            public bool ClickCarry => HeldPunch || HoldingAimedTool || (grip && grip.connectedBody &&
+                (TrainDrive.IsCoalBody(grip.connectedBody) ||
+                 ServiceRun.Active && ServiceRun.Active.IsHandLuggage(grip.connectedBody)));
             public bool HasGrip => grip || HeldPunch || (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public float PushUp(float press, float upSpeed) => cabGripTrain ? 0f
                 : PlaygroundControls.HandPushAcceleration(grip, gripSurface, press, upSpeed);

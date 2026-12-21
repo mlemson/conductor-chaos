@@ -63,9 +63,9 @@ namespace ConductorChaos.UI
             var card = DepotUi.Panel(root, "Kaart", 0, 0, Width, height, ChaosUI.Paper, ChaosUI.TrainRedDark);
             var header = DepotUi.Panel(card, "Kop", 2, 2, Width - 4, HeaderHeight, ChaosUI.TrainRed);
             DepotUi.Icon(header, icon, 9, 8, 24);
-            DepotUi.Txt(header, label, 40, 0, Width - 140, HeaderHeight, 17, ChaosUI.Paper, true);
-            var clock = DepotUi.Panel(header, "Dienstklok", Width - 4 - 88, 6, 80, HeaderHeight - 12, ChaosUI.Dark);
-            timer = DepotUi.Txt(clock, "", 0, 0, 80, HeaderHeight - 12, 18, ChaosUI.Gold, true, TextAnchor.MiddleCenter);
+            DepotUi.Txt(header, label, 40, 0, Width - 190, HeaderHeight, 17, ChaosUI.Paper, true);
+            var clock = DepotUi.Panel(header, "Dienstklok", Width - 4 - 142, 6, 134, HeaderHeight - 12, ChaosUI.Dark);
+            timer = DepotUi.Txt(clock, "", 0, 0, 134, HeaderHeight - 12, 15, ChaosUI.Gold, true, TextAnchor.MiddleCenter);
 
             float y = HeaderHeight + 10f;
             if (stepHeight > 0f)

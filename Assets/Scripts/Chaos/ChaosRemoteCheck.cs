@@ -52,7 +52,7 @@ namespace ConductorChaos.Chaos
                 bool run = t >= 12f && t < 14.5f;
                 // Eigen input zoals het toetsenbord dat stuurt: vooruit en sprinten.
                 send?.Invoke(me, new object[] { ++sequence, run ? Vector2.up : Vector2.zero, me.transform.eulerAngles.y, 0f,
-                    false, false, run, false, 0f });
+                    false, false, run, false, 0f, (byte)0, (byte)0 });
                 if (Mathf.Repeat(t, 1f) < Time.unscaledDeltaTime) Report(me, t);
                 yield return null;
             }

@@ -113,9 +113,9 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Segments(card, 184, 358, 190, 13, info.Difficulty, stops.Length);
             DepotUi.Txt(card, info.Summary, 22, 399, 358, 116, 19, ChaosUI.Paper, false, TextAnchor.UpperLeft);
             DepotUi.Txt(card, info.Distance, 22, 524, 358, 35, 18, ChaosUI.Muted);
-            int best = DepotProgress.BestSecondsLeft(selectedLevel);
+            int best = DepotProgress.BestElapsed(selectedLevel);
             if (best >= 0 && selectedLevel != 0)
-                DepotUi.Txt(card, GameLanguage.Text("Beste tijd over") + "   " + DepotUi.Time(best), 22, 563, 358, 32, 18, ChaosUI.Gold);
+                DepotUi.Txt(card, DepotProgress.MedalName(DepotProgress.BestMedal(selectedLevel)) + "   ·   " + GameLanguage.Text("Beste tijd") + "  " + DepotUi.Time(best), 22, 563, 358, 32, 18, ChaosUI.Gold);
             var footer = DepotUi.Panel(card, "Status", 14, 618, 374, 84, DepotUi.Background);
             string status = !available ? GameLanguage.Text("Niet in deze build") :
                 !unlocked ? GameLanguage.Text("Voltooi eerst") + "  " + DepotCatalog.Levels[next].Label :

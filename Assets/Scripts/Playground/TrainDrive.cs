@@ -224,10 +224,16 @@ namespace ConductorChaos.Playground
             vehicle.interpolation = authoritative ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
             if (!vehicle.TryGetComponent<NetworkTransform>(out var sync)) return;
             sync.UseUnreliableDeltas = true;
-            sync.PositionInterpolationType = NetworkTransform.InterpolationTypes.Lerp;
-            sync.RotationInterpolationType = NetworkTransform.InterpolationTypes.Lerp;
-            sync.PositionLerpSmoothing = false;
-            sync.RotationLerpSmoothing = false;
+            AlignInterpolation(sync);
+        }
+
+        // Interpolate passengers, cargo and the crew on the same timeline as their carriage.
+        internal static void AlignInterpolation(NetworkTransform sync)
+        {
+            sync.PositionInterpolationType = NetworkTransform.InterpolationTypes.LegacyLerp;
+            sync.RotationInterpolationType = NetworkTransform.InterpolationTypes.LegacyLerp;
+            sync.PositionLerpSmoothing = sync.RotationLerpSmoothing = true;
+            sync.PositionMaxInterpolationTime = sync.RotationMaxInterpolationTime = .065f;
         }
 
         private void Awake()

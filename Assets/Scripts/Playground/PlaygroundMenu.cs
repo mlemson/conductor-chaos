@@ -167,6 +167,7 @@ namespace ConductorChaos.Playground
                 { "Lopen", "W A S D", "Linker stick" },
                 { "Rondkijken en richten", "Muis", "Rechter stick" },
                 { "Linkerhand grijpen", "Linkermuisknop", "LT" },
+                { "Gereedschap loslaten", "Klik nogmaals", "Laat LT of RT los" },
                 { "Rechterhand grijpen", "Rechtermuisknop", "RT" },
                 { "Cabineknop of hendel", "Richten + muisknop", "Richten + LT of RT" },
                 { "Springen", "Spatie", "A" },
@@ -179,7 +180,7 @@ namespace ConductorChaos.Playground
             Color rowColor = Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f);
             for (int i = 0; i < rows.GetLength(0); i++)
             {
-                float bottom = .83f - i * .058f;
+                float bottom = .83f - i * .054f;
                 bool header = i == 0;
                 RectTransform row = header ? ChaosUI.Rect(controlsPanel, "Columns", V(.035f, bottom), V(.965f, bottom + .05f), V(0, 0), V(0, 0))
                     : ChaosUI.Panel(controlsPanel, rows[i, 0], V(.035f, bottom), V(.965f, bottom + .05f), rowColor);

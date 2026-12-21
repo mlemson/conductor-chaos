@@ -44,7 +44,7 @@ namespace ConductorChaos.UI.Depot
             float y = 140;
             string repeat = reward.FirstWin ? null : level.Index > 0 ? GameLanguage.Text("herhaling: de helft") : GameLanguage.Text("al eerder gehaald");
             Line(left, ref y, "route", reward.FirstWin && level.Index > 0 ? GameLanguage.Text("Dienst gehaald · eerste keer") : GameLanguage.Text("Dienst gehaald"), repeat, reward.Base);
-            if (level.Index > 0) Line(left, ref y, "speed-gauge", GameLanguage.Format($"Tijd over: {DepotUi.Time(reward.SecondsLeft)}"), GameLanguage.Format($"tot {DepotProgress.TimeBonusMax} bij veel tijd over"), reward.TimeBonus);
+            if (level.Index > 0) Line(left, ref y, "speed-gauge", DepotProgress.MedalName(reward.Medal) + "   ·   " + DepotUi.Time(reward.Elapsed), GameLanguage.Text("Tijdbonus"), reward.TimeBonus);
             Line(left, ref y, "ticket", GameLanguage.Format($"Opdrachten gehaald: {reward.ObjectivesDone}"), GameLanguage.Format($"{DepotProgress.TicketsPerObjective} per opdracht"), reward.ObjectiveBonus);
             if (level.Index > 0) Line(left, ref y, "wrench", reward.RepairBonus > 0 ? GameLanguage.Text("Alle storingen gerepareerd") : GameLanguage.Text("Nog iets kapot bij aankomst"), null, reward.RepairBonus);
             if (reward.ExtraPassengers > 0 || reward.PassengerHelpBonus > 0)

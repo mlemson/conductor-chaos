@@ -8,6 +8,7 @@ namespace ConductorChaos.Depot
     public sealed class RunReward
     {
         public int Base, TimeBonus, ObjectiveBonus, RepairBonus, PassengerBonus, PostBonus, AnimalBonus, PassengerHelpBonus, ChaosBonus;
+        public int Elapsed, Medal;
         public int SecondsLeft, ObjectivesDone, ExtraPassengers, DeliveredPost, DeliveredAnimals;
         // Onboard Chaos (#278): bezorgde koffie, teruggebrachte geit, gebluste branden.
         public int CoffeeServed, GoatsReturned, FiresOut;
@@ -68,6 +69,21 @@ namespace ConductorChaos.Depot
             (index == NextRoute(completed) || (completed & (1u << index)) != 0);
 
         public static bool LevelEverWon(int level) => PlayerPrefs.GetInt(Prefix + "Won." + level, 0) != 0;
+        public static int BestElapsed(int level) => PlayerPrefs.GetInt(Prefix + "Elapsed." + level, -1);
+        public static int BestMedal(int level) => PlayerPrefs.GetInt(Prefix + "Medal." + level, 0);
+        internal static int MedalLimit(int bronze, int tier) => tier switch
+        {
+            3 => bronze * 4 / 5,
+            2 => bronze * 9 / 10,
+            _ => bronze
+        };
+        internal static int MedalFor(int elapsed, int bronze) =>
+            bronze <= 0 || elapsed > bronze ? 0 : elapsed <= MedalLimit(bronze, 3) ? 3 : elapsed <= MedalLimit(bronze, 2) ? 2 : 1;
+        internal static string MedalName(int tier) => GameLanguage.Text(tier switch
+        {
+            3 => "Goud", 2 => "Zilver", 1 => "Brons", _ => "Buiten tijd"
+        });
+
         public static int BestSecondsLeft(int level) => PlayerPrefs.GetInt(Prefix + "Best." + level, -1);
 
         public static bool Owns(TrainKind train)
@@ -119,6 +135,12 @@ namespace ConductorChaos.Depot
                 !LevelEverWon(level), deliveredAnimals, animalRate, passengerHelp, coffeeServed, goatsReturned, firesOut);
             reward.BalanceBefore = Tickets;
             PlayerPrefs.SetInt(Prefix + "Won." + level, 1);
+            if (level > 0 && timeLimit > 0)
+            {
+                int best = BestElapsed(level);
+                if (best < 0 || reward.Elapsed < best) PlayerPrefs.SetInt(Prefix + "Elapsed." + level, reward.Elapsed);
+                if (reward.Medal > BestMedal(level)) PlayerPrefs.SetInt(Prefix + "Medal." + level, reward.Medal);
+            }
             if (level > 0 && reward.SecondsLeft > BestSecondsLeft(level)) PlayerPrefs.SetInt(Prefix + "Best." + level, reward.SecondsLeft);
 
             Tickets = reward.BalanceBefore + reward.Total;
@@ -143,6 +165,8 @@ namespace ConductorChaos.Depot
                 return reward;
             }
             reward.Base = BaseFor(level);
+            reward.Elapsed = System.Math.Max(0, timeLimit - reward.SecondsLeft);
+            reward.Medal = MedalFor(reward.Elapsed, timeLimit);
             reward.TimeBonus = timeLimit > 0 ? (int)System.Math.Round(TimeBonusMax * System.Math.Min(1.0, reward.SecondsLeft / (double)timeLimit)) : 0;
             reward.ObjectiveBonus = reward.ObjectivesDone * TicketsPerObjective;
             reward.RepairBonus = allRepaired ? TicketsForRepairs : 0;
@@ -196,6 +220,8 @@ namespace ConductorChaos.Depot
             {
                 PlayerPrefs.DeleteKey(Prefix + "Won." + level);
                 PlayerPrefs.DeleteKey(Prefix + "Best." + level);
+                PlayerPrefs.DeleteKey(Prefix + "Elapsed." + level);
+                PlayerPrefs.DeleteKey(Prefix + "Medal." + level);
             }
             PlayerPrefs.DeleteKey(Prefix + "Last.Train");
             PlayerPrefs.DeleteKey(Prefix + "Last.Wagons");

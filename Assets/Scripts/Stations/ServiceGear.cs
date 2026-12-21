@@ -174,6 +174,8 @@ namespace ConductorChaos.Stations
 
         public override void OnNetworkSpawn()
         {
+            if (!IsServer && TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
+                TrainDrive.AlignInterpolation(sync);
             if (kind == GearKind.FuelNozzle) BuildPump();
             if (kind == GearKind.CoffeePot && IsServer) liters.Value = PotLiters;
         }

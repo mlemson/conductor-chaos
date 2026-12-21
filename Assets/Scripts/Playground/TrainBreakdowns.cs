@@ -195,6 +195,9 @@ namespace ConductorChaos.Playground
             if (candidates.Count > 0) candidates[Random.Range(0, candidates.Count)].ServerBreak();
         }
 
+        internal bool HasBrokenPoint => points != null &&
+            System.Array.Exists(points, p => p && p.IsSpawned && p.IsBroken);
+
         internal void AddBreakablePoints(List<RepairPoint> candidates)
         {
             if (!IsSpawned || !IsServer || !isActiveAndEnabled || points == null) return;
