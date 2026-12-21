@@ -35,8 +35,8 @@ namespace ConductorChaos.Playground
         private Text lobbyStatus, lobbyAvailability, lobbyCode;
         private RectTransform lobbySeats, lobbyShare;
         private readonly Text[] lobbySeatLabels = new Text[PlaygroundHost.Capacity];
-        private int displayedLobbyCount = -1;
-        private InputField joinCodeInput;
+        private int displayedRoster = -1;
+        private InputField joinCodeInput, nicknameInput;
         private PlaygroundHost networkHost;
         private ServicePresentation service;
         private DepotScreens depot;
@@ -262,7 +262,7 @@ namespace ConductorChaos.Playground
             Destroy(canvas.gameObject);
             Build();
             joinCodeInput.SetTextWithoutNotify(code);
-            displayedLobbyCount = -1;
+            displayedRoster = -1;
             SetScreen(screen);
             if (settingsOpen) ShowSettings();
             if (controlsOpen) ShowControls();
@@ -278,19 +278,48 @@ namespace ConductorChaos.Playground
 
             Color recess = Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .55f);
             RectTransform body = ChaosUI.Panel(lobbyPanel, "Session details", V(.045f, .265f), V(.955f, .82f), recess);
-            ChaosUISpriteCatalog.Add(body, "Crew icon", "player-group", V(.04f, .76f), V(.145f, .95f), ChaosUI.Paper);
+            ChaosUISpriteCatalog.Add(body, "Crew icon", "player-group", V(.04f, .82f), V(.145f, .97f), ChaosUI.Paper);
             lobbyStatus = ChaosUI.Label(body, "Status", GameLanguage.Text("Maak een online lobby of doe mee met de lobbycode van een vriend."),
-                21, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.15f, .73f), V(.965f, .97f));
+                18, ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.15f, .805f), V(.965f, .99f));
+            lobbyStatus.resizeTextForBestFit = true;
+            lobbyStatus.resizeTextMinSize = 14;
+            lobbyStatus.resizeTextMaxSize = 18;
+
+            ChaosUI.Label(body, "Name label", GameLanguage.Text("Jouw naam"), 18, ChaosUI.GoldLight,
+                TextAnchor.MiddleLeft, FontStyle.Bold, V(.065f, .645f), V(.33f, .78f));
+            var field = ChaosUI.Panel(body, "Player name", V(.34f, .645f), V(.935f, .78f), ChaosUI.Paper);
+            var background = field.GetComponent<Image>();
+            background.raycastTarget = true;
+            nicknameInput = field.gameObject.AddComponent<InputField>();
+            nicknameInput.targetGraphic = background;
+            nicknameInput.textComponent = ChaosUI.Label(field, "Name", "", 19, ChaosUI.Ink, TextAnchor.MiddleLeft,
+                FontStyle.Bold, V(.055f, 0), V(.95f, 1));
+            nicknameInput.textComponent.supportRichText = false;
+            nicknameInput.textComponent.horizontalOverflow = HorizontalWrapMode.Overflow;
+            nicknameInput.placeholder = ChaosUI.Label(field, "Hint", GameLanguage.Text("Kies een naam"), 17,
+                ChaosUI.Ink, TextAnchor.MiddleLeft, FontStyle.Normal, V(.055f, 0), V(.95f, 1));
+            nicknameInput.characterLimit = PlaygroundHost.NameLength;
+            nicknameInput.onValidateInput = (_, _, c) => PlaygroundHost.NameCharacter(c) ? c : '\0';
+            nicknameInput.SetTextWithoutNotify(networkHost ? networkHost.Nickname : "");
+            nicknameInput.onEndEdit.AddListener(value =>
+            {
+                if (!networkHost) return;
+                networkHost.SetNickname(value);
+                nicknameInput.SetTextWithoutNotify(networkHost.Nickname);
+            });
 
             lobbySeats = ChaosUI.Rect(body, "Player slots", V(0, 0), V(1, 1), V(0, 0), V(0, 0));
             lobbySeats.gameObject.SetActive(false);
             Color seatFace = Color.Lerp(ChaosUI.Navy, ChaosUI.Paper, .10f);
             for (int i = 0; i < lobbySeatLabels.Length; i++)
             {
-                float y = .61f - i * .105f;
+                float y = .526f - i * .098f;
                 RectTransform seat = ChaosUI.Panel(lobbySeats, "Player slot", V(.065f, y), V(.935f, y + .087f), seatFace);
                 lobbySeatLabels[i] = ChaosUI.Label(seat, "Slot status", GameLanguage.Text("Vrije plek"), 17, ChaosUI.Muted,
                     TextAnchor.MiddleLeft, FontStyle.Normal, V(.03f, 0), V(.97f, 1));
+                lobbySeatLabels[i].resizeTextForBestFit = true;
+                lobbySeatLabels[i].resizeTextMinSize = 12;
+                lobbySeatLabels[i].resizeTextMaxSize = 17;
             }
 
             RectTransform codeBox = ChaosUI.Panel(body, "Join code field", V(.065f, .36f), V(.935f, .54f), ChaosUI.Paper);
@@ -481,6 +510,7 @@ namespace ConductorChaos.Playground
             hostButton.interactable = joinButton.interactable = networkHost.CanStart;
             playButton.interactable = networkHost.CanStart || playing;
             joinCodeInput.gameObject.SetActive(offline);
+            nicknameInput.interactable = offline || inLobby;
             bool showCode = !string.IsNullOrEmpty(networkHost.JoinCode);
             lobbyShare.gameObject.SetActive(showCode);
             lobbyCode.text = networkHost.JoinCode;
@@ -491,14 +521,23 @@ namespace ConductorChaos.Playground
             lobbyAvailability.color = inLobby ? ChaosUI.Green : ChaosUI.Muted;
             lobbySeats.gameObject.SetActive(inLobby);
             int count = networkHost.PlayerCount;
-            if (inLobby && displayedLobbyCount != count)
+            if (inLobby && displayedRoster != networkHost.RosterRevision)
             {
-                displayedLobbyCount = count;
+                displayedRoster = networkHost.RosterRevision;
                 for (int i = 0; i < lobbySeatLabels.Length; i++)
                 {
-                    bool occupied = i < count;
-                    lobbySeatLabels[i].text = occupied ? GameLanguage.Format($"Speler {i + 1} · verbonden") : GameLanguage.Text("Vrije plek");
-                    lobbySeatLabels[i].color = occupied ? ChaosUI.Paper : ChaosUI.Muted;
+                    if (i >= networkHost.CrewIds.Count)
+                    {
+                        lobbySeatLabels[i].text = GameLanguage.Text("Vrije plek");
+                        lobbySeatLabels[i].color = ChaosUI.Muted;
+                        continue;
+                    }
+                    ulong id = networkHost.CrewIds[i];
+                    bool mine = id == networkHost.LocalId;
+                    lobbySeatLabels[i].text = PlaygroundHost.DisplayName(id) +
+                        (id == Unity.Netcode.NetworkManager.ServerClientId ? "   ·   Host" : "") +
+                        (mine ? "   ·   " + GameLanguage.Text("Jij") : "");
+                    lobbySeatLabels[i].color = mine ? ChaosUI.GoldLight : ChaosUI.Paper;
                 }
             }
             lobbyStatus.text = networkHost.Message ?? (offline

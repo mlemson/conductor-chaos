@@ -122,7 +122,7 @@ namespace ConductorChaos.Depot
             return false;
         }
 
-        public static string PlayerName(ulong client) => GameLanguage.Format($"Speler {client + 1}");
+        public static string PlayerName(ulong client) => Playground.PlaygroundHost.DisplayName(client);
 
         /// <summary>Elke frame vanuit het menu: registreert de berichten bij een (nieuwe) netwerksessie en verstuurt wijzigingen.</summary>
         public static void Tick()

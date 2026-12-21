@@ -176,7 +176,7 @@ namespace ConductorChaos.UI.Depot
             if (Time.unscaledTime >= nextPoll)
             {
                 nextPoll = Time.unscaledTime + .5f;
-                string signature = $"{(host ? host.PlayerCount : 0)}|{(host ? host.Phase.ToString() : "")}|{DepotSync.ReadyClients.Count}";
+                string signature = $"{(host ? host.PlayerCount : 0)}|{(host ? host.Phase.ToString() : "")}|{DepotSync.ReadyClients.Count}|{(host ? host.RosterRevision : 0)}";
                 if (signature != pollSignature) { pollSignature = signature; dirty = true; }
             }
             if (dirty) Render();
@@ -741,7 +741,7 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Txt(route, $"{ServiceStationName(level, false)} → {ServiceStationName(level, true)}",
                 22, 80 + photoHeight, routeWidth - 44, 26, 18, ChaosUI.Paper);
             DepotUi.Txt(route, info.Distance, 22, 110 + photoHeight, routeWidth - 44, 26, 16, ChaosUI.Muted);
-            if (showCrew) RenderDepartureCrew(players, crew);
+            if (showCrew) RenderDepartureCrew(players);
 
             var bottom = BottomBar();
             if (crew) { CrewReady(bottom); return; }
@@ -751,22 +751,26 @@ namespace ConductorChaos.UI.Depot
             DepotUi.Btn(bottom, GameLanguage.Text("Start dienst"), 1286, 18, 300, 58, ChaosUI.Gold, () => StartScene(info.Scene), 24, true, "play");
         }
 
-        private void RenderDepartureCrew(int players, bool crew)
+        private void RenderDepartureCrew(int players)
         {
             var panel = DepotUi.Panel(stage, "Crew", 1080, 110, 496, 668, DepotUi.PanelFace, DepotUi.Edge);
             DepotUi.Txt(panel, "Crew", 22, 16, 220, 44, 28, ChaosUI.Paper, true);
             DepotUi.Txt(panel, GameLanguage.Format($"{Mathf.Min(1 + DepotSync.ReadyClients.Count, players)} / {players} klaar"),
                 252, 16, 222, 44, 18, ChaosUI.Muted, false, TextAnchor.MiddleRight);
-            var ids = new List<ulong>();
-            var network = NetworkManager.Singleton;
-            if (network && network.IsListening) ids.AddRange(network.ConnectedClientsIds);
+            var ids = host ? host.CrewIds : System.Array.Empty<ulong>();
             for (int i = 0; i < players && i < PlaygroundHost.Capacity; i++)
             {
                 bool isReady = i == 0 || (i < ids.Count && DepotSync.ReadyClients.Contains(ids[i]));
-                string name = i == 0 ? (crew ? "Host" : GameLanguage.Text("Jij")) : (i < ids.Count ? DepotSync.PlayerName(ids[i]) : GameLanguage.Format($"Speler {i + 1}"));
+                string name = i < ids.Count ? DepotSync.PlayerName(ids[i]) : GameLanguage.Format($"Speler {i + 1}");
+                if (i == 0) name += " · Host";
                 var row = DepotUi.Panel(panel, GameLanguage.Text("Speler"), 22, 74 + i * 66, 452, 56, DepotUi.Background);
                 DepotUi.Icon(row, "player", 10, 10, 36);
-                DepotUi.Txt(row, name, 56, 0, 260, 56, 18, ChaosUI.Paper, true);
+                var label = DepotUi.Txt(row, "", 56, 0, 254, 56, 18, ChaosUI.Paper, true);
+                label.text = name;
+                label.verticalOverflow = VerticalWrapMode.Truncate;
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 12;
+                label.resizeTextMaxSize = 18;
                 DepotUi.Chip(row, isReady ? GameLanguage.Text("Klaar") : GameLanguage.Text("Kiest nog"), 440, 12, isReady ? ChaosUI.Green : ChaosUI.Slate,
                     ChaosUI.Paper, isReady ? "ready" : null, 14, 32, true);
             }

@@ -354,6 +354,8 @@ Solo spelen kon niet worden gestart.	Could not start solo play.
 Spatie	Space
 Speelt via de host	Playing on the host's game
 Spelen	Play
+Jouw naam	Your name
+Kies een naam	Choose a name
 Speler	Player
 Speler {0}	Player {0}
 Speler {0} · verbonden	Player {0} · connected

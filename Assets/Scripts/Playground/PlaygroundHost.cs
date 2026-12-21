@@ -23,6 +23,15 @@ namespace ConductorChaos.Playground
         internal const int Capacity = 6;
         private const string RelayProtocol = "dtls";
         private const string LobbyStateMessage = "Playground.LobbyState";
+        private const string NameMessage = "Playground.Name";
+        private const string NameKey = "ChaosUI.PlayerName";
+        internal const int NameLength = 16;
+        private readonly Dictionary<ulong, string> crewNames = new();
+        private readonly List<ulong> crewIds = new(Capacity);
+        internal IReadOnlyList<ulong> CrewIds => crewIds;
+        internal int RosterRevision { get; private set; }
+        internal ulong LocalId => manager.LocalClientId;
+        internal string Nickname { get; private set; }
         private const string LobbyScene = "TrainPlayground";
         private static PlaygroundHost persistentHost;
         private NetworkManager manager;
@@ -52,6 +61,7 @@ namespace ConductorChaos.Playground
                 return;
             }
             persistentHost = this;
+            Nickname = CleanName(PlayerPrefs.GetString(NameKey, ""));
             // A host in another window must keep simulating the shared world, and a client must keep its connection.
             Application.runInBackground = true;
             manager = GetComponent<NetworkManager>();
@@ -84,8 +94,8 @@ namespace ConductorChaos.Playground
             transport = GetComponent<UnityTransport>();
             // A campaign scene load can deliver a burst of object spawns and transform updates.
             transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, 1024);
-            // Mouse input now carries two click counters. Reject incompatible clients at join.
-            manager.NetworkConfig.ProtocolVersion = 1;
+            // Lobby snapshots include player ids and display names from version 2.
+            manager.NetworkConfig.ProtocolVersion = 2;
             manager.NetworkConfig.TickRate = (uint)Mathf.RoundToInt(1f / Time.fixedDeltaTime);
             manager.OnClientConnectedCallback += OnConnected;
             manager.OnClientDisconnectCallback += OnDisconnected;
@@ -232,7 +242,9 @@ namespace ConductorChaos.Playground
             Message = null;
             if (manager.StartHost())
             {
-                PlayerCount = manager.ConnectedClientsIds.Count;
+                manager.CustomMessagingManager.RegisterNamedMessageHandler(NameMessage, ReceiveName);
+                crewNames[NetworkManager.ServerClientId] = Nickname;
+                BroadcastLobbyState();
                 return true;
             }
             ResetSession(failure);
@@ -355,6 +367,9 @@ namespace ConductorChaos.Playground
             JoinCode = null;
             pendingHostCode = null;
             PlayerCount = 0;
+            crewNames.Clear();
+            crewIds.Clear();
+            RosterRevision++;
             Message = message;
         }
 
@@ -398,12 +413,97 @@ namespace ConductorChaos.Playground
                 : Phase is SessionPhase.Loading or SessionPhase.Playing ? "Deze dienst is al gestart." : "De lobby is vol.";
         }
 
+        internal static bool NameCharacter(char c) =>
+            char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' or '\'';
+
+        internal static string CleanName(string input)
+        {
+            if (string.IsNullOrEmpty(input)) return "";
+            var result = new System.Text.StringBuilder(NameLength);
+            foreach (char c in input)
+            {
+                if (!NameCharacter(c) || c == ' ' && (result.Length == 0 || result[result.Length - 1] == ' ')) continue;
+                result.Append(c);
+                if (result.Length == NameLength) break;
+            }
+            return result.ToString().TrimEnd();
+        }
+
+        internal static string DisplayName(ulong id)
+        {
+            var host = persistentHost;
+            if (host && host.crewNames.TryGetValue(id, out string name) && !string.IsNullOrEmpty(name))
+            {
+                foreach (var other in host.crewIds)
+                    if (other != id && host.crewNames.TryGetValue(other, out string alias) &&
+                        string.Equals(alias, name, StringComparison.OrdinalIgnoreCase)) return $"{name} #{id + 1}";
+                return name;
+            }
+            return GameLanguage.Format($"Speler {id + 1}");
+        }
+
+        internal void SetNickname(string input)
+        {
+            string name = CleanName(input);
+            if (Nickname == name) return;
+            Nickname = name;
+            PlayerPrefs.SetString(NameKey, name);
+            PlayerPrefs.Save();
+            if (Phase != SessionPhase.Lobby) return;
+            if (!IsHost) { SendName(); return; }
+            crewNames[NetworkManager.ServerClientId] = name;
+            BroadcastLobbyState();
+        }
+
+        private void SendName()
+        {
+            using var writer = new FastBufferWriter(1 + 2 * NameLength, Allocator.Temp);
+            WriteName(writer, Nickname);
+            manager.CustomMessagingManager.SendNamedMessage(NameMessage, NetworkManager.ServerClientId, writer);
+        }
+
+        private static void WriteName(FastBufferWriter writer, string name)
+        {
+            writer.WriteValueSafe((byte)name.Length);
+            foreach (char c in name) writer.WriteValueSafe((ushort)c);
+        }
+
+        private static bool ReadName(FastBufferReader reader, out string name)
+        {
+            name = "";
+            if (!reader.TryBeginRead(1)) return false;
+            reader.ReadValue(out byte length);
+            if (length > NameLength || !reader.TryBeginRead(2 * length)) return false;
+            var chars = new char[length];
+            for (int i = 0; i < length; i++) { reader.ReadValue(out ushort c); chars[i] = (char)c; }
+            name = CleanName(new string(chars));
+            return true;
+        }
+
+        private void ReceiveName(ulong sender, FastBufferReader reader)
+        {
+            if (!IsHost || sender == NetworkManager.ServerClientId || !manager.ConnectedClients.ContainsKey(sender) ||
+                Phase is not (SessionPhase.Lobby or SessionPhase.Connecting) || !ReadName(reader, out string name)) return;
+            if (crewNames.TryGetValue(sender, out var current) && current == name) return;
+            crewNames[sender] = name;
+            BroadcastLobbyState();
+        }
+
         private void BroadcastLobbyState()
         {
             PlayerCount = manager.ConnectedClientsIds.Count;
-            using var writer = new FastBufferWriter(sizeof(byte) + sizeof(int), Allocator.Temp);
+            crewIds.Clear();
+            crewIds.AddRange(manager.ConnectedClientsIds);
+            crewIds.Sort();
+            RosterRevision++;
+            using var writer = new FastBufferWriter(5 + Capacity * (9 + NameLength * 2), Allocator.Temp);
             writer.WriteValueSafe((byte)Phase);
             writer.WriteValueSafe(PlayerCount);
+            foreach (ulong id in crewIds)
+            {
+                writer.WriteValueSafe(id);
+                WriteName(writer, crewNames.TryGetValue(id, out var name) ? name : "");
+            }
             foreach (ulong clientId in manager.ConnectedClientsIds)
                 if (clientId != NetworkManager.ServerClientId)
                     manager.CustomMessagingManager.SendNamedMessage(LobbyStateMessage, clientId, writer);
@@ -415,7 +515,20 @@ namespace ConductorChaos.Playground
                 !reader.TryBeginRead(sizeof(byte) + sizeof(int))) return;
             reader.ReadValue(out byte serverPhase);
             reader.ReadValue(out int count);
-            PlayerCount = Mathf.Clamp(count, 1, Capacity);
+            if (count < 1 || count > Capacity) return;
+            var names = new Dictionary<ulong, string>();
+            for (int i = 0; i < count; i++)
+            {
+                if (!reader.TryBeginRead(sizeof(ulong))) return;
+                reader.ReadValue(out ulong id);
+                if (!ReadName(reader, out string name) || !names.TryAdd(id, name)) return;
+            }
+            crewIds.Clear();
+            crewNames.Clear();
+            foreach (var pair in names) { crewIds.Add(pair.Key); crewNames.Add(pair.Key, pair.Value); }
+            crewIds.Sort();
+            PlayerCount = count;
+            RosterRevision++;
             Phase = (SessionPhase)serverPhase switch
             {
                 SessionPhase.Loading => SessionPhase.Loading,
@@ -427,7 +540,12 @@ namespace ConductorChaos.Playground
 
         private void OnConnected(ulong clientId)
         {
-            if (!manager.IsServer || clientId == NetworkManager.ServerClientId) return;
+            if (!manager.IsServer)
+            {
+                if (clientId == manager.LocalClientId && !string.IsNullOrEmpty(Nickname)) SendName();
+                return;
+            }
+            if (clientId == NetworkManager.ServerClientId) return;
             if (!HasServiceScenes)
             {
                 Vector3 position = new Vector3(11f + 1.2f * (manager.ConnectedClientsIds.Count - 2), 0.3f, 3f);
@@ -445,7 +563,8 @@ namespace ConductorChaos.Playground
 
         private void OnDisconnected(ulong clientId)
         {
-            if (IsHost || Phase == SessionPhase.Offline) return;
+            if (IsHost) { crewNames.Remove(clientId); return; }
+            if (Phase == SessionPhase.Offline) return;
             ResetSession(string.IsNullOrEmpty(manager.DisconnectReason) ? "Verbinding met de host verbroken." : manager.DisconnectReason);
             returningToLobby = SceneManager.GetActiveScene().name != LobbyScene;
         }
