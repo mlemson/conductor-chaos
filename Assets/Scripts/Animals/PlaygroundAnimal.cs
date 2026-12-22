@@ -219,8 +219,11 @@ namespace ConductorChaos.Animals
 
         public override void OnNetworkSpawn()
         {
-            if (!IsServer && TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
-                TrainDrive.AlignInterpolation(sync);
+            if (TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync))
+            {
+                if (IsServer && !sync.SwitchTransformSpaceWhenParented) sync.UseUnreliableDeltas = true;
+                if (!IsServer) TrainDrive.AlignInterpolation(sync);
+            }
             if (IsServer) transportHull.Value = transportAnimal;
             if (transportHull.Value) ConfigureTransportHull();
             body = GetComponent<Rigidbody>();

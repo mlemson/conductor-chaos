@@ -65,6 +65,7 @@ namespace ConductorChaos.Playground
                 if (train && train.IsSpawned && train.micHolder.Value == client) return true;
             return false;
         }
+        // Relative to the locomotive, so a resting shovel costs nothing while driving and never trails behind on clients.
         private readonly NetworkVariable<Vector3> shovelPosition = new();
         private readonly NetworkVariable<Quaternion> shovelRotation = new(Quaternion.identity);
         [SerializeField] private bool startWithCoupledWagons;
@@ -112,6 +113,7 @@ namespace ConductorChaos.Playground
         private Transform shovel, shovelLoad, coalScoopPoint, fireboxFeedPoint, fireboxFlame;
         private Transform shovelParent;
         private Rigidbody shovelBody;
+        private Pose shownShovel;
         private SphereCollider shovelGrip;
         private BoxCollider shovelBlade, addedCoalBinCollider;
         private readonly BoxCollider[] shovelRims = new BoxCollider[3];
@@ -125,6 +127,7 @@ namespace ConductorChaos.Playground
         private MeshFilter cabin;
         private TrainSteamEffects steamEffects;
         private readonly List<Rigidbody> coalBodies = new();
+        private readonly List<Rigidbody> looseCoal = new();
         private readonly List<Vector3> coalHomes = new();
         private readonly List<Quaternion> coalHomeRotations = new();
         private readonly List<float> coalRespawnTimes = new();
@@ -818,7 +821,7 @@ namespace ConductorChaos.Playground
             UpdateEndDoors();
             CarryRidingParts();
             UpdateCoal();
-            looseItems.Step(this, canStoke && !shovelHeld ? shovelBody : null);
+            looseItems.Step(this, canStoke && !shovelHeld ? shovelBody : null, looseCoal);
         }
 
         private readonly LooseItems looseItems = new();
@@ -2341,6 +2344,7 @@ namespace ConductorChaos.Playground
             shovelParent = shovel.parent;
             shovelStartPosition = transform.InverseTransformPoint(shovel.position);
             shovelStartRotation = Quaternion.Inverse(transform.rotation) * shovel.rotation;
+            shownShovel = new Pose(shovelStartPosition, shovelStartRotation);
             Vector3 bladeDirection = Vector3.ProjectOnPlane(shovelLoad.localPosition, Vector3.up);
             shovelBladeRotation = Quaternion.LookRotation(bladeDirection, Vector3.up);
             originalShovelColliders = shovel.GetComponentsInChildren<Collider>(true);
@@ -2378,8 +2382,17 @@ namespace ConductorChaos.Playground
             firelight.range = 0.9f;
             if (!IsServer) return;
             fuel.Value = StartingFuel;
-            shovelPosition.Value = shovelBody.position;
-            shovelRotation.Value = shovelBody.rotation;
+            ShareShovel(shovelBody.position, shovelBody.rotation);
+        }
+
+        private void ShareShovel(Vector3 position, Quaternion rotation)
+        {
+            Quaternion toTrain = Quaternion.Inverse(body.rotation);
+            position = toTrain * (position - body.position);
+            rotation = toTrain * rotation;
+            if ((position - shovelPosition.Value).sqrMagnitude < .002f * .002f && Quaternion.Angle(rotation, shovelRotation.Value) < .5f) return;
+            shovelPosition.Value = position;
+            shovelRotation.Value = rotation;
         }
 
         private void FindCoalStockOnWagons()
@@ -2423,8 +2436,7 @@ namespace ConductorChaos.Playground
                 shovelBody.MovePosition(handPosition);
                 rotation = Quaternion.RotateTowards(shovelBody.rotation, rotation, 360f * Time.fixedDeltaTime);
                 shovelBody.MoveRotation(rotation);
-                shovelPosition.Value = handPosition;
-                shovelRotation.Value = rotation;
+                ShareShovel(handPosition, rotation);
                 return;
             }
             if (shovelHeld)
@@ -2435,8 +2447,7 @@ namespace ConductorChaos.Playground
                 shovelBody.isKinematic = false;
                 shovelBody.linearVelocity = shovelReleaseVelocity;
             }
-            shovelPosition.Value = shovelBody.position;
-            shovelRotation.Value = shovelBody.rotation;
+            ShareShovel(shovelBody.position, shovelBody.rotation);
         }
 
         private void SetShovelHolderCollisions(bool ignore)
@@ -2454,6 +2465,7 @@ namespace ConductorChaos.Playground
 
         private void UpdateCoal()
         {
+            looseCoal.Clear();
             if (!canStoke) return;
             Vector3 mouth = Vector3.Lerp(fireboxFeedPoint.position, fireboxFlame.position, 0.42f);
             Pose source = CoalSourcePose();
@@ -2506,6 +2518,9 @@ namespace ConductorChaos.Playground
                                 relative.sqrMagnitude < 0.12f * 0.12f && spin.sqrMagnitude < 0.8f * 0.8f;
                     coalCalmTime[i] = calm ? coalCalmTime[i] + Time.fixedDeltaTime : 0f;
                     if (coalCalmTime[i] > 0.6f) SleepCoal(i);
+                    // Spilled coal rides along on the floor; coal in the bin, in a hand or on the shovel moves freely.
+                    else if (!derailed && !coalBinLocal.Contains(local) && !CoalIsHeld(coal) &&
+                        (shovelBounds.ClosestPoint(position) - position).sqrMagnitude > .15f * .15f) looseCoal.Add(coal);
                 }
                 bool inFire = doorAngle.Value >= 50f &&
                               (coal.position - mouth).sqrMagnitude < 0.23f * 0.23f;
@@ -2518,6 +2533,7 @@ namespace ConductorChaos.Playground
                         coalSurge = Mathf.Min(.65f, coalSurge + .16f);
                     }
                     WakeCoal(i);
+                    looseCoal.Remove(coal);
                     coal.gameObject.SetActive(false);
                     coalRespawnTimes[i] = Time.time + 2.5f;
                 }
@@ -2595,8 +2611,9 @@ namespace ConductorChaos.Playground
             if (!IsServer)
             {
                 float follow = 1f - Mathf.Exp(-24f * Time.deltaTime);
-                shovel.SetPositionAndRotation(Vector3.Lerp(shovel.position, shovelPosition.Value, follow),
-                    Quaternion.Slerp(shovel.rotation, shovelRotation.Value, follow));
+                shownShovel = new Pose(Vector3.Lerp(shownShovel.position, shovelPosition.Value, follow),
+                    Quaternion.Slerp(shownShovel.rotation, shovelRotation.Value, follow));
+                shovel.SetPositionAndRotation(transform.position + transform.rotation * shownShovel.position, transform.rotation * shownShovel.rotation);
                 // kolen hangen op clients altijd aan hun wagen; de pose is relatief, dus rijden ze zonder naijlen mee
                 for (int i = 0; i < coalBodies.Count && i < coalPoses.Count; i++)
                 {

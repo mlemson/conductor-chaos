@@ -544,9 +544,13 @@ namespace ConductorChaos.Playground
             }
             if (Time.time < nextPose) return;
             nextPose = Time.time + 0.05f;
-            if (leftArm) leftArmPose.Value = leftArm.transform.localRotation;
-            if (rightArm) rightArmPose.Value = rightArm.transform.localRotation;
-            if (legs != null) { leftLegPose.Value = legs.LeftRotation; rightLegPose.Value = legs.RightRotation; }
+            if (leftArm) PlaygroundControls.SharePose(leftArmPose, leftArm.transform.localRotation);
+            if (rightArm) PlaygroundControls.SharePose(rightArmPose, rightArm.transform.localRotation);
+            if (legs != null)
+            {
+                PlaygroundControls.SharePose(leftLegPose, legs.LeftRotation);
+                PlaygroundControls.SharePose(rightLegPose, legs.RightRotation);
+            }
         }
 
         private void FollowWagonFloor(Rigidbody floor)

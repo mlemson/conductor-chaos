@@ -13,7 +13,8 @@ namespace ConductorChaos.Playground
 {
     internal sealed class LooseItems
     {
-        private const float FloorGrip = 14f, SpinGrip = 60f, MaxSlip = 2.5f, LostDistance = 30f;
+        // Een knik in het spoor geeft losse spullen een tik van zo'n 2,5 m/s; daarboven moet de vloer ze dus nog vasthouden.
+        private const float FloorGrip = 14f, SpinGrip = 60f, MaxSlip = 6f, LostDistance = 30f;
         private readonly List<Rigidbody> items = new();
         private readonly Dictionary<Rigidbody, Collider[]> shapes = new();
         private readonly Dictionary<Rigidbody, Rigidbody> floors = new();
@@ -28,7 +29,7 @@ namespace ConductorChaos.Playground
             !item.GetComponentInParent<PlaygroundPlayer>() && !item.GetComponentInParent<PlaygroundPassenger>() &&
             !item.GetComponentInParent<PlaygroundAnimal>();
 
-        internal void Step(TrainDrive train, Rigidbody shovel)
+        internal void Step(TrainDrive train, Rigidbody shovel, List<Rigidbody> coal)
         {
             if (Time.time >= nextScan)
             {
@@ -37,6 +38,7 @@ namespace ConductorChaos.Playground
             }
             foreach (var item in items)
                 if (item && !item.isKinematic) Carry(train, item);
+            foreach (var piece in coal) Carry(train, piece);
         }
 
         private void Scan(TrainDrive train, Rigidbody shovel)
@@ -46,7 +48,12 @@ namespace ConductorChaos.Playground
             foreach (var net in train.NetworkManager.SpawnManager.SpawnedObjectsList)
             {
                 if (!net || !net.TryGetComponent<Rigidbody>(out var item)) continue;
-                if (IsLoose(item)) items.Add(item);
+                if (IsLoose(item))
+                {
+                    items.Add(item);
+                    // Net als de wagon: een verloren pakket mag nieuwere posities niet tegenhouden, anders verspringt het voorwerp in de trein.
+                    if (net.TryGetComponent<NetworkTransform>(out var sync) && !sync.SwitchTransformSpaceWhenParented) sync.UseUnreliableDeltas = true;
+                }
                 if (!ReturnsToTrain(item)) continue;
                 float distance = train.DistanceToTrain(item.position);
                 if (distance < 5f && train.ServiceSpeed > 1f) rode.Add(item);

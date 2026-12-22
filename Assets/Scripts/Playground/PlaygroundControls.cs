@@ -5,6 +5,12 @@ namespace ConductorChaos.Playground
 {
     internal static class PlaygroundControls
     {
+        /// <summary>Server: share a limb pose only once it visibly changed. Physics keeps idle limbs trembling a little.</summary>
+        internal static void SharePose(Unity.Netcode.NetworkVariable<Quaternion> shared, Quaternion pose)
+        {
+            if (Quaternion.Angle(shared.Value, pose) > 1.5f) shared.Value = pose;
+        }
+
         public const float DefaultCameraDistance = 4f;
         public const float FirstPersonDistance = 0.8f;
         public const float GripPalmOffset = 0.05f;

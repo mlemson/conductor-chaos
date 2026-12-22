@@ -772,13 +772,13 @@ namespace ConductorChaos.Playground
             }
             if (Time.time >= nextPose)
             {
-                leftPose.Value = left.LocalRotation;
-                rightPose.Value = right.LocalRotation;
+                PlaygroundControls.SharePose(leftPose, left.LocalRotation);
+                PlaygroundControls.SharePose(rightPose, right.LocalRotation);
                 armStretch.Value = new Vector2(left.Stretch, right.Stretch);
                 if (legs != null)
                 {
-                    leftLegPose.Value = legs.LeftRotation;
-                    rightLegPose.Value = legs.RightRotation;
+                    PlaygroundControls.SharePose(leftLegPose, legs.LeftRotation);
+                    PlaygroundControls.SharePose(rightLegPose, legs.RightRotation);
                 }
                 nextPose = Time.time + 0.05f;
             }
