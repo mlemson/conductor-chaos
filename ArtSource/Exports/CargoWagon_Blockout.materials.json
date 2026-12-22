@@ -1,10 +1,10 @@
 {
   "model": "CargoWagon_Blockout",
   "stats": {
-    "parts": 30,
-    "tris": 33472,
-    "verts": 17556,
-    "materials": 24
+    "parts": 33,
+    "tris": 34468,
+    "verts": 18430,
+    "materials": 27
   },
   "repairPoints": [
     "DoorLatch",
@@ -188,6 +188,60 @@
       "opts": {
         "cells": 0.0,
         "grime": 0.0,
+        "cellSize": 0.8
+      }
+    },
+    "M_Freight_Container": {
+      "base": "#C54D3E",
+      "ramp": [
+        "#5E271F",
+        "#8D3432",
+        "#C54D3E",
+        "#DA523F",
+        "#FC7C69"
+      ],
+      "rampShift": 0.0,
+      "smoothness": 0.25,
+      "opts": {
+        "paint": 1.4,
+        "grime": 1.0,
+        "cells": 0.55,
+        "cellSize": 0.8
+      }
+    },
+    "M_Freight_ContainerLow": {
+      "base": "#5E271F",
+      "ramp": [
+        "#5E271F",
+        "#8D3432",
+        "#C54D3E",
+        "#DA523F",
+        "#FC7C69"
+      ],
+      "rampShift": -0.05,
+      "smoothness": 0.25,
+      "opts": {
+        "paint": 1.2,
+        "grime": 1.0,
+        "cells": 0.55,
+        "cellSize": 0.8
+      }
+    },
+    "M_Freight_ContainerIn": {
+      "base": "#8D3432",
+      "ramp": [
+        "#5E271F",
+        "#8D3432",
+        "#C54D3E",
+        "#DA523F",
+        "#FC7C69"
+      ],
+      "rampShift": -0.25,
+      "smoothness": 0.15,
+      "opts": {
+        "paint": 0.8,
+        "grime": 1.0,
+        "cells": 0.55,
         "cellSize": 0.8
       }
     },

@@ -24,13 +24,36 @@ namespace ConductorChaos.Stations
         public override bool IsConfigured => passenger && outside && doorway && seat && destination;
         public Transform Doorway => doorway;
 
-        private void Start()
+        private TextMesh nameTag;
+
+        // Vóór het spawnen: de server kiest dan meteen de vaste kleding van oma of opa.
+        private void Awake()
         {
             if (!passenger) return;
             if (IsGrandpa) passenger.name = "Opa";
-            if (passenger.TryGetComponent<PlaygroundPassenger>(out var npc)) npc.EnableEscortSupport();
-            if (passenger.transform.childCount > 0)
+            if (passenger.TryGetComponent<PlaygroundPassenger>(out var npc)) npc.MakeEscort();
+        }
+
+        private void Start()
+        {
+            if (passenger && passenger.transform.childCount > 0)
                 CharacterFace.OnModel(passenger.transform.GetChild(0));
+        }
+
+        // Naam boven het hoofd zolang de opdracht loopt, zodat niemand een andere oudere reiziger meeneemt.
+        private void LateUpdate()
+        {
+            var run = ServiceRun.Active;
+            var camera = Camera.main;
+            bool shown = passenger && camera && run && run.gameObject.scene == gameObject.scene &&
+                System.Linq.Enumerable.Contains(run.ActiveObjectives, this) && run.ProgressOf(this) < Target;
+            if (nameTag) nameTag.gameObject.SetActive(shown);
+            if (!shown) return;
+            if (!nameTag) nameTag = Chaos.RaincoatLook.Label(transform, IsGrandpa ? "Opa" : "Oma", Vector3.zero);
+            Vector3 above = passenger.position + Vector3.up * 1.55f;
+            nameTag.transform.SetPositionAndRotation(above, camera.transform.rotation);
+            // Ook van een afstand leesbaar.
+            nameTag.transform.localScale = Vector3.one * Mathf.Clamp(Vector3.Distance(above, camera.transform.position) / 4f, 1f, 8f);
         }
 
         public override void BeginOnServer()
@@ -47,7 +70,10 @@ namespace ConductorChaos.Stations
             if (trainStoppedAtDestination && travelled && !aboard)
             {
                 Vector3 offset = passenger.position - destination.position;
-                if (Mathf.Abs(offset.y) <= .75f && Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= 2f * 2f)
+                // Overal op het eindperron is goed, niet alleen vlak bij het afgesproken punt.
+                var platform = ServiceRun.Active && ServiceRun.Active.Arrival ? ServiceRun.Active.Arrival.Platform : null;
+                if (Mathf.Abs(offset.y) <= .75f && (Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= 2f * 2f ||
+                    ServiceStation.Contains(platform, passenger.position + Vector3.up * .3f)))
                     delivered = true;
             }
             return delivered ? 2 : aboard || travelled ? 1 : 0;

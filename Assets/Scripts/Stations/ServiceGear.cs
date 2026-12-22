@@ -217,10 +217,12 @@ namespace ConductorChaos.Stations
         internal void Release(Transform gripHand)
         {
             if (hand != gripHand) return;
+            Vector3 velocity = holder ? holder.CarryVelocity : Vector3.zero;
             hand = null;
             holder = null;
             body.isKinematic = false;
             body.detectCollisions = true;
+            body.linearVelocity = velocity; // keep riding along when dropped in a moving train
         }
 
         private void FixedUpdate()

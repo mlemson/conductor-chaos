@@ -16,8 +16,20 @@ namespace ConductorChaos.Playground
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
-            if (Application.isBatchMode || SceneManager.GetActiveScene().name != "TrainPlayground") return;
-            new GameObject("Ambient dust").AddComponent<AmbientDust>();
+            if (Application.isBatchMode) return;
+            SceneManager.sceneLoaded -= SceneLoaded;
+            SceneManager.sceneLoaded += SceneLoaded;
+            SceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+        }
+
+        // Every level replaces the scene and its objects. Snow and sandstorms bring their own particles.
+        private static void SceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (!Nature.AtmosphericPerspective.IsGameScene(scene) ||
+                scene.name is Stations.ServiceRun.FourthLevelScene or Stations.ServiceRun.SeventhLevelScene) return;
+            var dust = new GameObject("Ambient dust");
+            SceneManager.MoveGameObjectToScene(dust, scene);
+            dust.AddComponent<AmbientDust>();
         }
 
         private void Start()

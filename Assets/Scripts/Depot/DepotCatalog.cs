@@ -94,7 +94,7 @@ namespace ConductorChaos.Depot
                 Seats = 8, Sprite = "regional", Weight = 1, Breakdowns = new string[0] },
             new WagonInfo { Kind = WagonKind.Flatbed, Name = "Open goederenwagon", Capacity = "Kratten in de open bak", Category = CategoryGoods,
                 Crates = 4, Sprite = "flatbed", Weight = 1, Breakdowns = new string[0] },
-            new WagonInfo { Kind = WagonKind.Cargo, Name = "Gesloten goederenwagon", Capacity = "Kratten binnen, doorloopbaar", Category = CategoryGoods,
+            new WagonInfo { Kind = WagonKind.Cargo, Name = "Gesloten goederenwagon", Capacity = "Lege laadruimte met grote schuifdeuren", Category = CategoryGoods,
                 Crates = 4, Sprite = "cargo", Weight = 1, Breakdowns = new[] { "Grendelkast", "Aspot", "Remslang" } },
             new WagonInfo { Kind = WagonKind.Cattle, Name = "Veewagen", Capacity = "Hooi en ruimte voor dieren", Category = CategoryAnimals,
                 Animals = 3, Sprite = "cattle", Cost = 600, Weight = 1, Breakdowns = new string[0] },

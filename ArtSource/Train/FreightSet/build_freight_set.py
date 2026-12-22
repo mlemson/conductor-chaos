@@ -7,8 +7,9 @@ TankWagon_Blockout — ketelwagon (olie/water): donkergroene ketel met bolle kop
   dicht in het model) en vloeistofspiegel `TankLiquid` (schuift langs lokale Y: 0 = vol, -1,2 = leeg). Onderhoudspunten: `RepairPoint_Valve` (lekkende afsluiter met geel
   handwiel, perronkant), `RepairPoint_AxleBox`, `RepairPoint_BrakeHose`.
 
-CargoWagon_Blockout — moderne gesloten goederenwagon (schuifwandwagen): blauwe bak met ribben en gele bies, gewelfd
-  lichtgrijs dak, binnen doorloopbaar langs kratten, gele ladder op de perronkant naar het dak.
+CargoWagon_Blockout — moderne gesloten goederenwagon: blauwe bak met ribben en gele bies, gewelfd lichtgrijs dak,
+  lege doorloopbare laadruimte, gele ladder op de perronkant naar het dak. Aan beide kanten een grote schuifdeur
+  (`SlideDoor_Near`/`SlideDoor_Far`, dicht in het model) die langs lokale X opent; TrainVehicleDoors bedient hem.
   Onderhoudspunten: `RepairPoint_DoorLatch` (grendelkast), `RepairPoint_AxleBox`, `RepairPoint_BrakeHose`.
 
 ContainerWagon_Blockout — platte wagon met een open container (issue #234): rode bak met ribben, een gele rand bovenop,
@@ -29,7 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import train_kit as tk  # noqa: E402
-from train_kit import mk, box, ZC, W, FLOOR, WALL, ROOF_TOP  # noqa: E402
+from train_kit import mk, box, ZC, W, SILL_Y, ROOF_TOP  # noqa: E402
 
 COLORS = {
     "Body": ("locker_blue", 2, 0.25, 0.0, {"paint": 1.4}),
@@ -143,29 +144,60 @@ def build_tank():
     return c
 
 
+CARGO_DOOR = (-0.95, 0.95)      # laadopening
+CARGO_DOOR_TOP = 1.86
+
+
+def cargo_door(c):
+    """Schuifdeur van de goederenwagon: stalen blad met randen en een schoor, grepen binnen en buiten, looprollen."""
+    w, h = (CARGO_DOOR[1] - CARGO_DOOR[0]) / 2 + 0.08, CARGO_DOOR_TOP - SILL_Y + 0.10
+    it, tr, low = c.m("Interact"), c.m("Trim"), c.m("BodyLow")
+    parts = [box(-w, w, 0.0, h, -0.03, 0.03, 0.02, c.m("Panel"))]
+    parts.append(tk.frame(-w + 0.10, w - 0.10, 0.10, h - 0.10, 0.09, 0.02, 0.052, 0.012, low))
+    for x in (-w / 3, w / 3):
+        parts.append(box(x - 0.035, x + 0.035, 0.11, h - 0.11, 0.02, 0.046, 0.010, low))
+    parts.append(box(-w + 0.11, w - 0.11, 0.80, 0.88, 0.02, 0.060, 0.010, c.m("Yellow")))
+    gx = w - 0.22
+    for z in (0.115, -0.085):                       # greep buiten en binnen
+        parts.append(tk.tube((gx, 0.62, z), (gx, 1.22, z), 0.028, it))
+        for y in (0.66, 1.18):
+            parts.append(box(gx - 0.022, gx + 0.022, y - 0.022, y + 0.022, min(z, 0), max(z, 0), 0.008, it))
+    for x in (-w + 0.28, w - 0.28):
+        roll = mk.cylinder(0.065, 0.05, 10, 0.01, mat=tr, axis="z")
+        roll.sharp = True
+        parts.append(roll.transform(t=(x, h + 0.045, 0.0)))
+    return mk.merge(*parts)
+
+
 def build_cargo():
     c = tk.Car("CargoWagon_Blockout", "CargoWagon", "Freight", 7.2)
     c.materials(COLORS)
     L = c.L
-    c.body([], [], (1.0, 1.7))
-    ribs = [x for x in [-3.0 + 0.6 * k for k in range(11)] if not 0.9 < x < 2.2]
+    d0, d1 = CARGO_DOOR
+    c.body([], [], (1.0, 1.7), [CARGO_DOOR], [CARGO_DOOR], door_top=CARGO_DOOR_TOP)
+    ribs = [x for x in [-3.0 + 0.6 * k for k in range(11)] if not d0 - 0.15 < x < 2.2]
     specs = [(x - 0.035, x + 0.035, 0.26, 1.88, "BodyLow", 0.040) for x in ribs]
-    specs += [(-L / 2 + 0.12, L / 2 - 0.12, 1.90, 1.99, "BodyLow", 0.055), (-L / 2 + 0.12, 0.92, 0.17, 0.25, "Yellow", 0.055),
+    specs += [(-L / 2 + 0.12, L / 2 - 0.12, 1.96, 2.04, "BodyLow", 0.055), (-L / 2 + 0.12, d0 - 0.12, 0.17, 0.25, "Yellow", 0.055),
               (2.18, L / 2 - 0.12, 0.17, 0.25, "Yellow", 0.055)]
     c.bands("Livery", specs)
-    c.add("LatchBox", c.side_panel("DoorLatch", 1.50, 0.62, w=0.72, h=0.44, mat="Yellow"))
+    c.add("LatchBox", c.side_panel("DoorLatch", 1.56, 0.62, w=0.72, h=0.44, mat="Yellow"))
     c.add("Roof", c.roof())
     c.add("RoofLadder", c.side_ladder(-3.30))
 
-    # lading langs de overkant; het gangpad aan de perronkant blijft vrij
-    zf = -W + WALL + 0.04
-    crates = []
-    for (x0, x1, h, d) in ((-3.2, -2.3, 0.90, 0.95), (-2.2, -1.2, 1.30, 0.90), (-1.1, -0.3, 0.75, 1.00), (0.2, 1.3, 1.10, 0.95),
-                           (1.4, 2.2, 0.80, 0.90), (2.3, 3.2, 1.40, 0.85)):
-        crates.append(box(x0, x1, FLOOR + 0.02, FLOOR + 0.02 + h, zf, zf + d, 0.04, c.m("Crate"), div=2))
-        xm = (x0 + x1) / 2
-        crates.append(box(xm - 0.05, xm + 0.05, FLOOR + 0.02, FLOOR + 0.045 + h, zf + 0.02, zf + d + 0.025, 0.01, c.m("Yellow")))
-    c.add("Interior", mk.merge(c.floor(), *crates))
+    # deurkader, drempel en looprail (lang genoeg om de deur helemaal open te schuiven)
+    rail0, rail1 = d0 - 2.03, d1 + 0.10
+    fixed = [tk.frame(d0, d1, 0.08, CARGO_DOOR_TOP, 0.08, -0.01, 0.05, 0.02, c.m("Yellow"), open_bottom=True),
+             box(d0 + 0.02, d1 - 0.02, 0.05, SILL_Y + 0.02, -0.14, 0.045, 0.012, c.m("Trim")),
+             box(rail0, rail1, 2.055, 2.115, 0.02, 0.17, 0.012, c.m("Trim")),
+             box(rail0, rail1, 1.99, 2.075, 0.142, 0.172, 0.010, c.m("Metal")),
+             box(rail0, rail1, 0.02, 0.09, -0.02, 0.15, 0.015, c.m("Trim"))]
+    near = mk.merge(*fixed)
+    c.add("SlideDoorTracks", mk.merge(near, tk.mirror_far(near)))
+    leaf = cargo_door(c)
+    c.add("SlideDoor_Near", leaf, (0.0, SILL_Y - 0.04, 0.10))
+    c.add("SlideDoor_Far", leaf.transform(s=(1, 1, -1)), (0.0, SILL_Y - 0.04, -W - 0.10))
+
+    c.add("Interior", c.floor())
     c.underframe((-2.30, 2.30))
     c.axle_box("AxleBox", -2.30)
     c.add("Ends", mk.merge(*c.end(1), *c.end(-1), c.hose("BrakeHose", 1)))

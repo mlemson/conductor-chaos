@@ -70,8 +70,7 @@ namespace ConductorChaos.Playground
             if (drop)
             {
                 body.isKinematic = false;
-                body.linearVelocity = holdingHand && holdingHand.TryGetComponent<Rigidbody>(out var palm)
-                    ? Vector3.ClampMagnitude(palm.linearVelocity, 8f) : Vector3.zero;
+                body.linearVelocity = holder ? holder.CarryVelocity : Vector3.zero;
             }
             holder = null;
             holdingHand = null;

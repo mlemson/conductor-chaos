@@ -16,8 +16,10 @@ namespace ConductorChaos.Playground
     {
         private enum Screen { Main, Routes, Game, Pause, Service }
         private const string FrameRateLimitKey = "ChaosUI.FrameRateLimit";
+        private const string FrameRateKey = "ChaosUI.FrameRate";
         private const int MenuFrameRate = 30;
-        private const int GameFrameRate = 60;
+        // The slider runs from 30 to 240 FPS; its last step removes the limit.
+        private const int MinimumFrameRate = 30, MaximumFrameRate = 240, FrameRateStep = 10;
 
         private static PlaygroundMenu instance;
         private Screen screen;
@@ -25,7 +27,8 @@ namespace ConductorChaos.Playground
         private RectTransform logoPanel, mainPanel, pausePanel, lobbyPanel, settingsPanel, controlsPanel, languagePanel, resetProgressPanel;
         private Text volumeText, musicVolumeText, viewDistanceText, detailDistanceText;
         private bool muted, musicEnabled;
-        private bool frameRateLimited;
+        private int frameRate; // 0 = unlimited
+        private Text frameRateText;
         private (int FrameRate, int VSync)? previousFramePacing;
         private Button playButton, resumeButton, settingsBack, controlsBack, routesBack, resetProgressButton, cancelReset;
         private RectTransform routesPanel;
@@ -63,7 +66,8 @@ namespace ConductorChaos.Playground
             muted = PlayerPrefs.GetInt("ChaosUI.Muted", 0) != 0;
             AudioListener.pause = muted;
             musicEnabled = PlayerPrefs.GetInt(ServiceMusic.MusicEnabledKey, 1) != 0;
-            frameRateLimited = PlayerPrefs.GetInt(FrameRateLimitKey, 0) != 0;
+            // Players who had the old on/off switch enabled keep their 60 FPS.
+            frameRate = PlayerPrefs.GetInt(FrameRateKey, PlayerPrefs.GetInt(FrameRateLimitKey, 0) != 0 ? 60 : 0);
             gameObject.AddComponent<ServiceMusic>();
             gameObject.AddComponent<ChaosSounds>();
             gameObject.AddComponent<TrainAnnouncer>();
@@ -115,7 +119,7 @@ namespace ConductorChaos.Playground
             ChaosUI.Switch(SettingsRow(GameLanguage.Text("Alle geluid"), .562f), "Geluid aan", V(.36f, .2f), V(.45f, .8f), !muted, on => SetMuted(!on));
             SettingsSection(GameLanguage.Text("Beeld"), "lantern", .479f);
             ChaosUI.Switch(SettingsRow(GameLanguage.Text("Camerabeweging"), .412f), "Camerabeweging aan", V(.36f, .2f), V(.45f, .8f),
-                PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
+                PlayerPrefs.GetInt("ChaosUI.CameraBob", 0) != 0, on => PlayerPrefs.SetInt("ChaosUI.CameraBob", on ? 1 : 0));
             int viewDistance = AtmosphericPerspective.ViewDistance;
             viewDistanceText = SettingsSlider(GameLanguage.Text("Zichtafstand"), .345f,
                 Mathf.InverseLerp(AtmosphericPerspective.MinimumViewDistance, AtmosphericPerspective.MaximumViewDistance, viewDistance),
@@ -126,10 +130,8 @@ namespace ConductorChaos.Playground
                 SetDetailDistance, DetailDistanceLabel(detailDistance));
             ChaosUI.Switch(SettingsRow(GameLanguage.Text("Atmosferische mist"), .211f), "Atmosferische mist aan", V(.36f, .2f), V(.45f, .8f),
                 AtmosphericPerspective.Enabled, AtmosphericPerspective.SetEnabled);
-            var frameRateRow = SettingsRow(GameLanguage.Text("FPS-limiet"), .144f);
-            ChaosUI.Switch(frameRateRow, "FPS-limiet aan", V(.36f, .2f), V(.45f, .8f), frameRateLimited, SetFrameRateLimit);
-            ChaosUI.Label(frameRateRow, "FPS-limieten", GameLanguage.Format($"Menu {MenuFrameRate} FPS · Spel {GameFrameRate} FPS"), 18,
-                ChaosUI.Paper, TextAnchor.MiddleLeft, FontStyle.Normal, V(.48f, 0f), V(.985f, 1f));
+            frameRateText = SettingsSlider(GameLanguage.Text("FPS-limiet"), .144f, frameRate == 0 ? 1f :
+                Mathf.InverseLerp(MinimumFrameRate, MaximumFrameRate + FrameRateStep, frameRate), SetFrameRateLimit, FrameRateLabel(frameRate));
             settingsBack = ChaosUI.Action(settingsPanel, "Back", GameLanguage.Text("Terug"), V(.72f, .035f), V(.965f, .125f), ChaosUI.Paper, ChaosUI.Ink, ShowLobby, 20, iconKey: "back");
             var languageRow = ChaosUI.Panel(settingsPanel, "Language", V(.035f, .043f), V(.685f, .12f),
                 Color.Lerp(ChaosUI.Navy, ChaosUI.Dark, .45f));
@@ -167,8 +169,9 @@ namespace ConductorChaos.Playground
                 { "Lopen", "W A S D", "Linker stick" },
                 { "Rondkijken en richten", "Muis", "Rechter stick" },
                 { "Linkerhand grijpen", "Linkermuisknop", "LT" },
-                { "Gereedschap loslaten", "Klik nogmaals", "Laat LT of RT los" },
                 { "Rechterhand grijpen", "Rechtermuisknop", "RT" },
+                { "Voorwerp loslaten", "Klik nogmaals", "Klik nogmaals" },
+                { "Voorwerp gooien", "Houd vast en laat los", "Houd vast en laat los" },
                 { "Cabineknop of hendel", "Richten + muisknop", "Richten + LT of RT" },
                 { "Springen", "Spatie", "A" },
                 { "Sprinten", "Shift ingedrukt", "L3 (klik linker stick)" },
@@ -563,16 +566,20 @@ namespace ConductorChaos.Playground
         private static string DetailDistanceLabel(int distance) =>
             distance == DistanceDetail.FullDetail ? GameLanguage.Text("Volledig") : $"{distance} m";
 
-        private void SetFrameRateLimit(bool enabled)
+        private void SetFrameRateLimit(float value)
         {
-            frameRateLimited = enabled;
-            PlayerPrefs.SetInt(FrameRateLimitKey, enabled ? 1 : 0);
+            int chosen = FrameRateStep * Mathf.RoundToInt(Mathf.Lerp(MinimumFrameRate, MaximumFrameRate + FrameRateStep, value) / FrameRateStep);
+            frameRate = chosen > MaximumFrameRate ? 0 : chosen;
+            PlayerPrefs.SetInt(FrameRateKey, frameRate);
+            frameRateText.text = FrameRateLabel(frameRate);
             ApplyFrameRateLimit();
         }
 
+        private static string FrameRateLabel(int limit) => limit == 0 ? GameLanguage.Text("Onbeperkt") : $"{limit} FPS";
+
         private void ApplyFrameRateLimit()
         {
-            if (!frameRateLimited)
+            if (frameRate == 0)
             {
                 RestoreFramePacing();
                 return;
@@ -580,7 +587,7 @@ namespace ConductorChaos.Playground
 
             previousFramePacing ??= (Application.targetFrameRate, QualitySettings.vSyncCount);
             QualitySettings.vSyncCount = 0; // Desktop frame rate targets need VSync disabled.
-            Application.targetFrameRate = screen == Screen.Game ? GameFrameRate : MenuFrameRate;
+            Application.targetFrameRate = screen == Screen.Game ? frameRate : MenuFrameRate;
         }
 
         private void RestoreFramePacing()

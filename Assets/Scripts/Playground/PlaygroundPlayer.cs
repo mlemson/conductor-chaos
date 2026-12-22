@@ -23,6 +23,8 @@ namespace ConductorChaos.Playground
         [SerializeField] private float reach = 1.8f;
         [SerializeField] private float jumpSpeed = 5f;
         [SerializeField] private float balanceLean = 7f;
+        [Tooltip("Upward speed per running step. Higher makes the whole character bounce.")]
+        [SerializeField, Min(0f)] private float sprintHop = .6f;
         [Header("Climb Assist")]
         [SerializeField, Min(0f)] private float climbAcceleration = 28f;
         [SerializeField, Min(0f)] private float climbUpSpeed = 2f;
@@ -53,6 +55,9 @@ namespace ConductorChaos.Playground
                 TrainPart == other.TrainPart && RightHand == other.RightHand && Anchor.Equals(other.Anchor);
         }
         private readonly NetworkVariable<GripMotion> gripMotion = new(default, NetworkVariableReadPermission.Owner);
+        private readonly NetworkVariable<byte> throwCharge = new(default, NetworkVariableReadPermission.Owner);
+        /// <summary>Hoe ver de worp van de eigen speler is opgeladen (0..1).</summary>
+        internal float ThrowCharge => throwCharge.Value / 20f;
         private readonly CarryView carryView = new();
         private readonly NetworkVariable<Vector2> armStretch = new(Vector2.one);
         private readonly NetworkVariable<Quaternion> leftLegPose = new(Quaternion.identity);
@@ -106,13 +111,23 @@ namespace ConductorChaos.Playground
         /// na een seconde weer overeind (de balansmotor staat zolang uit).</summary>
         internal void ServerSlip(Vector3 direction)
         {
+            Topple(direction, 1f);
+        }
+
+        /// <summary>Server: hard geraakt door een gegooid voorwerp. Je klapt met de worp mee om en krabbelt zelf overeind.</summary>
+        internal void ServerKnockOver(Vector3 direction) => Topple(direction, -1f);
+
+        private void Topple(Vector3 direction, float feetFirst)
+        {
             if (!IsServer || Time.time < slipUntil || !body) return;
             slipUntil = Time.time + 1.1f;
             direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
             body.AddForce(direction * 1.2f + Vector3.up * 1.6f, ForceMode.VelocityChange);
-            body.AddTorque(Vector3.Cross(direction, Vector3.up) * 9f, ForceMode.VelocityChange);
+            body.AddTorque(Vector3.Cross(direction, Vector3.up) * (9f * feetFirst), ForceMode.VelocityChange);
             legs?.ReleaseSupport();
         }
+        /// <summary>Server: snelheid van de speler, inclusief die van de trein. Wat je loslaat, beweegt eerst zo door.</summary>
+        internal Vector3 CarryVelocity => body ? body.linearVelocity : Vector3.zero;
         internal bool IsSlipping => Time.time < slipUntil;
         private float slipperyUntil, slipperyGrip = 1f, slipUntil;
 
@@ -155,17 +170,30 @@ namespace ConductorChaos.Playground
         private struct ClickGrip
         {
             private byte seen;
-            private bool dropping;
-            private float reachUntil;
+            private bool winding, dropping;
+            private float reachUntil, windingSince;
 
-            public bool Resolve(byte click, bool down, bool carrying, bool otherGrip)
+            // Second click on a carried item: a tap drops it, holding the button winds up and releasing throws.
+            public float WindUp => winding ? Mathf.InverseLerp(.18f, 1.1f, Time.unscaledTime - windingSince) : 0f;
+
+            public bool Resolve(byte click, bool down, bool carrying, bool otherGrip, out float throwPower)
             {
+                throwPower = 0f;
                 if (click == 0) { this = default; return down; }
                 if (click != seen)
                 {
                     seen = click;
-                    dropping = carrying;
+                    winding = carrying;
+                    dropping = false;
+                    windingSince = Time.unscaledTime;
                     reachUntil = Time.unscaledTime + .22f;
+                }
+                if (winding)
+                {
+                    if (down && carrying) return true;
+                    if (carrying) throwPower = WindUp;
+                    winding = false;
+                    dropping = true;
                 }
                 if (dropping) return false;
                 if (otherGrip || carrying) reachUntil = 0f;
@@ -296,9 +324,11 @@ namespace ConductorChaos.Playground
                 rightPose.Value = right.LocalRotation;
                 armStretch.Value = Vector2.one;
                 gripMotion.Value = default;
+                throwCharge.Value = 0;
             }
             if (IsOwner)
             {
+                if (!Application.isBatchMode && !GetComponent<UI.ThrowMeter>()) gameObject.AddComponent<UI.ThrowMeter>();
                 playerCamera = Camera.main;
                 if (playerCamera)
                 {
@@ -385,7 +415,7 @@ namespace ConductorChaos.Playground
                 sprint = keyboard.leftShiftKey.isPressed;
                 crouch = keyboard.leftCtrlKey.isPressed || keyboard.cKey.isPressed;
             }
-            else leftClicks = rightClicks = 0;
+            else if (!padActive) leftClicks = rightClicks = 0;
             if (padActive)
             {
                 // Squared stick response: small deflections aim finely at levers and buttons, full tilt turns quickly.
@@ -399,8 +429,8 @@ namespace ConductorChaos.Playground
                 // L3 latches sprint until the stick is released, as holding a stick click while steering is awkward.
                 if (pad.leftStickButton.wasPressedThisFrame) padSprint = true;
                 else if (stick.sqrMagnitude < 0.04f) padSprint = false;
-                if (pad.leftTrigger.isPressed && !l) leftClicks = 0;
-                if (pad.rightTrigger.isPressed && !r) rightClicks = 0;
+                if (pad.leftTrigger.wasPressedThisFrame) leftClicks = NextClick(leftClicks);
+                if (pad.rightTrigger.wasPressedThisFrame) rightClicks = NextClick(rightClicks);
                 l |= pad.leftTrigger.isPressed;
                 r |= pad.rightTrigger.isPressed;
                 jump |= pad.buttonSouth.wasPressedThisFrame;
@@ -448,10 +478,10 @@ namespace ConductorChaos.Playground
                 leftId = rightId = 0;
                 l = r = false;
             }
-            l = leftClickGrip.Resolve(leftId, l, left?.ClickCarry == true, left?.HasGrip == true);
-            r = rightClickGrip.Resolve(rightId, r, right?.ClickCarry == true, right?.HasGrip == true);
-            if (!l) { leftHeld = false; left?.Release(); }
-            if (!r) { rightHeld = false; right?.Release(); }
+            l = leftClickGrip.Resolve(leftId, l, left?.ClickCarry == true, left?.HasGrip == true, out float leftThrow);
+            r = rightClickGrip.Resolve(rightId, r, right?.ClickCarry == true, right?.HasGrip == true, out float rightThrow);
+            if (!l) { leftHeld = false; LetGo(left, right, leftThrow); }
+            if (!r) { rightHeld = false; LetGo(right, left, rightThrow); }
             if (sessionHost && sessionHost.Phase != PlaygroundHost.SessionPhase.Playing) return;
             if (!float.IsFinite(move.x) || !float.IsFinite(move.y) || !float.IsFinite(direction) || !float.IsFinite(lookPitch) ||
                 !float.IsFinite(handFocus)) return;
@@ -466,6 +496,22 @@ namespace ConductorChaos.Playground
             rightHeld = r;
             crouching = crouch;
             sprinting = sprint && !crouch;
+        }
+
+        // Server: drop the item, or throw it along the view when the click was held.
+        private void LetGo(ArmPhysics arm, ArmPhysics other, float power)
+        {
+            if (arm == null) return;
+            var item = power > 0f && arm.CanThrow ? arm.CarriedBody : null;
+            arm.Release();
+            if (!item) return;
+            if (other.CarriedBody == item) other.Release();
+            float speed = Mathf.Lerp(3.5f, Mathf.Clamp(13f / Mathf.Sqrt(Mathf.Max(.1f, item.mass)), 5f, 16f), power);
+            // The third-person camera looks down on the crew; lift the throw so it does not end at your own feet.
+            Vector3 aim = (CabAimForward + Vector3.up * Mathf.Lerp(.38f, .08f, requestedHandFocus)).normalized;
+            if (Mathf.Abs(requestedPitch) < 35f && ThrownItem.TryAimAtPerson(this, item.position, CabAimForward, speed, hits, out var direct)) aim = direct;
+            ThrownItem.Launch(item, body, CarryVelocity + aim * speed, aim);
+            ContactSoundRpc(false);
         }
 
         private void OnApplicationFocus(bool focused)
@@ -598,6 +644,10 @@ namespace ConductorChaos.Playground
                 ? legs.WalkSwing * uprightControl * 32f : 0f;
             left.WalkSwing = -swing;
             right.WalkSwing = swing;
+            left.WindUp = left.CanThrow ? leftClickGrip.WindUp : 0f;
+            right.WindUp = right.CanThrow ? rightClickGrip.WindUp : 0f;
+            byte charge = (byte)Mathf.RoundToInt(Mathf.Max(left.WindUp, right.WindUp) * 20f);
+            if (throwCharge.Value != charge) throwCharge.Value = charge;
             bool hadLeft = left.HasGrip, hadRight = right.HasGrip;
             // Een klik pakt of drukt de bediening die bij deze speler oplicht (ControlHighlight).
             aimedControl = (leftHeld && !left.ClickCarry) || (rightHeld && !right.ClickCarry) ? ControlHighlight.Aimed(this, hits) : null;
@@ -681,7 +731,7 @@ namespace ConductorChaos.Playground
                 Time.time >= nextSprintHop && Time.time - lastJump > 0.3f)
             {
                 legs.BeginSprintHop();
-                body.AddForce(Vector3.up * Mathf.Clamp(2.05f - relativeVelocity.y, 0f, 2.45f), ForceMode.VelocityChange);
+                body.AddForce(Vector3.up * Mathf.Clamp(sprintHop - relativeVelocity.y, 0f, sprintHop + .4f), ForceMode.VelocityChange);
                 nextSprintHop = Time.time + 0.32f;
             }
 
@@ -1091,7 +1141,7 @@ namespace ConductorChaos.Playground
             }
             if (!IsOwner || !playerCamera) return;
             Vector3 focus = transform.position + walkLead + Vector3.up * 0.9f;
-            if (PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) == 0)
+            if (PlayerPrefs.GetInt("ChaosUI.CameraBob", 0) == 0)
             {
                 if (!hasSmoothFocus || Mathf.Abs(focus.y - smoothFocusY) > 2f) { smoothFocusY = focus.y; smoothFocusVelocity = 0f; }
                 smoothFocusY = Mathf.SmoothDamp(smoothFocusY, focus.y, ref smoothFocusVelocity, 0.2f, Mathf.Infinity, Time.unscaledDeltaTime);
@@ -1203,10 +1253,7 @@ namespace ConductorChaos.Playground
 
             // A joint can also be attached to a door, a person, a wall or a large shared load.
             if (!item.TryGetComponent<NetworkObject>(out var net) || !net.IsSpawned ||
-                (!left.ClickCarry && !right.ClickCarry &&
-                 (item.isKinematic || item.mass > 5f || TrainVehicleDoors.IsDoor(item) ||
-                  item.GetComponent<PlaygroundPlayer>() || item.GetComponent<PlaygroundPassenger>() ||
-                  item.GetComponent<ConductorChaos.Animals.PlaygroundAnimal>()))) return pinned;
+                (!left.ClickCarry && !right.ClickCarry)) return pinned;
             motion.ObjectId = net.NetworkObjectId;
             return motion;
         }
@@ -1580,9 +1627,12 @@ namespace ConductorChaos.Playground
             public bool HoldingAimedTool => (cabGripTrain && cabGripTrain.IsShovelGrip(gripSurface)) ||
                 (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public TicketPunch HeldPunch => heldPunch && heldPunch.IsSpawned ? heldPunch : null;
-            public bool ClickCarry => HeldPunch || HoldingAimedTool || (grip && grip.connectedBody &&
-                (TrainDrive.IsCoalBody(grip.connectedBody) ||
+            public bool ClickCarry => HeldPunch || HoldingAimedTool || (grip && grip.connectedBody && !cabGripTrain &&
+                (LooseItems.IsHandheld(grip.connectedBody) ||
                  ServiceRun.Active && ServiceRun.Active.IsHandLuggage(grip.connectedBody)));
+            // The shovel belongs to the cab and the fuel nozzle hangs on its hose.
+            public bool CanThrow => ClickCarry && !cabGripTrain && !(heldServiceGear && heldServiceGear.Kind == ServiceGear.GearKind.FuelNozzle);
+            public float WindUp { get; set; }
             public Vector3 CarryAnchor => HeldPunch ? HeldPunch.GripAnchor : heldWrench ? heldWrench.GripAnchor :
                 heldServiceGear ? heldServiceGear.GripAnchor : grip ? grip.connectedAnchor : Vector3.zero;
             public Rigidbody CarriedBody => HeldPunch ? HeldPunch.GetComponent<Rigidbody>() :
@@ -1699,6 +1749,8 @@ namespace ConductorChaos.Playground
                 if (holdingExtinguisher) raisedAim = (raisedAim + Vector3.up * .46f).normalized;
                 if (holdingPunch) raisedAim = (raisedAim + Vector3.up * 0.28f).normalized;
                 if (!held) raisedAim = (raisedAim + Vector3.up * 0.20f).normalized;
+                // Pull the hand up and back while a throw charges, so everybody sees it coming.
+                if (WindUp > 0f) raisedAim = Vector3.Slerp(raisedAim, (Vector3.up * 1.4f - Vector3.ProjectOnPlane(lookDirection, Vector3.up)).normalized, .65f * WindUp);
                 Vector3 restDirection = rest * Vector3.down;
                 float outwardAim = Mathf.Lerp(0.55f, cabinView ? -0.25f : 0.30f, cabinView ? cabinReach : upwardAim);
                 outwardAim = Mathf.Lerp(outwardAim, .15f, wrenchDownReach);

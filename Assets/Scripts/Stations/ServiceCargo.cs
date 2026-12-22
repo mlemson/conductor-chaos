@@ -88,10 +88,7 @@ namespace ConductorChaos.Stations
             {
                 if (!piece) continue;
                 if (wagon && IsLevelOneSuitcase && travelled.Contains(piece)) RecoverBelowTerrain(piece, wagon);
-                bool onFloor = wagon && HasWagonFloor(piece, wagon);
-                bool inBay = Overlaps(cargoBay, piece);
-                if (inBay) aboard.Add(piece);
-                if (onFloor && (inBay || IsLevelOneSuitcase)) CarryRestingCargo(piece, wagon);
+                if (Overlaps(cargoBay, piece)) aboard.Add(piece);
             }
         }
 
@@ -104,9 +101,7 @@ namespace ConductorChaos.Stations
             {
                 if (!piece) continue;
                 if (fallback && IsLevelOneSuitcase && travelled.Contains(piece)) RecoverBelowTerrain(piece, fallback);
-                Rigidbody support = TrainFloorUnder(piece);
-                if (support || InsideTrain(piece)) aboard.Add(piece);
-                if (support) CarryRestingCargo(piece, support);
+                if (TrainFloorUnder(piece) || InsideTrain(piece)) aboard.Add(piece);
             }
         }
 
@@ -185,22 +180,6 @@ namespace ConductorChaos.Stations
             return null;
         }
 
-        private void CarryRestingCargo(Rigidbody piece, Rigidbody wagon)
-        {
-            if (piece.isKinematic || piece.angularVelocity.sqrMagnitude > 16f || Held(piece)) return;
-
-            Vector3 floorVelocity = TrainDrive.GuidedBodyVelocity(wagon, piece.worldCenterOfMass);
-            Vector3 slip = floorVelocity - piece.linearVelocity;
-            Vector3 up = wagon.rotation * Vector3.up;
-            Vector3 horizontalSlip = Vector3.ProjectOnPlane(slip, up);
-            // A shove, a hard curve or loss of floor contact can still send the luggage sliding.
-            float grip = UsesFreightWagon ? 1.35f : 1f;
-            if (horizontalSlip.sqrMagnitude > grip * grip || Mathf.Abs(Vector3.Dot(slip, up)) > .8f) return;
-            // Give a supported bag the floor velocity, including on rising track, with bounded acceleration.
-            float friction = UsesFreightWagon ? 9f : 7f;
-            piece.AddForce(Vector3.ClampMagnitude(slip, friction * Time.fixedDeltaTime), ForceMode.VelocityChange);
-        }
-
         internal static bool Held(Rigidbody piece)
         {
             foreach (var player in PlaygroundPlayer.SpawnedPlayers)
@@ -253,22 +232,6 @@ namespace ConductorChaos.Stations
             if (!travelling || !travelled.Contains(suitcase) || aboard.Contains(suitcase)) return 0;
             position = suitcase.position;
             return 1;
-        }
-
-        private bool HasWagonFloor(Rigidbody piece, Rigidbody wagon)
-        {
-            if (!pieceColliders.TryGetValue(piece, out var colliders)) return false;
-            Vector3 center = piece.worldCenterOfMass;
-            float bottom = center.y;
-            foreach (var collider in colliders)
-                if (collider && collider.enabled && !collider.isTrigger)
-                    bottom = Mathf.Min(bottom, collider.bounds.min.y);
-            int count = Physics.SphereCastNonAlloc(center, .09f, Vector3.down, supportHits, center.y - bottom + .08f,
-                ~0, QueryTriggerInteraction.Ignore);
-            Vector3 up = wagon.rotation * Vector3.up;
-            for (int i = 0; i < count; i++)
-                if (supportHits[i].rigidbody == wagon && Vector3.Dot(supportHits[i].normal, up) > .65f) return true;
-            return false;
         }
 
         // Only the server observes transported cargo, and only while the train is moving.

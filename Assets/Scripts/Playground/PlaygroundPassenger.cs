@@ -82,7 +82,22 @@ namespace ConductorChaos.Playground
         /// <summary>Hoe koud (0..1), zoals de server het doorgeeft.</summary>
         internal float Cold => coldPercent.Value / 100f;
 
-        internal void EnableEscortSupport() => escortSupport = true;
+        /// <summary>Oma of opa van de begeleidopdracht: vaste kleding die geen andere reiziger in dit level draagt.</summary>
+        internal void MakeEscort() => escortSupport = true;
+        internal bool IsEscort => escortSupport;
+        private const int ElderlyKind = 2, GrandpaLook = 1;
+        private int EscortLook => gameObject.scene.name == Stations.ServiceRun.FourthLevelScene ? GrandpaLook : 0;
+
+        /// <summary>Server: hard geraakt door een gegooid voorwerp. Staande reizigers vallen om en krabbelen zelf overeind.</summary>
+        internal void ServerKnockOver(Vector3 direction)
+        {
+            if (!IsServer || !body || body.isKinematic) return;
+            direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+            toppledUntil = Time.time + .7f;
+            body.AddForce(direction * 1.2f + Vector3.up * 1.4f, ForceMode.VelocityChange);
+            body.AddTorque(Vector3.Cross(Vector3.up, direction) * 8f, ForceMode.VelocityChange);
+        }
+        private float toppledUntil;
         /// <summary>Zit op zijn plek in de wagon (Onboard Chaos: alleen zittende reizigers bestellen koffie).</summary>
         internal bool IsSeated => seated;
         internal bool CanGripFromSeat => assignedCoach && (seated || boarding) && !IsFrozen;
@@ -152,7 +167,14 @@ namespace ConductorChaos.Playground
             if (IsServer)
             {
                 int availableLooks = wardrobe ? wardrobe.LookCount(kind) : 0;
-                look.Value = (byte)(costumeLook < 0 ? Random.Range(0, availableLooks + 1) : Mathf.Min(costumeLook, availableLooks));
+                int chosen = costumeLook;
+                if (escortSupport) chosen = EscortLook;
+                else if (chosen < 0)
+                {
+                    chosen = Random.Range(0, availableLooks + 1);
+                    if (kind == ElderlyKind && chosen == EscortLook) chosen = availableLooks;
+                }
+                look.Value = (byte)Mathf.Min(chosen, availableLooks);
             }
             if (wardrobe && model) wardrobe.Dress(model, kind, look.Value);
             Transform left = null, right = null;
@@ -495,7 +517,7 @@ namespace ConductorChaos.Playground
             bool grounded = floor.collider;
             if (escortSupport || assignedCoach) FollowWagonFloor(floor.rigidbody);
             bool upright = Vector3.Dot(body.rotation * Vector3.up, Vector3.up) > 0.55f;
-            bool standing = grounded && upright && !frozen.Value;          // bevroren: stijf, geen evenwicht meer
+            bool standing = grounded && upright && !frozen.Value && Time.time >= toppledUntil;          // bevroren: stijf, geen evenwicht meer
             if (!body.isKinematic)
             {
                 float turn = standing && (body.linearVelocity - ridingVelocity).sqrMagnitude < .09f ? GazeTurn() : 0f;

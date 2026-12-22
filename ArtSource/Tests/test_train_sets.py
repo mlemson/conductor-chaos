@@ -26,7 +26,7 @@ MODELS = {
     "ModernCoach_Closed_Blockout": (["Aircon", "AxleBox", "BrakeHose"], None, "RoofLadder"),
     "FuturisticCoach_Closed_Blockout": (["Cooler", "AxleBox", "BrakeHose"], None, "RoofLadder"),
     "TankWagon_Blockout": (["Valve", "AxleBox", "BrakeHose"], "TankHatch", "RoofLadder"),
-    "CargoWagon_Blockout": (["DoorLatch", "AxleBox", "BrakeHose"], None, "RoofLadder"),
+    "CargoWagon_Blockout": (["DoorLatch", "AxleBox", "BrakeHose"], "SlideDoor_Near", "RoofLadder"),
 }
 
 
@@ -60,6 +60,8 @@ def main():
             need += ["TankLiquid"]
         else:
             need += ["EndDoorLeaf_L_Front", "EndDoorLeaf_R_Front", "EndDoorLeaf_L_Rear", "EndDoorLeaf_R_Rear"]
+        if "Cargo" in model:
+            need += ["SlideDoor_Far", "SlideDoorTracks"]
         if "_Closed" in model and any(n.startswith("SideDoor") for n in names):
             fails.append(f"{model}: gesloten versie heeft toch een zijdeur")
         fails += [f"{model}: knoop {n} ontbreekt" for n in need if n not in names]

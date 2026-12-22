@@ -818,6 +818,18 @@ namespace ConductorChaos.Playground
             UpdateEndDoors();
             CarryRidingParts();
             UpdateCoal();
+            looseItems.Step(this, canStoke && !shovelHeld ? shovelBody : null);
+        }
+
+        private readonly LooseItems looseItems = new();
+
+        /// <summary>Afstand van een punt tot het dichtstbijzijnde voertuig van deze trein (hart van het voertuig).</summary>
+        internal float DistanceToTrain(Vector3 point)
+        {
+            float nearest = (body.position - point).sqrMagnitude;
+            foreach (var wagon in coupledWagons)
+                if (wagon) nearest = Mathf.Min(nearest, (wagon.position - point).sqrMagnitude);
+            return Mathf.Sqrt(nearest);
         }
 
         // Lever, firebox door and door leaves are kinematic child bodies that the hierarchy only teleports along. Without

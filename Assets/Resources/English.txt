@@ -226,7 +226,7 @@ Kopieer code	Copy code
 Koppel	Couple
 Korte oefenrit	Short training run
 Korte rit	Short run
-Kratten binnen, doorloopbaar	Space for crates inside, with a walkway through
+Lege laadruimte met grote schuifdeuren	Empty cargo space with large sliding doors
 Kratten in de open bak	Space for crates in the open bed
 Kratvakken	Crate slots
 Laad de rode koffer in de wagon. Los die na aankomst in het groene bagagevak.	Load the red suitcase into the carriage. On arrival, unload it into the green luggage area.
@@ -249,7 +249,7 @@ Mastervolume	Master volume
 Max. wagons	Max wagons
 Max. {0} wagons · snelheid {1} / 5	Max {0} wagons · speed {1} / 5
 Meerdere opdrachten en incidenten onderweg.	Multiple objectives and incidents along the way.
-Menu {0} FPS · Spel {1} FPS	Menu {0} FPS · Game {1} FPS
+Onbeperkt	Unlimited
 Met verboden vracht eindigt de rit.	Taking prohibited freight ends the run.
 Mijn treinen	My trains
 Mijn wagons	My wagons
@@ -624,8 +624,11 @@ Tijdbonus	Time bonus
 Haal brons om verder te gaan	Earn bronze to advance
 Opdrachten   {0}/{1}	Objectives   {0}/{1}
 Probeer opnieuw en haal minstens brons om verder te gaan.	Try again and earn at least bronze to advance.
-Gereedschap loslaten	Release a tool
 Klik nogmaals	Click again
-Laat LT of RT los	Release LT or RT
+Houd vast en laat los	Hold, then release
+Voorwerp loslaten	Drop item
+Voorwerp gooien	Throw item
+Oma	Grandma
+Opa	Grandpa
 Klik om de koffer te pakken. Klik met dezelfde knop om hem in het vak los te laten.	Click to grab the suitcase. Click the same button again to drop it in the marked area.
 Klik om de tang te pakken. Raak het kaartje met de bek en knijp met de andere muisknop.	Click to grab the punch. Touch the ticket with its jaws and squeeze with the other mouse button.

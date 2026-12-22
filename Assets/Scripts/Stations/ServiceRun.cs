@@ -31,7 +31,7 @@ namespace ConductorChaos.Stations
         {
             null,
             new[] { 450, 450 },
-            new[] { 630, 600 },
+            new[] { 780, 735 },
             new[] { 900, 845 },
             new[] { 810, 750 },
             new[] { 585, 545 },
