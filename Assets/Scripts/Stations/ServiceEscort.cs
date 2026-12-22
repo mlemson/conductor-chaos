@@ -24,8 +24,6 @@ namespace ConductorChaos.Stations
         public override bool IsConfigured => passenger && outside && doorway && seat && destination;
         public Transform Doorway => doorway;
 
-        private TextMesh nameTag;
-
         // Vóór het spawnen: de server kiest dan meteen de vaste kleding van oma of opa.
         private void Awake()
         {
@@ -38,22 +36,6 @@ namespace ConductorChaos.Stations
         {
             if (passenger && passenger.transform.childCount > 0)
                 CharacterFace.OnModel(passenger.transform.GetChild(0));
-        }
-
-        // Naam boven het hoofd zolang de opdracht loopt, zodat niemand een andere oudere reiziger meeneemt.
-        private void LateUpdate()
-        {
-            var run = ServiceRun.Active;
-            var camera = Camera.main;
-            bool shown = passenger && camera && run && run.gameObject.scene == gameObject.scene &&
-                System.Linq.Enumerable.Contains(run.ActiveObjectives, this) && run.ProgressOf(this) < Target;
-            if (nameTag) nameTag.gameObject.SetActive(shown);
-            if (!shown) return;
-            if (!nameTag) nameTag = Chaos.RaincoatLook.Label(transform, IsGrandpa ? "Opa" : "Oma", Vector3.zero);
-            Vector3 above = passenger.position + Vector3.up * 1.55f;
-            nameTag.transform.SetPositionAndRotation(above, camera.transform.rotation);
-            // Ook van een afstand leesbaar.
-            nameTag.transform.localScale = Vector3.one * Mathf.Clamp(Vector3.Distance(above, camera.transform.position) / 4f, 1f, 8f);
         }
 
         public override void BeginOnServer()

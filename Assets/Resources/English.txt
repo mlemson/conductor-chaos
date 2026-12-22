@@ -628,7 +628,5 @@ Klik nogmaals	Click again
 Houd vast en laat los	Hold, then release
 Voorwerp loslaten	Drop item
 Voorwerp gooien	Throw item
-Oma	Grandma
-Opa	Grandpa
 Klik om de koffer te pakken. Klik met dezelfde knop om hem in het vak los te laten.	Click to grab the suitcase. Click the same button again to drop it in the marked area.
 Klik om de tang te pakken. Raak het kaartje met de bek en knijp met de andere muisknop.	Click to grab the punch. Touch the ticket with its jaws and squeeze with the other mouse button.
