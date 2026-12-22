@@ -94,8 +94,8 @@ namespace ConductorChaos.Playground
             transport = GetComponent<UnityTransport>();
             // A campaign scene load can deliver a burst of object spawns and transform updates.
             transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, 1024);
-            // Lobby snapshots include player ids and display names from version 2.
-            manager.NetworkConfig.ProtocolVersion = 2;
+            // Version 3 adds the owning player's movement constraint flag.
+            manager.NetworkConfig.ProtocolVersion = 3;
             manager.NetworkConfig.TickRate = (uint)Mathf.RoundToInt(1f / Time.fixedDeltaTime);
             manager.OnClientConnectedCallback += OnConnected;
             manager.OnClientDisconnectCallback += OnDisconnected;

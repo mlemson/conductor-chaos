@@ -30,6 +30,7 @@ namespace ConductorChaos.Playground
 
         private readonly NetworkVariable<Quaternion> leftPose = new(Quaternion.identity);
         private readonly NetworkVariable<Quaternion> rightPose = new(Quaternion.identity);
+        private readonly NetworkVariable<bool> movementConstrained = new(false, NetworkVariableReadPermission.Owner);
         private readonly NetworkVariable<Vector2> armStretch = new(Vector2.one);
         private readonly NetworkVariable<Quaternion> leftLegPose = new(Quaternion.identity);
         private readonly NetworkVariable<Quaternion> rightLegPose = new(Quaternion.identity);
@@ -156,6 +157,11 @@ namespace ConductorChaos.Playground
         private float lastLeverInputAt;
         private uint inputSequence, lastInputSequence;
         private Quaternion visualRest;
+        private Vector3 visualRestPosition, walkLead, walkVelocity, previousPosition, localMove;
+        private Transform previousSupport;
+        private float lastMoveSample, lastWalking;
+        private bool localSprint;
+        private Vector2 lastMoveSent;
         private float predictedYawOffset;
         private Vector3 smoothedLean;
         private float yaw, pitch = 18f;
@@ -251,13 +257,22 @@ namespace ConductorChaos.Playground
             leftClicks = rightClicks = 0;
             leftClickGrip = rightClickGrip = default;
             predictedYawOffset = 0f;
-            if (visual) visualRest = visual.localRotation;
+            previousPosition = transform.position;
+            previousSupport = null;
+            walkLead = walkVelocity = localMove = Vector3.zero;
+            lastMoveSent = Vector2.zero;
+            if (visual)
+            {
+                visualRest = visual.localRotation;
+                visualRestPosition = visual.localPosition;
+            }
             if (left.Collider && right.Collider) Physics.IgnoreCollision(left.Collider, right.Collider);
             if (IsServer)
             {
                 leftPose.Value = left.LocalRotation;
                 rightPose.Value = right.LocalRotation;
                 armStretch.Value = Vector2.one;
+                movementConstrained.Value = false;
             }
             if (IsOwner)
             {
@@ -300,7 +315,7 @@ namespace ConductorChaos.Playground
             if (PlaygroundMenu.BlocksInput)
             {
                 leftClicks = rightClicks = 0;
-                if (lastLeft || lastRight || Time.unscaledTime >= nextInput)
+                if (lastLeft || lastRight || lastMoveSent != Vector2.zero || Time.unscaledTime >= nextInput)
                 {
                     SendInput(Vector2.zero, yaw, pitch, false, false, false, false);
                     nextInput = Time.unscaledTime + InputInterval;
@@ -370,9 +385,11 @@ namespace ConductorChaos.Playground
                 crouch |= pad.buttonEast.isPressed;
             }
             if (jump) JumpServerRpc();
-            if (Time.unscaledTime >= nextInput || l != lastLeft || r != lastRight)
+            move = Vector2.ClampMagnitude(move, 1f);
+            bool movementEdge = (move == Vector2.zero) != (lastMoveSent == Vector2.zero) || Vector2.Dot(move, lastMoveSent) < 0f;
+            if (Time.unscaledTime >= nextInput || movementEdge || l != lastLeft || r != lastRight)
             {
-                SendInput(Vector2.ClampMagnitude(move, 1f), yaw, pitch, l, r, sprint, crouch, cameraHandFocus);
+                SendInput(move, yaw, pitch, l, r, sprint, crouch, cameraHandFocus);
                 nextInput = Time.unscaledTime + InputInterval;
                 lastLeft = l;
                 lastRight = r;
@@ -383,8 +400,17 @@ namespace ConductorChaos.Playground
         // delivery would hold newer input back behind a resent packet.
         private float InputInterval => NetworkManager ? 1f / Mathf.Max(1u, NetworkManager.NetworkConfig.TickRate) : 0.02f;
 
-        private void SendInput(Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus = 0f) =>
+        private void SendInput(Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus = 0f)
+        {
+            lastMoveSent = move;
+            if (!IsServer && IsOwner)
+            {
+                localMove = Quaternion.Euler(0f, direction, 0f) * new Vector3(move.x, 0f, move.y);
+                localSprint = sprint && !crouch;
+                lastMoveSample = Time.unscaledTime;
+            }
             SendInputRpc(++inputSequence, move, direction, lookPitch, l, r, sprint, crouch, handFocus, leftClicks, rightClicks);
+        }
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Owner)]
         private void SendInputRpc(uint sequence, Vector2 move, float direction, float lookPitch, bool l, bool r, bool sprint, bool crouch, float handFocus, byte leftId, byte rightId)
@@ -554,6 +580,7 @@ namespace ConductorChaos.Playground
             aimedControl = (leftHeld && !left.ClickCarry) || (rightHeld && !right.ClickCarry) ? ControlHighlight.Aimed(this, hits) : null;
             left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right, aimedControl);
             right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left, aimedControl);
+            movementConstrained.Value = left.HasGrip || right.HasGrip || IsPanicking || Time.time < slipUntil;
             if ((!hadLeft && left.HasGrip) || (!hadRight && right.HasGrip)) PlayContact(false);
             bool climbing = ApplyClimbAssist(pulling && !jumpQueued && (leftHeld || rightHeld));
             float handPush = 0f;
@@ -573,7 +600,7 @@ namespace ConductorChaos.Playground
             RecoverFromPinch(moveDirection, recoveryGroundVelocity);
             if ((grounded || stalledTime >= 0.25f) && !jumpQueued && !left.HasGrip && !right.HasGrip)
                 StepOverTrack(moveDirection);
-            float walkSpeed = Mathf.Min(sprinting ? sprintSpeed : speed, sprinting ? 3.8f : 1.5f);
+            float walkSpeed = MoveSpeed(sprinting);
             bool stepped = false;
             if (climbing) legs?.BraceForClimb(mantling);
             if (bracing) legs?.ReleaseSupport();
@@ -1025,10 +1052,14 @@ namespace ConductorChaos.Playground
                 left.ShowRemote(leftPose.Value, armStretch.Value.x);
                 right.ShowRemote(rightPose.Value, armStretch.Value.y);
                 legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
-                if (IsOwner && visual) PredictFacing();
+                if (IsOwner && visual)
+                {
+                    PredictFacing();
+                    PredictWalking();
+                }
             }
             if (!IsOwner || !playerCamera) return;
-            Vector3 focus = transform.position + Vector3.up * 0.9f;
+            Vector3 focus = transform.position + walkLead + Vector3.up * 0.9f;
             if (PlayerPrefs.GetInt("ChaosUI.CameraBob", 1) == 0)
             {
                 if (!hasSmoothFocus || Mathf.Abs(focus.y - smoothFocusY) > 2f) { smoothFocusY = focus.y; smoothFocusVelocity = 0f; }
@@ -1120,13 +1151,86 @@ namespace ConductorChaos.Playground
             playerCamera.transform.SetPositionAndRotation(cameraPosition, look);
         }
 
+        private float MoveSpeed(bool sprint) => Mathf.Min(sprint ? sprintSpeed : speed, sprint ? 3.8f : 1.5f);
+
+        // Only the owning client's model and camera lead the replicated body. Measure progress
+        // in floor space so that the motion of a train never counts as a step by the player.
+        private void PredictWalking()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            Vector3 position = transform.position;
+            bool grounded = IsGrounded(out var floor);
+            Transform support = grounded && floor.rigidbody ? floor.rigidbody.transform : null;
+            Vector3 step = support == previousSupport
+                ? position - (support ? support.TransformPoint(previousPosition) : previousPosition) : Vector3.zero;
+            previousPosition = support ? support.InverseTransformPoint(position) : position;
+            previousSupport = support;
+            step.y = 0f;
+            bool moving = localMove.sqrMagnitude > 0.0001f && Time.unscaledTime - lastMoveSample <= 0.15f;
+            bool blocked = movementConstrained.Value || lastLeft || lastRight || usingCabinCamera ||
+                PlaygroundMenu.BlocksInput || (sessionHost && sessionHost.Phase != PlaygroundHost.SessionPhase.Playing) ||
+                transform.up.y < 0.75f || !grounded;
+            if (step.sqrMagnitude > 0.75f * 0.75f)
+            {
+                walkLead = walkVelocity = Vector3.zero;
+            }
+            else if (!blocked && !moving && Time.unscaledTime - lastWalking > 0.55f && TrainDrive.IsTrainBody(floor.rigidbody))
+            {
+                // Idle train and player snapshots can arrive a frame apart. Filter only their relative
+                // jitter, with a small bound so a shove or a change of floor is still visible.
+                walkVelocity = Vector3.zero;
+                walkLead = Vector3.ClampMagnitude((walkLead - step) * Mathf.Exp(-dt * 14f), 0.08f);
+            }
+            else if (!blocked && moving)
+            {
+                // Approximate planted footsteps. The host still resolves acceleration, falls and contact.
+                Vector3 target = localMove * (MoveSpeed(localSprint) * (localSprint ? 0.6f : 0.75f));
+                // Short taps rarely complete a full stride. Ease in from rest to avoid sliding back on release.
+                float rate = localSprint || Vector3.Dot(walkVelocity, target) < 0f ? acceleration : acceleration * 0.45f;
+                walkVelocity = Vector3.MoveTowards(walkVelocity, target, rate * dt);
+                Vector3 change = walkVelocity * dt - step;
+                float limit = localSprint ? 0.45f : 0.32f;
+                if (Vector3.Dot(change, walkLead) > 0f)
+                    change *= 1f - Mathf.InverseLerp(limit * 0.65f, limit, walkLead.magnitude);
+                walkLead = Vector3.ClampMagnitude(walkLead + change, Mathf.Max(limit, walkLead.magnitude - dt));
+                lastWalking = Time.unscaledTime;
+            }
+            else
+            {
+                // Let incoming motion catch up before easing away any residual prediction error.
+                walkVelocity = Vector3.zero;
+                float caughtUp = Mathf.Max(0f, Vector3.Dot(step, walkLead.normalized));
+                walkLead = Vector3.MoveTowards(walkLead, Vector3.zero, caughtUp);
+                if (blocked || Time.unscaledTime - lastWalking > 0.25f)
+                    walkLead *= Mathf.Exp(-dt * (blocked ? 16f : 9f));
+            }
+
+            if (walkLead.sqrMagnitude < 0.000001f) walkLead = Vector3.zero;
+            else if (bodyCapsule)
+            {
+                // Sweep the torso from the real position to prevent looking through a thin wall.
+                float radius = bodyCapsule.radius;
+                Vector3 center = transform.TransformPoint(bodyCapsule.center);
+                Vector3 axis = Vector3.up * Mathf.Max(0f, bodyCapsule.height * 0.5f - radius - 0.06f);
+                float distance = walkLead.magnitude;
+                Vector3 direction = walkLead / distance;
+                int count = Physics.CapsuleCastNonAlloc(center - axis, center + axis, radius - 0.01f,
+                    direction, hits, distance + 0.01f, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                    if (hits[i].normal.y < 0.55f && !hits[i].transform.IsChildOf(transform))
+                        distance = Mathf.Min(distance, Mathf.Max(0f, hits[i].distance - 0.01f));
+                walkLead = direction * distance;
+            }
+            visual.localPosition = visualRestPosition + transform.InverseTransformVector(walkLead);
+        }
+
         // A remote owner sees its own turn at once: the server body turns to the same yaw a round trip later, so the
         // visual leads by the difference. Not while gripping (hands are pinned server-side) or when knocked over.
         private void PredictFacing()
         {
             float upright = Mathf.InverseLerp(0.6f, 0.9f, Vector3.Dot(transform.up, Vector3.up));
             Vector3 flat = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-            float target = !lastLeft && !lastRight && flat.sqrMagnitude > 0.01f
+            float target = !movementConstrained.Value && !lastLeft && !lastRight && flat.sqrMagnitude > 0.01f
                 ? Mathf.DeltaAngle(Quaternion.LookRotation(flat).eulerAngles.y, yaw) * upright : 0f;
             predictedYawOffset = Mathf.Lerp(predictedYawOffset, target, 1f - Mathf.Exp(-25f * Time.deltaTime));
             visual.localRotation = Quaternion.Inverse(transform.rotation) * Quaternion.AngleAxis(predictedYawOffset, Vector3.up)
@@ -1160,6 +1264,7 @@ namespace ConductorChaos.Playground
         private bool CharacterVisibleFrom(Vector3 cameraPoint, Quaternion look)
         {
             Vector3 center = bodyCapsule ? bodyCapsule.bounds.center : transform.position + Vector3.up * .62f;
+            center += walkLead;
             float halfHeight = bodyCapsule ? bodyCapsule.bounds.extents.y : .62f;
             Vector3 side = look * Vector3.right * .24f;
             return Visible(center) || Visible(center + Vector3.up * (.85f * halfHeight)) ||
@@ -1220,7 +1325,11 @@ namespace ConductorChaos.Playground
         public override void OnNetworkDespawn()
         {
             spawnedPlayers.Remove(this);
-            if (visual && IsOwner && !IsServer) visual.localRotation = visualRest;
+            if (visual && IsOwner && !IsServer)
+            {
+                visual.localRotation = visualRest;
+                visual.localPosition = visualRestPosition;
+            }
             SetCameraBodyHidden(false);
             if (playerCamera)
             {
