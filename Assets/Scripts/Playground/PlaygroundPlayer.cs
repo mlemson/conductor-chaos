@@ -30,7 +30,30 @@ namespace ConductorChaos.Playground
 
         private readonly NetworkVariable<Quaternion> leftPose = new(Quaternion.identity);
         private readonly NetworkVariable<Quaternion> rightPose = new(Quaternion.identity);
-        private readonly NetworkVariable<bool> movementConstrained = new(false, NetworkVariableReadPermission.Owner);
+        // Replicate only changes to the owning player's grip. The host still owns all joints and contacts.
+        private enum GripKind : byte { Free, Pinned, Carry }
+        private struct GripMotion : INetworkSerializable, System.IEquatable<GripMotion>
+        {
+            public GripKind Kind;
+            public ulong ObjectId;
+            public int TrainPart;
+            public bool RightHand;
+            public Vector3 Anchor;
+
+            public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref Kind);
+                serializer.SerializeValue(ref ObjectId);
+                serializer.SerializeValue(ref TrainPart);
+                serializer.SerializeValue(ref RightHand);
+                serializer.SerializeValue(ref Anchor);
+            }
+
+            public bool Equals(GripMotion other) => Kind == other.Kind && ObjectId == other.ObjectId &&
+                TrainPart == other.TrainPart && RightHand == other.RightHand && Anchor.Equals(other.Anchor);
+        }
+        private readonly NetworkVariable<GripMotion> gripMotion = new(default, NetworkVariableReadPermission.Owner);
+        private readonly CarryView carryView = new();
         private readonly NetworkVariable<Vector2> armStretch = new(Vector2.one);
         private readonly NetworkVariable<Quaternion> leftLegPose = new(Quaternion.identity);
         private readonly NetworkVariable<Quaternion> rightLegPose = new(Quaternion.identity);
@@ -272,7 +295,7 @@ namespace ConductorChaos.Playground
                 leftPose.Value = left.LocalRotation;
                 rightPose.Value = right.LocalRotation;
                 armStretch.Value = Vector2.one;
-                movementConstrained.Value = false;
+                gripMotion.Value = default;
             }
             if (IsOwner)
             {
@@ -580,7 +603,7 @@ namespace ConductorChaos.Playground
             aimedControl = (leftHeld && !left.ClickCarry) || (rightHeld && !right.ClickCarry) ? ControlHighlight.Aimed(this, hits) : null;
             left.Step(leftHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, right, aimedControl);
             right.Step(rightHeld, stretchArms, aim, hits, transform, reach, pulling, firmLedgeGrip, moveDirection, cabinView, requestedHandFocus, left, aimedControl);
-            movementConstrained.Value = left.HasGrip || right.HasGrip || IsPanicking || Time.time < slipUntil;
+            if (!IsOwner) gripMotion.Value = GetGripMotion();
             if ((!hadLeft && left.HasGrip) || (!hadRight && right.HasGrip)) PlayContact(false);
             bool climbing = ApplyClimbAssist(pulling && !jumpQueued && (leftHeld || rightHeld));
             float handPush = 0f;
@@ -1049,14 +1072,22 @@ namespace ConductorChaos.Playground
             if (!IsSpawned) return;
             if (!IsServer)
             {
-                left.ShowRemote(leftPose.Value, armStretch.Value.x);
-                right.ShowRemote(rightPose.Value, armStretch.Value.y);
                 legs?.ShowRemote(leftLegPose.Value, rightLegPose.Value);
+                Vector3? anchor = null;
+                bool rightHand = false;
                 if (IsOwner && visual)
                 {
                     PredictFacing();
                     PredictWalking();
+                    var motion = gripMotion.Value;
+                    if (motion.Kind == GripKind.Carry && carryView.Item)
+                    {
+                        anchor = carryView.Item.transform.TransformPoint(motion.Anchor) + walkLead;
+                        rightHand = motion.RightHand;
+                    }
                 }
+                left.ShowRemote(leftPose.Value, armStretch.Value.x, rightHand ? null : anchor);
+                right.ShowRemote(rightPose.Value, armStretch.Value.y, rightHand ? anchor : null);
             }
             if (!IsOwner || !playerCamera) return;
             Vector3 focus = transform.position + walkLead + Vector3.up * 0.9f;
@@ -1151,6 +1182,155 @@ namespace ConductorChaos.Playground
             playerCamera.transform.SetPositionAndRotation(cameraPosition, look);
         }
 
+        private GripMotion GetGripMotion()
+        {
+            GripMotion pinned = new() { Kind = GripKind.Pinned };
+            if (IsPanicking || Time.time < slipUntil) return pinned;
+            if (!left.HasGrip && !right.HasGrip) return default;
+            var item = left.HasGrip ? left.CarriedBody : right.CarriedBody;
+            if (!item || (right.HasGrip && right.CarriedBody != item)) return pinned;
+            foreach (var other in spawnedPlayers)
+                if (other != this && other && (other.left?.CarriedBody == item || other.right?.CarriedBody == item))
+                    return pinned;
+
+            var motion = new GripMotion { Kind = GripKind.Carry, RightHand = !left.HasGrip,
+                Anchor = (left.HasGrip ? left : right).CarryAnchor };
+            if (trainDrive && trainDrive.TryGetCarryPart(item, out motion.TrainPart))
+            {
+                motion.ObjectId = trainDrive.NetworkObjectId;
+                return motion;
+            }
+
+            // A joint can also be attached to a door, a person, a wall or a large shared load.
+            if (!item.TryGetComponent<NetworkObject>(out var net) || !net.IsSpawned ||
+                (!left.ClickCarry && !right.ClickCarry &&
+                 (item.isKinematic || item.mass > 5f || TrainVehicleDoors.IsDoor(item) ||
+                  item.GetComponent<PlaygroundPlayer>() || item.GetComponent<PlaygroundPassenger>() ||
+                  item.GetComponent<ConductorChaos.Animals.PlaygroundAnimal>()))) return pinned;
+            motion.ObjectId = net.NetworkObjectId;
+            return motion;
+        }
+
+        private Rigidbody ResolveCarry(GripMotion state)
+        {
+            if (state.Kind != GripKind.Carry ||
+                !NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(state.ObjectId, out var net)) return null;
+            if (state.TrainPart == 0) return net.GetComponent<Rigidbody>();
+            return net.TryGetComponent<TrainDrive>(out var train) ? train.CarryPart(state.TrainPart) : null;
+        }
+
+        // Only offset the rendered meshes. Never move a replicated transform, Rigidbody, hitbox or joint.
+        // Some props (including coal) have their mesh on the physics root itself.
+        private sealed class CarryView
+        {
+            private readonly List<(MeshRenderer source, MeshRenderer view)> meshes = new();
+            private readonly List<Collider> shapes = new();
+            public Rigidbody Item { get; private set; }
+            private Vector3 displayedOffset;
+            public bool Ready => meshes.Count > 0;
+
+            public void Bind(Rigidbody item)
+            {
+                if (ReferenceEquals(Item, item)) return;
+                // When a moving player lets go, return the prop smoothly to its replicated pose.
+                if (!item && Item && displayedOffset != Vector3.zero) return;
+                Clear();
+                if (!item) return;
+                Item = item;
+                item.GetComponentsInChildren(false, shapes);
+                foreach (var source in item.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!source.enabled || source.forceRenderingOff || !source.TryGetComponent<MeshFilter>(out var filter) ||
+                        !filter.sharedMesh || source.GetComponentInParent<Rigidbody>() != item) continue;
+                    var child = new GameObject("Held mesh") { layer = source.gameObject.layer };
+                    child.transform.SetParent(source.transform, false);
+                    child.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                    var view = child.AddComponent<MeshRenderer>();
+                    view.sharedMaterials = source.sharedMaterials;
+                    view.shadowCastingMode = source.shadowCastingMode;
+                    view.receiveShadows = source.receiveShadows;
+                    view.renderingLayerMask = source.renderingLayerMask;
+                    source.forceRenderingOff = true;
+                    meshes.Add((source, view));
+                }
+            }
+
+            public void Present(Vector3 offset, bool carrying, float dt)
+            {
+                if (!Item) return;
+                if (!carrying)
+                {
+                    offset = Vector3.MoveTowards(displayedOffset, Vector3.zero, 2f * dt);
+                    if (offset == Vector3.zero) { Clear(); return; }
+                }
+                displayedOffset = offset;
+                foreach (var (source, view) in meshes)
+                    if (source && view)
+                    {
+                        view.enabled = source.enabled;
+                        view.transform.position = source.transform.position + offset;
+                    }
+            }
+
+            public void Clear()
+            {
+                foreach (var (source, view) in meshes)
+                {
+                    if (source) source.forceRenderingOff = false;
+                    if (view) { view.enabled = false; Object.Destroy(view.gameObject); }
+                }
+                displayedOffset = Vector3.zero;
+                meshes.Clear();
+                shapes.Clear();
+                Item = null;
+            }
+
+            public Vector3 Limit(Vector3 offset, Transform player, RaycastHit[] hits)
+            {
+                foreach (var shape in shapes)
+                {
+                    if (!shape || !shape.enabled || shape.isTrigger || shape.attachedRigidbody != Item) continue;
+                    float distance = offset.magnitude;
+                    if (distance < 0.001f) break;
+                    Bounds bounds = shape.bounds;
+                    int count = Physics.BoxCastNonAlloc(bounds.center, bounds.extents, offset / distance,
+                        hits, Quaternion.identity, distance + 0.06f, ~0, QueryTriggerInteraction.Ignore);
+                    offset = SlideAlongSurface(offset, hits, count, player, Item, bounds.center);
+                }
+                return offset;
+            }
+        }
+
+        // Ease the last few centimetres into a wall without cancelling the step parallel to it.
+        private static Vector3 SlideAlongSurface(Vector3 offset, RaycastHit[] hits, int count, Transform player, Rigidbody item, Vector3 center)
+        {
+            Vector3 direction = offset.normalized;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                if (hit.transform.IsChildOf(player) || (item && hit.rigidbody == item)) continue;
+                // A cast starting in contact reports the opposite of the cast direction, even on retreat.
+                // Don't let a teammate's swinging hand pin the carrier. Their torso still blocks the step.
+                if (hit.rigidbody && hit.rigidbody.GetComponentInParent<PlaygroundPlayer>() is { } other &&
+                    hit.rigidbody != other.body) continue;
+                if (hit.distance == 0f && hit.collider is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true })
+                {
+                    Vector3 outward = center - hit.collider.ClosestPoint(center);
+                    if (outward.sqrMagnitude > 0.000001f) hit.normal = outward.normalized;
+                }
+                if (hit.normal.y >= 0.55f) continue;
+                float inward = -Vector3.Dot(offset, hit.normal);
+                if (inward <= 0f) continue;
+                float room = Mathf.Max(0f, hit.distance - 0.02f) * Mathf.Max(0f, -Vector3.Dot(direction, hit.normal));
+                const float cushion = 0.05f;
+                float blend = Mathf.Max(0f, cushion - Mathf.Abs(inward - room));
+                float allowed = Mathf.Max(0f, Mathf.Min(inward, room) - blend * blend / (4f * cushion));
+                offset += hit.normal * (inward - allowed);
+            }
+            offset.y = 0f;
+            return offset;
+        }
+
         private float MoveSpeed(bool sprint) => Mathf.Min(sprint ? sprintSpeed : speed, sprint ? 3.8f : 1.5f);
 
         // Only the owning client's model and camera lead the replicated body. Measure progress
@@ -1167,7 +1347,10 @@ namespace ConductorChaos.Playground
             previousSupport = support;
             step.y = 0f;
             bool moving = localMove.sqrMagnitude > 0.0001f && Time.unscaledTime - lastMoveSample <= 0.15f;
-            bool blocked = movementConstrained.Value || lastLeft || lastRight || usingCabinCamera ||
+            GripMotion grip = gripMotion.Value;
+            bool carrying = grip.Kind == GripKind.Carry;
+            carryView.Bind(ResolveCarry(grip));
+            bool blocked = grip.Kind == GripKind.Pinned || (carrying && !carryView.Ready) || (usingCabinCamera && !carrying) ||
                 PlaygroundMenu.BlocksInput || (sessionHost && sessionHost.Phase != PlaygroundHost.SessionPhase.Playing) ||
                 transform.up.y < 0.75f || !grounded;
             if (step.sqrMagnitude > 0.75f * 0.75f)
@@ -1189,7 +1372,8 @@ namespace ConductorChaos.Playground
                 float rate = localSprint || Vector3.Dot(walkVelocity, target) < 0f ? acceleration : acceleration * 0.45f;
                 walkVelocity = Vector3.MoveTowards(walkVelocity, target, rate * dt);
                 Vector3 change = walkVelocity * dt - step;
-                float limit = localSprint ? 0.45f : 0.32f;
+                float limit = carrying ? (usingCabinCamera ? 0.10f : 0.22f) :
+                    (lastLeft || lastRight) ? 0.10f : localSprint ? 0.45f : 0.32f;
                 if (Vector3.Dot(change, walkLead) > 0f)
                     change *= 1f - Mathf.InverseLerp(limit * 0.65f, limit, walkLead.magnitude);
                 walkLead = Vector3.ClampMagnitude(walkLead + change, Mathf.Max(limit, walkLead.magnitude - dt));
@@ -1215,13 +1399,12 @@ namespace ConductorChaos.Playground
                 float distance = walkLead.magnitude;
                 Vector3 direction = walkLead / distance;
                 int count = Physics.CapsuleCastNonAlloc(center - axis, center + axis, radius - 0.01f,
-                    direction, hits, distance + 0.01f, ~0, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < count; i++)
-                    if (hits[i].normal.y < 0.55f && !hits[i].transform.IsChildOf(transform))
-                        distance = Mathf.Min(distance, Mathf.Max(0f, hits[i].distance - 0.01f));
-                walkLead = direction * distance;
+                    direction, hits, distance + 0.06f, ~0, QueryTriggerInteraction.Ignore);
+                walkLead = SlideAlongSurface(walkLead, hits, count, transform, carrying ? carryView.Item : null, center);
+                if (carrying) walkLead = carryView.Limit(walkLead, transform, hits);
             }
             visual.localPosition = visualRestPosition + transform.InverseTransformVector(walkLead);
+            carryView.Present(walkLead, carrying, dt);
         }
 
         // A remote owner sees its own turn at once: the server body turns to the same yaw a round trip later, so the
@@ -1230,7 +1413,7 @@ namespace ConductorChaos.Playground
         {
             float upright = Mathf.InverseLerp(0.6f, 0.9f, Vector3.Dot(transform.up, Vector3.up));
             Vector3 flat = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-            float target = !movementConstrained.Value && !lastLeft && !lastRight && flat.sqrMagnitude > 0.01f
+            float target = gripMotion.Value.Kind == GripKind.Free && !lastLeft && !lastRight && flat.sqrMagnitude > 0.01f
                 ? Mathf.DeltaAngle(Quaternion.LookRotation(flat).eulerAngles.y, yaw) * upright : 0f;
             predictedYawOffset = Mathf.Lerp(predictedYawOffset, target, 1f - Mathf.Exp(-25f * Time.deltaTime));
             visual.localRotation = Quaternion.Inverse(transform.rotation) * Quaternion.AngleAxis(predictedYawOffset, Vector3.up)
@@ -1324,6 +1507,7 @@ namespace ConductorChaos.Playground
 
         public override void OnNetworkDespawn()
         {
+            carryView.Clear();
             spawnedPlayers.Remove(this);
             if (visual && IsOwner && !IsServer)
             {
@@ -1399,6 +1583,10 @@ namespace ConductorChaos.Playground
             public bool ClickCarry => HeldPunch || HoldingAimedTool || (grip && grip.connectedBody &&
                 (TrainDrive.IsCoalBody(grip.connectedBody) ||
                  ServiceRun.Active && ServiceRun.Active.IsHandLuggage(grip.connectedBody)));
+            public Vector3 CarryAnchor => HeldPunch ? HeldPunch.GripAnchor : heldWrench ? heldWrench.GripAnchor :
+                heldServiceGear ? heldServiceGear.GripAnchor : grip ? grip.connectedAnchor : Vector3.zero;
+            public Rigidbody CarriedBody => HeldPunch ? HeldPunch.GetComponent<Rigidbody>() :
+                heldWrench ? heldWrench.Body : heldServiceGear ? heldServiceGear.Body : grip ? grip.connectedBody : null;
             public bool HasGrip => grip || HeldPunch || (heldWrench && heldWrench.IsSpawned) || (heldServiceGear && heldServiceGear.IsSpawned);
             public float PushUp(float press, float upSpeed) => cabGripTrain ? 0f
                 : PlaygroundControls.HandPushAcceleration(grip, gripSurface, press, upSpeed);
@@ -1484,6 +1672,11 @@ namespace ConductorChaos.Playground
                 float wrenchStretch = Mathf.Lerp(Mathf.Lerp(1.15f, 1.65f, cabinReach), 2.6f, wrenchDownReach);
                 float targetStretch = heldWrench ? wrenchStretch : holdingExtinguisher ? 1f : holdingAimedTool ? 0.75f : holdingPunch ? 1.45f : stretch ? GripStretch : 1f;
                 if (!hasGrip) targetStretch = Mathf.Max(targetStretch, Mathf.Lerp(1f, cabinView ? 2.6f : 1.9f, cabinReach));
+                if (holdingPunch && float.IsFinite(heldPunch.ReachLimit))
+                {
+                    float armLength = arm.parent.TransformVector(rest * Vector3.Scale(restScale, HandOffset)).magnitude;
+                    targetStretch = Mathf.Min(targetStretch, Mathf.Max(.45f, heldPunch.ReachLimit / Mathf.Max(.001f, armLength)));
+                }
                 if (retracting) targetStretch = .75f;
                 bool pressingPunch = false;
                 Vector3 pressDirection = Vector3.zero;
@@ -1816,9 +2009,22 @@ namespace ConductorChaos.Playground
                 releasedAtCrest = true;
             }
 
-            public void ShowRemote(Quaternion rotation, float stretch)
+            public void ShowRemote(Quaternion rotation, float stretch, Vector3? anchor)
             {
                 if (!arm) return;
+                // A tool can stop against a wall before the hand does. Bend the displayed arm
+                // towards the actual grip without affecting hits, and ignore stale pickup poses.
+                if (anchor.HasValue)
+                {
+                    Vector3 grip = arm.parent.InverseTransformPoint(anchor.Value) - arm.localPosition;
+                    float length = Mathf.Abs(HandOffset.y * restScale.y);
+                    if (length > .001f && grip.sqrMagnitude > .001f && grip.magnitude < length * (stretch + .8f))
+                    {
+                        Quaternion reach = Quaternion.FromToRotation(rotation * Vector3.down, grip) * rotation;
+                        rotation = Quaternion.RotateTowards(rotation, reach, 80f);
+                        stretch = Mathf.Clamp(grip.magnitude / length, .4f, stretch + .5f);
+                    }
+                }
                 arm.localRotation = Quaternion.Slerp(arm.localRotation, rotation, PlaygroundLegRig.PoseBlend);
                 StretchToward(stretch, Time.deltaTime);
             }

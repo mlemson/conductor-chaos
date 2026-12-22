@@ -263,6 +263,18 @@ namespace ConductorChaos.Playground
         internal Rigidbody LocomotiveBody => body;
         internal bool ServiceCoachVisible => serviceCoach && serviceCoachVisible.Value;
         internal Rigidbody ServiceCoachBody => ServiceCoachVisible ? serviceCoach : null;
+        // Loose stoking tools are replicated by this train instead of individual NetworkObjects.
+        internal bool TryGetCarryPart(Rigidbody item, out int part)
+        {
+            if (item == shovelBody) { part = -1; return true; }
+            if (coalIndex.TryGetValue(item, out int index)) { part = index + 1; return true; }
+            part = 0;
+            return false;
+        }
+
+        internal Rigidbody CarryPart(int part) => part == -1 ? shovelBody :
+            part > 0 && part <= coalBodies.Count ? coalBodies[part - 1] : null;
+
         internal static bool IsCoalBody(Rigidbody target) => target && GrippableCoal.ContainsKey(target);
 
         // Locomotieven en wagons van alle treinen (issue #214: een wissel is bezet zolang er een op staat).

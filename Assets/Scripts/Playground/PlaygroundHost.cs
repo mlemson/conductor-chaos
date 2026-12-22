@@ -94,8 +94,8 @@ namespace ConductorChaos.Playground
             transport = GetComponent<UnityTransport>();
             // A campaign scene load can deliver a burst of object spawns and transform updates.
             transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, 1024);
-            // Version 3 adds the owning player's movement constraint flag.
-            manager.NetworkConfig.ProtocolVersion = 3;
+            // Version 4 distinguishes portable grips from fixed anchors on the owning client.
+            manager.NetworkConfig.ProtocolVersion = 4;
             manager.NetworkConfig.TickRate = (uint)Mathf.RoundToInt(1f / Time.fixedDeltaTime);
             manager.OnClientConnectedCallback += OnConnected;
             manager.OnClientDisconnectCallback += OnDisconnected;

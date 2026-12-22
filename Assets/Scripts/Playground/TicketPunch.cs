@@ -9,6 +9,8 @@ namespace ConductorChaos.Playground
     {
         private const float JawContact = .027f;
         private readonly NetworkVariable<bool> squeezed = new();
+        private readonly RaycastHit[] obstacles = new RaycastHit[16];
+        internal float ReachLimit { get; private set; } = float.PositiveInfinity;
         private readonly Collider[] contacts = new Collider[24];
         private Rigidbody body;
         private Transform jaw, upper, upperHandle;
@@ -23,6 +25,7 @@ namespace ConductorChaos.Playground
         private bool cutThisSqueeze;
         private AudioClip click;
 
+        internal Vector3 GripAnchor => gripAnchor;
         internal Transform PressHandle => upperHandle;
 
         void Awake()
@@ -46,6 +49,7 @@ namespace ConductorChaos.Playground
         internal bool TryHold(PlaygroundPlayer player, Transform hand)
         {
             if (!IsServer || !IsSpawned || !jaw || !player || holdingHand is not null) return false;
+            ReachLimit = float.PositiveInfinity;
             holder = player;
             holdingHand = hand;
             restoreCollisions = body.detectCollisions;
@@ -94,6 +98,26 @@ namespace ConductorChaos.Playground
             Quaternion rotation = Quaternion.LookRotation(aim, Vector3.up) * Quaternion.Inverse(jawFrame);
             Vector3 scale = transform.lossyScale;
             Vector3 position = palm - rotation * Vector3.Scale(gripAnchor, scale);
+            // The held punch is kinematic so it cannot knock a ticket away. Keep its jaw
+            // on this side of walls and let the holding arm shorten as we approach.
+            Vector3 jawTarget = position + rotation * Vector3.Scale(jawPoint, scale);
+            float reach = Vector3.Dot(jawTarget - holdingHand.position, aim);
+            ReachLimit = float.PositiveInfinity;
+            if (reach > 0f)
+            {
+                Vector3 start = jawTarget - aim * reach;
+                int hits = Physics.SphereCastNonAlloc(start, 0.045f, aim, obstacles, reach + 0.35f,
+                    ~0, QueryTriggerInteraction.Ignore);
+                float clearance = float.PositiveInfinity;
+                for (int i = 0; i < hits; i++)
+                {
+                    var hit = obstacles[i];
+                    if (hit.rigidbody && !TrainDrive.IsTrainBody(hit.rigidbody) && !TrainVehicleDoors.IsDoor(hit.rigidbody)) continue;
+                    clearance = Mathf.Min(clearance, hit.distance);
+                }
+                ReachLimit = Mathf.Max(0.08f, clearance - Vector3.Dot(jawTarget - palm, aim));
+                position -= aim * Mathf.Max(0f, reach - clearance);
+            }
             body.MovePosition(position);
             body.MoveRotation(rotation);
 

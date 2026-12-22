@@ -23,6 +23,7 @@ namespace ConductorChaos.Playground
         Vector3 gripAnchor;
         Quaternion headFrame;
         float freeAngularSpeed;
+        internal Vector3 GripAnchor => gripAnchor;
         readonly ContactPoint[] points = new ContactPoint[8];
 
         internal Rigidbody Body { get; private set; }

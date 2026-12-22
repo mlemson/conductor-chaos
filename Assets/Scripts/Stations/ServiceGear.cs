@@ -102,6 +102,7 @@ namespace ConductorChaos.Stations
         private readonly RaycastHit[] floorProbe = new RaycastHit[12];
         private float nextFoam;
         internal float Charge => charge.Value;
+        internal Vector3 GripAnchor => localGrip;
         internal Rigidbody Body => body;
 
         /// <summary>Door de prefabbouwer.</summary>
